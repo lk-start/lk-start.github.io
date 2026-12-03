@@ -755,7 +755,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-03f';
+var BUILD = '2026-12-03g';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1759,7 +1759,8 @@ function tAccessMain(){
   }).join('');
   var scopeSel = '<div class="row"><div class="seg" role="group" aria-label="Кому открывать"><button type="button" class="'+(scope==='group'?'on':'')+'" data-act="scope" data-s="group" aria-pressed="'+(scope==='group')+'">Всей группе</button><button type="button" class="'+(scope!=='group'?'on':'')+'" data-act="scope" data-s="'+(list[0]?list[0].id:'group')+'" aria-pressed="'+(scope!=='group')+'"'+(list.length?'':' disabled')+'>Одному стажёру</button></div>'+
     (scope!=='group' ? '<select id="scope-pick" class="input" style="width:auto;min-width:200px" data-act-change="scope-pick" aria-label="Стажёр">'+list.map(function(i){ return '<option value="'+i.id+'"'+(i.id===scope?' selected':'')+'>'+esc(i.name)+'</option>'; }).join('')+'</select>' : '')+'</div>';
-  var trCard = '<section class="card" style="padding-block:14px"><div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Тренер группы «'+esc(g.name)+'»<select id="g-trainer" data-act-change="g-trainer"><option value="">— не выбран —</option>'+trainersList().concat(g.trainer && trainersList().indexOf(g.trainer)<0 ? [g.trainer] : []).map(function(t){ return '<option'+(g.trainer===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label>'+(trainersList().length?'':'<span class="small muted">Список тренеров заполняется в «Настройка → Тренеры и итоги».</span>')+'<button class="btn sm" type="button" data-act="g-arch" style="margin-left:auto" title="'+(g.archived?'Вернуть группу в списки':'Убрать завершённую группу из списков (данные сохранятся)')+'">'+(g.archived?'Вернуть из архива':'В архив')+'</button></div></section>';
+  var trCard = '<section class="card" style="padding-block:14px"><div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Тренер группы «'+esc(g.name)+'»<select id="g-trainer" data-act-change="g-trainer"><option value="">— не выбран —</option>'+trainersList().concat(g.trainer && trainersList().indexOf(g.trainer)<0 ? [g.trainer] : []).map(function(t){ return '<option'+(g.trainer===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label>'+(trainersList().length?'':'<span class="small muted">Список тренеров заполняется в «Настройка → Тренеры и итоги».</span>')+'<button class="btn sm" type="button" data-act="g-arch" style="margin-left:auto" title="'+(g.archived?'Вернуть группу в списки':'Убрать завершённую группу из списков (данные сохранятся)')+'">'+(g.archived?'Вернуть из архива':'В архив')+'</button>'+(g.archived?'<button class="btn sm danger" type="button" data-act="g-del" data-g="'+esc(gid)+'">Удалить группу</button>':'')+'</div>'+
+    (g.archived && S.ui.gDel===gid ? '<div class="card tight" role="alertdialog" aria-labelledby="h-gdel" style="margin-top:12px;border-color:var(--danger)"><b id="h-gdel">Удалить группу «'+esc(g.name)+'» навсегда?</b><span class="small">'+(list.length?'Вместе с ней удалятся '+list.length+' '+plural(list.length,'стажёр','стажёра','стажёров')+': логины, прогресс, результаты тестов, а также журнал перекличек группы.':'В группе нет стажёров. Удалится сама группа и её журнал перекличек.')+' Отменить это нельзя.</span><div class="row"><button class="btn danger" type="button" data-act="g-del-yes" data-g="'+esc(gid)+'"'+(S.ui.gDelBusy?' disabled':'')+'>'+(S.ui.gDelBusy?'Удаляю…':'Удалить навсегда')+'</button><button class="btn" type="button" data-act="g-del-no"'+(S.ui.gDelBusy?' disabled':'')+'>Отмена</button></div></div>' : '')+'</section>';
   return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(true))+newGroup+attnCard(gid)+trCard+created+
     '<div class="cols"><section class="card wide" aria-labelledby="h-il"><h2 id="h-il">Стажёры группы «'+esc(g.name)+'»</h2>'+table+'</section>'+form+'</div>'+
     '<section class="card" aria-labelledby="h-acc"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-acc">Доступ к материалам</h2><span class="small muted num">'+(scope==='group'?'Группа':esc(S.interns[scope].name))+': открыто '+openCount+' из '+total+'. Открытая тема сразу появляется у стажёров.</span></div>'+scopeSel+'</div>'+
@@ -3311,6 +3312,21 @@ var A = {
     S.db.doc('content/settings').update({accTpl:{rds: a ? a.value : accTpl('rds'), crm: b ? b.value : accTpl('crm')}}).then(function(){ S.ui.accEdit = false; toast('Шаблоны сохранены'); render(); }, writeErr); },
   'acc-tpl-reset': function(){ S.db.doc('content/settings').update({accTpl:{rds:null, crm:null}}).then(function(){ S.form['acc-tpl-rds'] = undefined; S.form['acc-tpl-crm'] = undefined; toast('Шаблоны возвращены к исходным'); render(); }, writeErr); },
   'xl-reports': function(){ var gid = curGid(); if(gid) xlReports(gid); },
+  'g-del': function(el){ S.ui.gDel = el.dataset.g; render(); },
+  'g-del-no': function(){ S.ui.gDel = null; render(); },
+  'g-del-yes': function(el){ var gid = el.dataset.g; var g = S.groups[gid]; if(!g || !g.archived || S.ui.gDelBusy) return;
+    S.ui.gDelBusy = true; render();
+    var ids = internsOf(gid).map(function(i){ return i.id; }); var failed = 0;
+    var step = ids.reduce(function(p, id){ return p.then(function(){ return sb.rpc('admin_delete_user', {target:id}).then(function(r){
+      if(r.error){ failed++; return; } ['interns/','progress/','feedback/'].forEach(function(x){ setLocal(x+id, undefined); });
+      return S.db.doc('profiles/'+id).delete().catch(function(){}); }); }); }, Promise.resolve());
+    step.then(function(){ if(failed) throw {message:'не удалось удалить стажёров: '+failed};
+      return Promise.all(rollsOf(gid).map(function(r){ return S.db.doc('rolls/'+r.id).delete().catch(function(){}); })); })
+    .then(function(){ return S.live[gid] ? S.db.doc('live/'+gid).delete().catch(function(){}) : null; })
+    .then(function(){ return S.db.doc('groups/'+gid).delete(); })
+    .then(function(){ S.ui.gDelBusy = false; S.ui.gDel = null; if(S.ui.gid===gid) S.ui.gid = null; toast('Группа «'+g.name+'» удалена'); render(); },
+      function(e){ S.ui.gDelBusy = false; render(); toast('Удаление остановлено: '+(e && e.message || 'ошибка')+'. Группа осталась в архиве.'); });
+  },
   'arch-toggle': function(){ S.ui.showArch = !S.ui.showArch; render(); },
   'g-arch': function(){ var gid = curGid(); var g = S.groups[gid]; if(!g) return; var on = !g.archived;
     S.db.doc('groups/'+gid).update({archived:on}).then(function(){ if(on && !S.ui.showArch) S.ui.gid = null; toast(on ? 'Группа «'+g.name+'» в архиве' : 'Группа возвращена из архива'); render(); }, writeErr); },
