@@ -755,7 +755,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-03d';
+var BUILD = '2026-12-03e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1246,7 +1246,7 @@ function viewLogin(){
   '</div></div>';
 }
 function dirTg(st, d){ var by = (st && st.tgByDir) || {}; var v = by[d]; if(v==null && d==='soft') v = st && st.trainerContact; return String(v==null ? '' : v).trim(); }
-function trainerTg(){ return dirTg(settings(), activeDir()) || '@zzuboff'; }
+function trainerTg(){ return dirTg(settings(), activeDir()); }
 function tgLink(v){ if(/^https?:\/\//i.test(v)) return v; var u = v.replace(/^@/,'').replace(/^t\.me\//i,''); return u ? 'https://t.me/'+encodeURIComponent(u) : ''; }
 function contactFab(){ var v = trainerTg(); if(v==='-') return ''; var url = tgLink(v); if(!url) return '';
   return '<a class="contact-fab" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Связь с тренером в Telegram: '+esc(v)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l6 2.5L19 7l-8 8 6.5 5L21 4z"/></svg>Связь с тренером</a>'; }
@@ -2531,7 +2531,7 @@ function getPath(o, p){ return p.split('.').reduce(function(a,k){ return a==null
 function setPath(o, p, v){ var ks = p.split('.'); var last = ks.pop(); var t = ks.reduce(function(a,k){ if(a[k]==null) a[k] = /^\d+$/.test(k)?[]:{}; return a[k]; }, o); t[last] = v; }
 function markDirty(k){ S.dirty[k] = true; document.querySelectorAll('[data-dirtybar="'+k+'"]').forEach(function(el){ el.hidden = false; }); }
 function bind(k, p, extra){ return ' data-d="'+k+'" data-p="'+esc(p)+'"'+(extra||''); }
-function tgInput(){ var d = activeDir(); var ds = draft('settings'); ds.tgByDir = ds.tgByDir || {}; if(ds.tgByDir[d]==null) ds.tgByDir[d] = dirTg(ds, d); return inp('sb-tg-'+d, 'settings', 'tgByDir.'+d, '@zzuboff'); }
+function tgInput(){ var d = activeDir(); var ds = draft('settings'); ds.tgByDir = ds.tgByDir || {}; if(ds.tgByDir[d]==null) ds.tgByDir[d] = dirTg(ds, d); return inp('sb-tg-'+d, 'settings', 'tgByDir.'+d, '@username'); }
 function inp(id, k, p, ph, cls){ var v = getPath(draft(k), p); return '<input id="'+id+'" class="input '+(cls||'')+'"'+bind(k,p)+' value="'+esc(v==null?'':v)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+' autocomplete="off">'; }
 function area(id, k, p, fmt, ph, rows){ var v = getPath(draft(k), p); var txt = v==null ? '' : (fmt==='lines' ? (v||[]).join('\n') : (fmt==='paras' ? (v||[]).join('\n\n') : (fmt==='cells' ? (v||[]).map(function(c){ return (c[0]||'')+' | '+(c[1]||''); }).join('\n') : v))); return '<textarea id="'+id+'" class="input" rows="'+(rows||3)+'"'+bind(k,p,fmt?' data-fmt="'+fmt+'"':'')+(ph?' placeholder="'+esc(ph)+'"':'')+'>'+esc(txt)+'</textarea>'; }
 function sel(id, k, p, opts, extraCls){ var v = getPath(draft(k), p); v = v==null?'':String(v); return '<select id="'+id+'" class="input '+(extraCls||'')+'"'+bind(k,p,' data-rerender="1"')+'>'+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===v?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'; }
@@ -2846,7 +2846,7 @@ function stTabs(){
   var d = draft('settings');
   return saveBar('settings','вкладки')+
     '<section class="card"><h2>Название кабинета</h2><div class="row" style="align-items:flex-end"><label class="field" style="flex:1 1 200px">Название'+inp('sb-n','settings','brand.name','Старт')+'</label><label class="field" style="flex:2 1 280px">Подпись'+inp('sb-s','settings','brand.sub','ЛК стажёра · взыскание')+'</label></div>'+
-    '<label class="field">Кнопка «Связь с тренером» — Telegram тренера направления «'+esc(dirName(activeDir()))+'»'+tgInput()+'</label><p class="hint" style="margin:0">У каждого направления свой контакт: стажёры этого направления увидят кнопку внизу справа, по ней откроется чат с тренером. Укажите @username или ссылку. Пусто — кнопка ведёт на @zzuboff, «-» — кнопка скрыта. Чтобы задать контакт другому направлению, переключите его вверху слева.</p>'+
+    '<label class="field">Кнопка «Связь с тренером» — Telegram тренера направления «'+esc(dirName(activeDir()))+'»'+tgInput()+'</label><p class="hint" style="margin:0">У каждого направления свой контакт: стажёры этого направления увидят кнопку внизу справа, по ней откроется чат с тренером. Укажите @username или ссылку. Пусто — кнопки у стажёров нет. Чтобы задать контакт другому направлению, переключите его вверху слева.</p>'+
     '</section>'+
     '<section class="card"><h2>Направления</h2><p class="hint" style="margin:0">У каждого направления свои план, презентации, тесты, опросники, база знаний и тренажёры. Группа привязывается к направлению при создании. Переключатель направления — вверху слева.</p><div class="stack" style="gap:8px">'+d.dirs.map(function(x, i){ var n = Object.keys(S.groups).filter(function(k){ return gDir(k)===x.id; }).length;
       return '<div class="ed-row" style="border-top:1px solid var(--line2);padding-top:8px"><span class="t"><label class="field">Название<input id="dr-'+i+'" class="input"'+bind('settings','dirs.'+i+'.name')+' value="'+esc(x.name)+'"></label></span><span class="small muted">'+(n?'групп: '+n:'групп нет')+'</span>'+(x.id==='soft'||n?'':'<button class="btn sm danger" type="button" data-act="dir-del" data-i="'+i+'">Удалить</button>')+'</div>'; }).join('')+'</div><button class="btn" type="button" data-act="dir-add" style="align-self:flex-start">+ Направление</button></section>'+
