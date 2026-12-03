@@ -748,7 +748,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-03b';
+var BUILD = '2026-12-03c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1200,7 +1200,17 @@ function render(){
   if(S.ui.modal) html += viewModal();
   if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+'</div>';
   if(S.stale && S.role) html += '<div class="toast" role="status" style="bottom:72px">Вышла новая версия кабинета. <button class="btn primary" type="button" data-act="app-reload" style="margin-left:8px">Обновить</button></div>';
+  var keepSc = {}; Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){ keepSc[el.id] = el.scrollTop; });
   app.innerHTML = html;
+  Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){
+    if(keepSc[el.id]!=null) el.scrollTop = keepSc[el.id];
+    var ons = el.querySelectorAll('.on'); if(!ons.length) return;
+    var r = el.getBoundingClientRect(), o = ons[0].getBoundingClientRect();
+    if(keepSc[el.id]==null){ el.scrollTop += o.top - r.top - el.clientHeight/3; return; }
+    var seen = Array.prototype.some.call(ons, function(x){ var b = x.getBoundingClientRect(); return b.top >= r.top-1 && b.bottom <= r.bottom+1; });
+    if(seen) return;
+    if(o.top < r.top) el.scrollTop += o.top - r.top - 8; else el.scrollTop += o.bottom - r.bottom + 8;
+  });
   if(S.fs) fsUpdate();
   if(aid){ var n = document.getElementById(aid); if(n && n !== document.body){ try{ n.focus({preventScroll:true}); if(ss!=null && n.setSelectionRange) n.setSelectionRange(ss,se); }catch(e){} } }
 }
@@ -2091,7 +2101,7 @@ function tPres(){
         var tp = sel==='all' ? all : all.filter(function(i){ return i.dayIdx===sel; });
         var dsel = dIdx.length>1 ? '<div class="seg" role="group" aria-label="День плана"><button type="button" class="'+(sel==='all'?'on':'')+'" data-act="tp-day" data-d="all" aria-pressed="'+(sel==='all')+'">Все</button>'+dIdx.map(function(di){ var d = days()[di]||{}; return '<button type="button" class="'+(sel===di?'on':'')+'" data-act="tp-day" data-d="'+di+'" aria-pressed="'+(sel===di)+'" title="'+esc('День '+(di+1)+(d.title?': '+d.title:''))+'">'+(curItem&&curItem.dayIdx===di&&sel!==di?'• ':'')+'День '+(di+1)+'</button>'; }).join('')+'</div>'+
           (sel!=='all' && days()[sel] && days()[sel].title ? '<span class="small muted">'+esc(days()[sel].title)+'</span>' : '') : '';
-        return '<section class="card" aria-labelledby="h-tp"><div class="row between"><h2 id="h-tp" style="font-size:16px">Темы плана</h2><span class="small muted num">'+tp.length+(sel==='all'?'':' из '+all.length)+'</span></div>'+dsel+'<div class="topics">'+tp.map(function(i){ var on = isOn(i);
+        return '<section class="card" aria-labelledby="h-tp"><div class="row between"><h2 id="h-tp" style="font-size:16px">Темы плана</h2><span class="small muted num">'+tp.length+(sel==='all'?'':' из '+all.length)+'</span></div>'+dsel+'<div class="topics" id="tp-list-'+esc(deckId)+'-'+sel+'" data-keep-scroll>'+tp.map(function(i){ var on = isOn(i);
           return '<button type="button" class="topic tone-'+toneOf(i)+(on?' on':'')+'" data-act="tp-go" data-n="'+i.slide+'"'+(on?' aria-current="true"':'')+'><span>'+esc(i.title)+'</span><span class="n num">'+esc(slideRef(i).replace('Слайд ','сл. '))+'</span></button>'; }).join('')+'</div><span class="small muted">'+(lv.active?'Нажмите тему — группа перейдёт на её слайд.':'Нажмите тему, чтобы открыть её слайд.')+'</span></section>'; })()+
       '<section class="card" aria-labelledby="h-on"><div class="row between"><h2 id="h-on" style="font-size:16px">В презентации</h2><span class="small muted num">'+onCount+' из '+list.length+' онлайн</span></div>'+(list.length? online.map(function(o){ return '<div class="row between" style="min-height:34px;flex-wrap:nowrap"><span class="row" style="gap:10px;flex-wrap:nowrap"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:'+(o.on?'var(--accent)':'var(--line)')+'"></span>'+esc(o.name)+'</span><span class="small num" style="color:'+(o.on&&o.slide!==cur?'var(--amber-ink)':'var(--muted)')+'">'+(o.on?'слайд '+o.slide:'не в сети')+'</span></div>'; }).join('') : '<p class="muted" style="margin:0">В группе нет стажёров.</p>')+'</section>'+
     '</div></div>'+
