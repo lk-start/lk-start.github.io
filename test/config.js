@@ -1,7 +1,7 @@
 // ТЕСТОВАЯ ВЕРСИЯ ЛК «Старт» — работает с отдельной тестовой базой, рабочие данные не трогает.
 window.START_CONFIG = {
-  url: 'https://<your-TEST-project-ref>.supabase.co',
-  anonKey: '<test-anon-public-key>',
+  url: 'https://lemtklllsrxnjogdjlco.supabase.co',
+  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlbXRrbGxsc3J4bmpvZ2RqbGNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTgyNzQsImV4cCI6MjExMTg5NDI3NH0.aOaSSRqP-OmHFQ_x_AXVVh4Ecit7OwEQrThoqR3Iwdc',
   emailDomain: 'start.local'
 };
 // Отдельное хранение входа в браузере, чтобы тестовая и рабочая версии не мешали друг другу
