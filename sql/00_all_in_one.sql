@@ -462,9 +462,9 @@ revoke all on function public.tg_token(), public.tg_chat(), public.tg_notify(tex
 
 -- ---------- расписание (pg_cron, время в UTC) ----------
 -- 08:30 UTC = 11:30 МСК — напоминание об утреннем отчёте; 03:00 UTC — ежедневный снимок; 06:40 UTC = 09:40 МСК — брифинг.
-select cron.schedule('start-report-reminder', '30 8 * * 1-5', 'select public.report_reminder()');
+-- Напоминание об отчёте отключено 03.12.2026 (Telegram не используется)
 select cron.schedule('start-daily-snapshot',  '0 3 * * *',    'select public.snapshot_daily()');
-select cron.schedule('start-trainer-brief',   '40 6 * * 1-5', 'select public.trainer_brief()');
+-- Утренний брифинг тренерам отключён 03.12.2026 (Telegram не используется)
 
 -- ===================== 07_parity.sql =====================
 -- 07. Доводка до состояния оригинала (PROJECT_CONTEXT.md, раздел 10), чего нет в 01–06:
