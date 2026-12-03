@@ -334,14 +334,21 @@ details[open] .chev{transform:rotate(90deg)}
 .mat.link{color:var(--accent-ink)}
 a.mat.link{text-decoration:none;font-weight:500}
 a.mat.link:hover{text-decoration:underline}
-.tone-theory{--tone:#5DB85A;--tone-soft:#E4F3DF;--tone-ink:#2C6A2A}
-.tone-practice{--tone:#9466F0;--tone-soft:#EEE5FE;--tone-ink:#5424BE}
-.tone-check{--tone:#E2B200;--tone-soft:#FFF3C4;--tone-ink:#6E5100}
-.tone-summary{--tone:#3FB08F;--tone-soft:#D9F3EC;--tone-ink:#1B6653}
-.tone-org{--tone:#9C9CBE;--tone-soft:#ECECF6;--tone-ink:#4A4A68}
-.tone-meeting{--tone:#7E6CCB;--tone-soft:#E4DEF6;--tone-ink:#43348A}
-.tone-crm{--tone:#4E91DB;--tone-soft:#DEECFA;--tone-ink:#1D568F}
+.tone-theory{--tone:#86A97F;--tone-soft:#ECF2E9;--tone-ink:#3F5E3A}
+.tone-practice{--tone:#9C8FC4;--tone-soft:#EFECF6;--tone-ink:#4D4475}
+.tone-check{--tone:#C9A24E;--tone-soft:#F6EFDC;--tone-ink:#6A5222}
+.tone-summary{--tone:#72A79C;--tone-soft:#E6F0EE;--tone-ink:#335D55}
+.tone-org{--tone:#ABA59C;--tone-soft:#F0EEEB;--tone-ink:#57524B}
+.tone-meeting{--tone:#B58FA2;--tone-soft:#F4ECF0;--tone-ink:#6A4659}
+.tone-crm{--tone:#7F9BBB;--tone-soft:#E8EEF5;--tone-ink:#3A5372}
 .tone-none{--tone:transparent;--tone-soft:var(--surface2);--tone-ink:var(--muted)}
+html[data-theme=dark] .tone-theory{--tone:#7E9E78;--tone-soft:#252C24;--tone-ink:#B4CDAE}
+html[data-theme=dark] .tone-practice{--tone:#9487BA;--tone-soft:#2A2733;--tone-ink:#C6BEE2}
+html[data-theme=dark] .tone-check{--tone:#BE9A4C;--tone-soft:#312B1F;--tone-ink:#E2C88F}
+html[data-theme=dark] .tone-summary{--tone:#6C9D93;--tone-soft:#222D2B;--tone-ink:#A9CEC6}
+html[data-theme=dark] .tone-org{--tone:#8F8A82;--tone-soft:#2B2A28;--tone-ink:#C9C4BC}
+html[data-theme=dark] .tone-meeting{--tone:#A88597;--tone-soft:#30272C;--tone-ink:#D9BFCC}
+html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B3C6DD}
 .li{position:relative}
 .li[class*="tone-"]{padding-left:14px}
 .li::before{content:'';position:absolute;left:0;top:11px;bottom:11px;width:4px;border-radius:4px;background:var(--tone,transparent)}
@@ -748,7 +755,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-03c';
+var BUILD = '2026-12-03d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -895,7 +902,7 @@ function tHonor(){
   if(!g) return head('Доска почёта','')+'<div class="empty"><b>Групп пока нет</b></div>';
   var pick = '<label class="field" style="min-width:260px">Поток<select data-act-change="h-gid">'+gl.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===gid?' selected':'')+'>'+esc(x.name)+(x.trainer?' · '+esc(x.trainer):'')+'</option>'; }).join('')+'</select></label>';
   var rows = honorRows(gid);
-  var right = '<div class="row" style="align-items:flex-end">'+pick+'<button class="btn outline" type="button" data-act="h-deck" data-g="'+esc(gid)+'">Итоги потока → презентация</button>'+(rows.length?'<button class="btn primary" type="button" data-act="h-tg" data-g="'+esc(gid)+'">Отправить итог в Telegram</button>':'')+'</div>';
+  var right = '<div class="row" style="align-items:flex-end">'+pick+'<button class="btn outline" type="button" data-act="h-deck" data-g="'+esc(gid)+'">Итоги потока → презентация</button>'+'</div>';
   var top = head('Доска почёта', esc(g.name)+' · только сдавшие финальное тестирование · видят руководитель и тренеры', right);
   if(!rows.length) return top+'<div class="empty"><b>Пока никто не сдал финальное тестирование</b><span>Доска заполнится, когда тренер внесёт результаты финала в итог стажёра.</span></div>';
   var p = function(cls, m, x, sub){ return '<div class="card '+cls+'"><span class="medal '+m+'">'+(m==='m1'?1:(m==='m2'?2:3))+'</span><b style="font-size:'+(m==='m1'?20:17)+'px">'+esc(x)+'</b>'+sub+'</div>'; };
@@ -1251,7 +1258,8 @@ function rollScreen(m, rl){
       : '<div class="roll-ico" aria-hidden="true">✋</div><h1 id="h-roll">Перекличка</h1><p style="margin:0;line-height:1.55">Тренер проверяет, кто на месте. Нажмите кнопку, чтобы отметиться.</p><button class="btn primary roll-btn" type="button" data-act="roll-here">Я на месте</button><span class="small muted">Остальные разделы кабинета откроются после переклички.</span>')+
   '<button class="linkbtn small" type="button" data-act="logout">Выйти из кабинета</button></div></div>';
 }
-function allowApply(){ return settings().allowApply !== false; }
+/* Заявки со страницы входа отключены (03.12.2026). Код формы оставлен: чтобы вернуть, верните здесь settings().allowApply !== false и галочку в настройке. */
+function allowApply(){ return false; }
 function viewApply(){
   var b = brand(); var nameV = f('ap-name'); var loginV = S.form['ap-login'] != null ? S.form['ap-login'] : makeLogin(nameV);
   return '<div class="login"><div class="login-card">'+
@@ -1796,14 +1804,12 @@ function tRoll(){
 function rollReportCard(gid){
   var g = S.groups[gid]; var ds = mrDates(gid); if(!ds.length) return '';
   var d = ds[ds.length-1]; if(d.key!==dkey(Date.now()) || d.roll.live) return '';
-  var st = mrStats(gid, d.n); var msg = mrMessage(g, st); var r = d.roll; var chat = tgChat();
+  var st = mrStats(gid, d.n); var msg = mrMessage(g, st); var r = d.roll;
   var miss = (r.list||[]).filter(function(x){ return !x.at; });
-  return '<section class="card" data-copybox aria-labelledby="h-rr" style="border-color:var(--accent)"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-rr">Утренний отчёт · '+d.n+'-й день</h2><span class="small muted">Проверьте отсутствующих, при необходимости отметьте опоздавших и подтвердите отправку.</span></div>'+
-      (r.sentAt ? '<span class="chip ok">Отправлено в '+hhmm(r.sentAt)+'</span>' : '<span class="chip warn">Ждёт подтверждения</span>')+'</div>'+
+  return '<section class="card" data-copybox aria-labelledby="h-rr" style="border-color:var(--accent)"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-rr">Утренний отчёт · '+d.n+'-й день</h2><span class="small muted">Проверьте отсутствующих, при необходимости отметьте опоздавших и скопируйте отчёт.</span></div></div>'+
     (miss.length ? '<div>'+miss.map(function(x){ return '<div class="attn-row"><span><b>'+esc(x.name)+'</b> <span class="small muted">не отметился</span></span><button class="btn sm" type="button" data-act="roll-fix" data-r="'+esc(r.id)+'" data-id="'+esc(x.iid)+'">Отметить присутствующим</button></div>'; }).join('')+'</div>' : '<span class="small" style="color:var(--accent-ink)">Все на месте.</span>')+
     '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre>'+
-    '<div class="row"><button class="btn primary" type="button" data-act="tg-send" data-r="'+esc(r.id)+'" data-text="'+esc(msg)+'">'+(r.sentAt?'Отправить ещё раз':'Подтвердить и отправить в Telegram')+'</button><button class="btn" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button>'+
-      '<span class="small muted">'+(chat ? 'Чат: '+esc(chat.title) : 'Уйдёт в Telegram руководителю')+'</span>'+'</div></section>';
+    '<div class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></div></section>';
 }
 /* ---------- Уведомления и звуки ---------- */
 var AC = null;
@@ -1866,17 +1872,6 @@ function mandBanner(){
   if(!out.length) return '';
   return '<section class="mand" aria-label="Обязательно сегодня"><div class="stack" style="gap:4px"><b style="color:var(--warn-ink)">Обязательно сегодня, до конца дня</b><span style="color:#5E4100">'+(out[0].di+1)+'-й день «'+esc(ds[out[0].di].title||'')+'»: выполните всё из списка справа.</span></div>'+
     '<div class="row" style="gap:8px">'+out.map(function(o){ return '<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(o.it.id)+'">'+esc(mandLabel(o.it).replace(/^./, function(c){ return c.toUpperCase(); }))+' — не выполнено</button>'; }).join('')+'</div></section>';
-}
-function tgChat(){ var t = settings().tgChat; var c = t && t[activeDir()]; return c && c.id ? c : null; }
-function fnErr(r){ var e = (r && r.data && r.data.error) || (r && r.error && r.error.message) || 'нет связи'; return Promise.resolve(r && r.error && r.error.context && r.error.context.json ? r.error.context.json().then(function(j){ return (j && j.error) || e; }, function(){ return e; }) : e); }
-function tgCall(body){ return sb.functions.invoke('tg', {body:body}).then(function(r){ if(r.error || (r.data && r.data.error)) return fnErr(r).then(function(m){ throw {message:m}; }); return r.data; }); }
-function tgCard(){
-  var chat = tgChat(); var st = S.ui.tg || {};
-  return '<section class="card" aria-labelledby="h-tg"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-tg">Telegram</h2><span class="small muted">По умолчанию отчёты уходят руководителю в личку. Если для направления «'+esc(dirName(activeDir()))+'» нужен другой чат — добавьте туда бота и выберите его здесь.</span></div>'+
-    (chat?'<span class="chip ok">'+esc(chat.title)+'</span> <button class="linkbtn small" type="button" data-act="tg-pick" data-id="" data-t="">Вернуть по умолчанию</button>':'<span class="chip ok">руководителю</span>')+'</div>'+
-    '<div class="row"><button class="btn" type="button" data-act="tg-find">'+(st.loading?'Ищу…':'Найти чаты')+'</button>'+(st.bot?'<span class="small muted">Бот: @'+esc(st.bot)+'</span>':'')+'</div>'+
-    (st.err?'<p class="err" style="margin:0">'+esc(st.err)+'</p>':'')+
-    (st.chats ? (st.chats.length ? st.chats.map(function(c){ return '<div class="attn-row"><span><b>'+esc(c.title||String(c.id))+'</b> <span class="small muted">'+(c.type==='private'?'личка':(c.type==='channel'?'канал':'группа'))+'</span></span><button class="btn sm'+(chat&&String(chat.id)===String(c.id)?' primary':'')+'" type="button" data-act="tg-pick" data-id="'+esc(String(c.id))+'" data-t="'+esc(c.title||String(c.id))+'">'+(chat&&String(chat.id)===String(c.id)?'Выбран':'Выбрать')+'</button></div>'; }).join('') : '<p class="small muted" style="margin:0">Бот пока не видит ни одного чата. Добавьте его в чат или напишите ему любое сообщение и нажмите «Найти чаты» ещё раз.</p>') : '')+'</section>';
 }
 function xlRolls(gid){
   var g = S.groups[gid]; var rows = [['Дата','Начало','Конец','ФИО','Отметился','Время отметки']];
@@ -1987,7 +1982,7 @@ function tMorning(){
   if(kind==='pm') return tEvening(g, gid, n, kseg, dayPick, xlBtn);
   if(kind==='acc') return tAccess2(g, gid, n, kseg, dayPick);
   var msg = mrMessage(g, st);
-  var msgBox = '<section class="card" data-copybox aria-labelledby="h-mrm"><div class="row between"><h2 id="h-mrm">Готовое сообщение</h2><span class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button><button class="btn" type="button" data-act="tg-send" data-text="'+esc(msg)+'">Отправить в Telegram</button></span></div>'+
+  var msgBox = '<section class="card" data-copybox aria-labelledby="h-mrm"><div class="row between"><h2 id="h-mrm">Готовое сообщение</h2><span class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></span></div>'+
     '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre>'+
     (st.live?'<span class="small" style="color:var(--amber-ink)">Перекличка ещё идёт — цифры обновятся, когда стажёры отметятся.</span>':'<span class="small muted">Вставьте сообщение в чат. Результаты опросника — лучшая попытка стажёра на текущий момент.</span>')+'</section>';
   var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">Дата потока</span><span class="v num">'+esc(ddmm(g.start)||'—')+'</span><span class="small muted">'+(g.trainer?'тренер '+esc(g.trainer):'тренер не указан')+'</span></div>'+
@@ -2021,7 +2016,7 @@ function tMorning(){
         (st.quizDay ? row('Средний результат опросника '+st.quizDay+'-го дня', st.avg, ps.avg, '%', true) : '')+
         '</tbody></table></div>' : '<p class="muted" style="margin:0">У потока «'+esc(pg?pg.name:'')+'» нет переклички в '+n+'-й день — сравнивать не с чем.</p>')+'</section>';
   }
-  return head('Отчёты и доступы', esc(g.name)+' · '+n+'-й день · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+msgBox+cmp+table+tgCard();
+  return head('Отчёты и доступы', esc(g.name)+' · '+n+'-й день · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+msgBox+cmp+table;
 }
 /* ---------- Запрос доступов (каждый четверг после утренней переклички) ---------- */
 var ACC_TPL = {
@@ -2058,13 +2053,13 @@ function tAccess2(g, gid, n, kseg, dayPick){
 }
 function tEvening(g, gid, n, kseg, dayPick, xlBtn){
   var st = eveStats(gid, n); var msg = eveMessage(g, st);
-  var msgBox = '<section class="card" data-copybox aria-labelledby="h-evm"><div class="row between"><h2 id="h-evm">Готовое сообщение · итоги дня</h2><span class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button><button class="btn" type="button" data-act="tg-send" data-text="'+esc(msg)+'">Отправить в Telegram</button></span></div>'+
+  var msgBox = '<section class="card" data-copybox aria-labelledby="h-evm"><div class="row between"><h2 id="h-evm">Готовое сообщение · итоги дня</h2><span class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></span></div>'+
     '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre><span class="small muted">Отправляйте в конце дня, когда опросник пройден. «Отстают» — отмечено меньше половины открытых тем дня.</span></section>';
   var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Были на перекличке</span><span class="v num">'+st.present+' / '+st.created+'</span></div>'+
     (st.qt ? '<div class="kpi"><span class="small muted">Опросник дня: сдали</span><span class="v num" style="color:var(--accent-ink)">'+st.passed+'</span><span class="small muted">не сдали '+st.failed+' · не проходили '+st.none+'</span></div><div class="kpi"><span class="small muted">Средний результат</span><span class="v num">'+(st.avg==null?'—':st.avg+'%')+'</span></div>' : '<div class="kpi"><span class="small muted">Опросник дня</span><span class="v num">—</span><span class="small muted">в этот день теста нет</span></div>')+
     '<div class="kpi"><span class="small muted">Отстают по темам</span><span class="v num"'+(st.lag.length?' style="color:var(--danger)"':'')+'>'+st.lag.length+'</span></div></div>';
-  return head('Отчёты и доступы', esc(g.name)+' · итоги '+n+'-го дня · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+msgBox+tgCard();
+  return head('Отчёты и доступы', esc(g.name)+' · итоги '+n+'-го дня · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+msgBox;
 }
 
 /* ---------- trainer: presentation ---------- */
@@ -2852,7 +2847,7 @@ function stTabs(){
   return saveBar('settings','вкладки')+
     '<section class="card"><h2>Название кабинета</h2><div class="row" style="align-items:flex-end"><label class="field" style="flex:1 1 200px">Название'+inp('sb-n','settings','brand.name','Старт')+'</label><label class="field" style="flex:2 1 280px">Подпись'+inp('sb-s','settings','brand.sub','ЛК стажёра · взыскание')+'</label></div>'+
     '<label class="field">Кнопка «Связь с тренером» — Telegram тренера направления «'+esc(dirName(activeDir()))+'»'+tgInput()+'</label><p class="hint" style="margin:0">У каждого направления свой контакт: стажёры этого направления увидят кнопку внизу справа, по ней откроется чат с тренером. Укажите @username или ссылку. Пусто — кнопка ведёт на @zzuboff, «-» — кнопка скрыта. Чтобы задать контакт другому направлению, переключите его вверху слева.</p>'+
-    '<label class="check"><input type="checkbox" id="sb-apply"'+bind('settings','allowApply',' data-fmt="bool" data-rerender="1"')+(d.allowApply===false?'':' checked')+'>Разрешить стажёрам подавать заявку на доступ со страницы входа</label></section>'+
+    '</section>'+
     '<section class="card"><h2>Направления</h2><p class="hint" style="margin:0">У каждого направления свои план, презентации, тесты, опросники, база знаний и тренажёры. Группа привязывается к направлению при создании. Переключатель направления — вверху слева.</p><div class="stack" style="gap:8px">'+d.dirs.map(function(x, i){ var n = Object.keys(S.groups).filter(function(k){ return gDir(k)===x.id; }).length;
       return '<div class="ed-row" style="border-top:1px solid var(--line2);padding-top:8px"><span class="t"><label class="field">Название<input id="dr-'+i+'" class="input"'+bind('settings','dirs.'+i+'.name')+' value="'+esc(x.name)+'"></label></span><span class="small muted">'+(n?'групп: '+n:'групп нет')+'</span>'+(x.id==='soft'||n?'':'<button class="btn sm danger" type="button" data-act="dir-del" data-i="'+i+'">Удалить</button>')+'</div>'; }).join('')+'</div><button class="btn" type="button" data-act="dir-add" style="align-self:flex-start">+ Направление</button></section>'+
     '<section class="card"><h2>Вкладки стажёра</h2><p class="hint">Переименуйте вкладку или скройте её. Главная видна всегда.</p><div class="stack" style="gap:8px">'+TABS.map(function(t){
@@ -3122,7 +3117,6 @@ var A = {
   'h-deck': function(el){ streamDeck(el.dataset.g); },
   'plan-mode': function(el){ S.ui.planMode = el.dataset.m; render(); },
   'q-day': function(el){ var i = Number(el.dataset.i); S.ui.qDay = (S.ui.qDay===i ? -1 : i); render(); },
-  'h-tg': function(el){ var txt = honorText(el.dataset.g); if(!txt) return; el.disabled = true; tgCall({action:'send', text:txt}).then(function(){ el.disabled = false; toast('Итог отправлен в Telegram'); }, function(e){ el.disabled = false; toast('Не удалось отправить: '+(e && e.message || 'ошибка')); }); },
   cert: function(){ certOpen(); },
   'p-per': function(el){ S.ui.pPer = el.dataset.v==='all' ? 'all' : Number(el.dataset.v); render(); },
   'p-xl': function(){ pultExcel(); },
@@ -3302,12 +3296,6 @@ var A = {
   'roll-man': function(el){ var gid = curGid(); var rl = liveOf(gid).roll; if(!rl || !rl.active) return; var p = {roll:{manual:{}}}; p.roll.manual[el.dataset.id] = el.dataset.on==='1' ? Date.now() : null; liveUpdate(gid, p); },
   'roll-fix': function(el){ var r = S.rolls[el.dataset.r]; if(!r) return; var list = clone(r.list||[]); list.forEach(function(x){ if(x.iid===el.dataset.id && !x.at){ x.at = Date.now(); x.manual = true; } });
     S.db.doc('rolls/'+el.dataset.r).update({list:list}).then(function(){ toast('Отмечен присутствующим'); }, writeErr); },
-  'tg-send': function(el){ var c = tgChat(); var rid = el.dataset.r; el.disabled = true;
-    tgCall({action:'send', chat_id:c ? c.id : undefined, text:el.dataset.text}).then(function(){ el.disabled = false; toast('Отправлено в Telegram'+(c ? ': '+c.title : '')); if(rid && S.rolls[rid]) S.db.doc('rolls/'+rid).update({sentAt:Date.now()}).catch(function(){}); }, function(e){ el.disabled = false; toast('Не удалось отправить: '+e.message); }); },
-  'tg-find': function(){ S.ui.tg = Object.assign({}, S.ui.tg, {loading:true, err:null}); render();
-    tgCall({action:'chats'}).then(function(d){ S.ui.tg = {chats:d.chats||[], bot:d.bot}; render(); }, function(e){ S.ui.tg = {err:'Не удалось: '+e.message}; render(); }); },
-  'tg-pick': function(el){ var p = {tgChat:{}}; p.tgChat[activeDir()] = el.dataset.id ? {id:el.dataset.id, title:el.dataset.t} : null;
-    S.db.doc('content/settings').update(p).then(function(){ toast(el.dataset.id ? 'Отчёты будут уходить в «'+el.dataset.t+'»' : 'Отчёты снова уходят руководителю'); render(); }, writeErr); },
   'n-toggle': function(){ S.ui.nOpen = !S.ui.nOpen; render(); },
   'n-sound': function(){ try{ localStorage.setItem('start-lk-sound', soundOn() ? '0' : '1'); }catch(e){} if(soundOn()) playSound('drop'); render(); },
   'n-readall': function(){ var st = nState(); st.list.forEach(function(x){ x.read = true; }); nSave(st); render(); },
