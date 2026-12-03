@@ -755,7 +755,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-03e';
+var BUILD = '2026-12-03f';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1723,7 +1723,7 @@ function tAccessMain(){
   if(!days().length) return head('Стажёры и доступы','')+'<div class="empty"><b>План стажировки пуст</b><span>Заполните его в разделе «Настройка».</span><button class="btn primary" data-act="nav" data-v="t-settings">Открыть настройку</button></div>';
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
   var newGroup = (S.ui.newGroup || !gid) ? '<form data-form="newgroup" class="card" aria-labelledby="h-ng"><h2 id="h-ng">'+(gid?'Новая группа':'Создайте первую группу стажёров')+'</h2><div class="row" style="align-items:flex-end"><label class="field" style="flex:1 1 240px">Название<input id="ng-name" data-keep value="'+esc(f('ng-name',ngDefName()))+'"></label><label class="field" style="flex:1 1 180px">Дата старта<input id="ng-start" data-keep type="date" value="'+esc(f('ng-start', ngDefStart()))+'"></label><label class="field" style="flex:1 1 200px">Тренер группы<select id="ng-trainer" data-keep><option value="">— не выбран —</option>'+trainersList().map(function(t){ return '<option'+(f('ng-trainer','')===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label><button class="btn primary" type="submit">Создать группу</button></div></form>' : '';
-  if(!g) return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов')+newGroup;
+  if(!g) return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(false))+newGroup;
   var list = internsOf(gid);
   var created = S.ui.created ? (S.ui.confirmWarn?'<p class="err" role="alert">В Supabase включено подтверждение почты — стажёр не сможет войти. Отключите «Confirm email» (Authentication → Sign In / Providers → Email).</p>':'')+'<div class="creds" data-copybox role="status"><b>Доступ для «'+esc(S.ui.created.name)+'» '+(S.ui.created.reset?'обновлён':'создан')+'</b><pre style="margin:0;font:600 15px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:all">Логин: '+esc(S.ui.created.login)+'\nПароль: '+esc(S.ui.created.pw)+'</pre><span class="small">Пароль показывается один раз. Передайте его стажёру.</span><div class="row"><button class="btn sm" type="button" data-act="copy" data-text="'+esc('Логин: '+S.ui.created.login+'\nПароль: '+S.ui.created.pw)+'">Копировать</button><button class="btn sm" type="button" data-act="creds-close">Скрыть</button></div></div>' : '';
   var table = list.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Логин</th><th>Прогресс</th><th>Был в ЛК</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действия</span></th></tr></thead><tbody>'+list.map(function(i){
