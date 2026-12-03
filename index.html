@@ -748,7 +748,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-03a';
+var BUILD = '2026-12-03b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1007,7 +1007,10 @@ function tPult(){
   var tbl = '<section class="card" style="padding:0;overflow-x:auto;margin-top:16px"><h2 style="font-size:17px;padding:18px 20px 0">Тренеры</h2><table style="width:100%;border-collapse:collapse;min-width:680px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Тренер</th><th scope="col" style="text-align:left;padding:10px">Потоков</th><th scope="col" style="text-align:left;padding:10px">Стажёров</th><th scope="col" style="text-align:left;padding:10px">Прошли</th><th scope="col" style="text-align:left;padding:10px">Ср. балл финала</th><th scope="col" style="text-align:left;padding:10px">Отказы</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
     (trows.length ? trows.map(function(x){ var d = (x.b && x.b.passPct!=null && x.a.passPct!=null) ? x.a.passPct - x.b.passPct : null;
       return '<tr style="border-top:1px solid var(--line2)"><td style="padding:12px 20px"><b>'+esc(x.k)+'</b></td><td style="padding:12px" class="num">'+x.a.streams+'</td><td style="padding:12px" class="num">'+x.a.created+'</td><td style="padding:12px" class="num"><b>'+(x.a.passPct==null?'—':x.a.passPct+'%')+'</b></td><td style="padding:12px" class="num">'+(x.a.avgFin==null?'—':x.a.avgFin+'%')+'</td><td style="padding:12px" class="num">'+x.a.refused+'</td><td style="padding:12px 20px" class="'+(d==null?'muted':(d>=3?'delta-up':(d<=-3?'delta-dn':'muted')))+'">'+(d==null?'—':(d>=3?'↑ растёт':(d<=-3?'↓ проседает':'→ стабильно')))+'</td></tr>'; }).join('') : '<tr><td colspan="7" style="padding:14px 20px" class="muted">За период потоков нет</td></tr>')+'</tbody></table></section>';
-  return head('Пульт руководителя', esc(per==='all'?'За всё время':'Последние '+per+' дней')+' · тестовые группы не учитываются', right)+kpi+'<div class="row" style="gap:16px;align-items:stretch;flex-wrap:wrap">'+funnel+fc+'</div>'+tbl;
+  var pd = S.ui.pDir || 'all';
+  var skipped = groupList(true, true).filter(function(g){ var t = gStartTs(g); return t>=from && t<now+DAYMS && gIsTest(g) && (pd==='all' || (g.dir||'soft')===pd); });
+  var skipNote = skipped.length ? '<div class="card tight" style="margin-bottom:16px;background:var(--line2);border-color:transparent"><span class="small">Не учтены как тестовые: '+skipped.map(function(g){ var n = internsOf(g.id).length; return '<b>'+esc(g.name||'Группа')+'</b> ('+(/тест|test/i.test(g.name||'')?'«тест» в названии':n+' '+plural(n,'стажёр','стажёра','стажёров'))+')'; }).join(', ')+'. В пульт попадают группы от 3 стажёров без слова «тест» в названии.</span></div>' : '';
+  return head('Пульт руководителя', esc(per==='all'?'За всё время':'Последние '+per+' дней')+' · тестовые группы не учитываются', right)+skipNote+kpi+'<div class="row" style="gap:16px;align-items:stretch;flex-wrap:wrap">'+funnel+fc+'</div>'+tbl;
 }
 function pultExcel(){
   var per = S.ui.pPer || 30, now = Date.now(), from = per==='all' ? 0 : now-per*DAYMS;
@@ -2080,8 +2083,15 @@ function tPres(){
       slideHtml(s, cur, total)+controls+
     '</div><div class="narrow">'+
       '<section class="card" style="background:var(--amber-soft);border-color:transparent" aria-labelledby="h-tn"><h2 id="h-tn" style="font-size:16px">Заметки тренера · видите только вы</h2><p style="margin:0;line-height:1.55;white-space:pre-line">'+esc(s.note||'Заметок к этому слайду нет. Добавьте их в «Настройка → Презентации».')+'</p></section>'+
-      (function(){ var tp = allItems().filter(function(i){ return i.deck===deckId && i.slide; }); if(!tp.length) return '';
-        return '<section class="card" aria-labelledby="h-tp"><div class="row between"><h2 id="h-tp" style="font-size:16px">Темы плана</h2><span class="small muted num">'+tp.length+'</span></div><div class="topics">'+tp.map(function(i){ var on = cur>=i.slide && cur<=Math.max(i.slide, i.slideTo||i.slide);
+      (function(){ var all = allItems().filter(function(i){ return i.deck===deckId && i.slide; }); if(!all.length) return '';
+        var isOn = function(i){ return cur>=i.slide && cur<=Math.max(i.slide, i.slideTo||i.slide); };
+        var dIdx = []; all.forEach(function(i){ if(dIdx.indexOf(i.dayIdx)<0) dIdx.push(i.dayIdx); });
+        var curItem = all.filter(isOn)[0];
+        var sel = S.ui.tpday!=null && (S.ui.tpday==='all' || dIdx.indexOf(S.ui.tpday)>=0) ? S.ui.tpday : (curItem ? curItem.dayIdx : (dIdx.length>1 ? dIdx[0] : 'all'));
+        var tp = sel==='all' ? all : all.filter(function(i){ return i.dayIdx===sel; });
+        var dsel = dIdx.length>1 ? '<div class="seg" role="group" aria-label="День плана"><button type="button" class="'+(sel==='all'?'on':'')+'" data-act="tp-day" data-d="all" aria-pressed="'+(sel==='all')+'">Все</button>'+dIdx.map(function(di){ var d = days()[di]||{}; return '<button type="button" class="'+(sel===di?'on':'')+'" data-act="tp-day" data-d="'+di+'" aria-pressed="'+(sel===di)+'" title="'+esc('День '+(di+1)+(d.title?': '+d.title:''))+'">'+(curItem&&curItem.dayIdx===di&&sel!==di?'• ':'')+'День '+(di+1)+'</button>'; }).join('')+'</div>'+
+          (sel!=='all' && days()[sel] && days()[sel].title ? '<span class="small muted">'+esc(days()[sel].title)+'</span>' : '') : '';
+        return '<section class="card" aria-labelledby="h-tp"><div class="row between"><h2 id="h-tp" style="font-size:16px">Темы плана</h2><span class="small muted num">'+tp.length+(sel==='all'?'':' из '+all.length)+'</span></div>'+dsel+'<div class="topics">'+tp.map(function(i){ var on = isOn(i);
           return '<button type="button" class="topic tone-'+toneOf(i)+(on?' on':'')+'" data-act="tp-go" data-n="'+i.slide+'"'+(on?' aria-current="true"':'')+'><span>'+esc(i.title)+'</span><span class="n num">'+esc(slideRef(i).replace('Слайд ','сл. '))+'</span></button>'; }).join('')+'</div><span class="small muted">'+(lv.active?'Нажмите тему — группа перейдёт на её слайд.':'Нажмите тему, чтобы открыть её слайд.')+'</span></section>'; })()+
       '<section class="card" aria-labelledby="h-on"><div class="row between"><h2 id="h-on" style="font-size:16px">В презентации</h2><span class="small muted num">'+onCount+' из '+list.length+' онлайн</span></div>'+(list.length? online.map(function(o){ return '<div class="row between" style="min-height:34px;flex-wrap:nowrap"><span class="row" style="gap:10px;flex-wrap:nowrap"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:'+(o.on?'var(--accent)':'var(--line)')+'"></span>'+esc(o.name)+'</span><span class="small num" style="color:'+(o.on&&o.slide!==cur?'var(--amber-ink)':'var(--muted)')+'">'+(o.on?'слайд '+o.slide:'не в сети')+'</span></div>'; }).join('') : '<p class="muted" style="margin:0">В группе нет стажёров.</p>')+'</section>'+
     '</div></div>'+
@@ -3257,13 +3267,14 @@ var A = {
   'roll-here': function(){ var m = me(); if(!m) return; var rl = liveOf(m.groupId).roll; if(!rl || !rl.active) return; saveProgress({roll:{id:rl.id, at:Date.now()}, seen:Date.now()}); var cur = S.progress[S.iid]; if(cur){ var c = clone(cur); c.roll = {id:rl.id, at:Date.now()}; setLocal('progress/'+S.iid, c); } render(); },
   'xl-rolls': function(){ var gid = curGid(); if(gid) xlRolls(gid); },
   'tp-stop': function(){ liveUpdate(curGid(), {active:false, at:Date.now()}); toast('Показ завершён. Открытые слайды остаются доступны.'); },
-  'tp-next': function(){ var gid=curGid(); var lv=S.live[gid]; var n=(lv.slide||1)+1; var op=clone(lv.opened); op[lv.deck]=Math.max(op[lv.deck]||1, n); liveUpdate(gid, {slide:n, opened:op, at:Date.now()}); },
-  'tp-prev': function(){ var gid=curGid(); var lv=S.live[gid]; liveUpdate(gid, {slide:Math.max(1,(lv.slide||1)-1), at:Date.now()}); },
+  'tp-next': function(){ S.ui.tpday=null; var gid=curGid(); var lv=S.live[gid]; var n=(lv.slide||1)+1; var op=clone(lv.opened); op[lv.deck]=Math.max(op[lv.deck]||1, n); liveUpdate(gid, {slide:n, opened:op, at:Date.now()}); },
+  'tp-prev': function(){ S.ui.tpday=null; var gid=curGid(); var lv=S.live[gid]; liveUpdate(gid, {slide:Math.max(1,(lv.slide||1)-1), at:Date.now()}); },
   'tp-go': function(el){
     var gid=curGid(); var lv=S.live[gid]||{}; var n=Number(el.dataset.n);
     if(!lv.active){ S.ui.tslide = n; render(); return; }
     var op=clone(lv.opened); op[lv.deck]=Math.max(op[lv.deck]||1, n); liveUpdate(gid, {slide:n, opened:op, at:Date.now()});
   },
+  'tp-day': function(el){ var v = el.dataset.d; S.ui.tpday = v==='all' ? 'all' : Number(v); render(); },
   'tp-sync': function(){ var gid=curGid(); liveUpdate(gid, {sync:!(S.live[gid]||{}).sync}); },
   'tp-openall': function(){ var gid=curGid(); var ids=Object.keys(decksMap()); var deckId = S.ui.tdeck && deck(S.ui.tdeck) ? S.ui.tdeck : ids[0]; var lv=S.live[gid]||{}; var op=clone(lv.opened); op[deckId]=deck(deckId).slides.length; liveUpdate(gid, {opened:op, active:!!lv.active, deck: lv.active?lv.deck:deckId}); toast('Все слайды открыты группе'); },
   'tp-closeall': function(){ var gid=curGid(); var ids=Object.keys(decksMap()); var deckId = S.ui.tdeck && deck(S.ui.tdeck) ? S.ui.tdeck : ids[0]; var lv=S.live[gid]||{}; var op=clone(lv.opened); op[deckId]=0; liveUpdate(gid, {opened:op, active:!!lv.active, deck: lv.active?lv.deck:deckId}); toast('Слайды закрыты для группы'); },
@@ -3446,7 +3457,7 @@ var CHANGE = {
   'mr-day': function(el){ S.ui.mrDay = Number(el.value); render(); },
   'mr-cmp': function(el){ S.ui.mrCmp = el.value; render(); },
   'rsv-day': function(el){ S.ui.rsvDay = el.value; render(); },
-  'tdeck': function(el){ S.ui.tdeck = el.value; S.ui.tslide=1; render(); },
+  'tdeck': function(el){ S.ui.tdeck = el.value; S.ui.tslide=1; S.ui.tpday=null; render(); },
   'sim-file': function(el){
     var file = el.files && el.files[0]; var id = el.dataset.id; if(!file) return;
     if(file.size > 240000){ toast('Файл '+kb(file.size)+' — больше лимита 240 КБ. Уменьшите тренажёр или вынесите картинки.'); el.value=''; return; }
