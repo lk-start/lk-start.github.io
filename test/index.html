@@ -8,20 +8,20 @@
 <style>
 /* Layout: dark side rail (role-tinted) + fluid content column, stacks to a top bar on phones */
 :root{
-  --bg:#F6F3FC;--surface:#FFFFFF;--surface2:#FAF8FE;--line:#E4DDF3;--line2:#EFEAF8;
-  --fg:#1D1433;--muted:#5E5575;--faint:#756C8C;
-  --accent:#6B2FE0;--accent-fg:#FFFFFF;--accent-soft:#EEE6FF;--accent-ink:#5A22C8;
-  --amber:#C7B0FF;--amber-soft:#F2ECFF;--amber-ink:#5A22C8;--on-amber:#1D1433;
+  --bg:#F6F4EF;--surface:#FFFFFF;--surface2:#FAF8F4;--line:#E6E1D6;--line2:#EFEBE3;
+  --fg:#1A1A1D;--muted:#5F5B53;--faint:#736E64;
+  --accent:#1A1A1D;--accent-fg:#FFFFFF;--accent-soft:#F1EADB;--accent-ink:#7A5A22;
+  --amber:#C8A96A;--amber-soft:#F4EEE1;--amber-ink:#7A5A22;--on-amber:#16171B;
   --ok-soft:#E3F4E9;--ok-ink:#1B6E3D;--warn-soft:#FFF1D9;--warn-ink:#8A5300;
   --danger:#B42318;--danger-soft:#FBE4E1;
-  --side:#2B0F66;--side-fg:#FFFFFF;--side-muted:#C9BDEB;--side-active:#4320A0;--side-line:#3E2283;
-  --slide-bg:#4A1FB8;--slide-fg:#FFFFFF;--slide-muted:#DCD0FA;
-  --shadow:0 12px 40px rgba(43,15,102,.14);
+  --side:#1C1D21;--side-fg:#FFFFFF;--side-muted:#B5AFA3;--side-active:#2E3036;--side-line:#2E3036;
+  --slide-bg:#1F2024;--slide-fg:#FFFFFF;--slide-muted:#D9D2C3;
+  --shadow:0 12px 40px rgba(22,23,27,.10);
   --f-display:'Unbounded','Golos Text',system-ui,sans-serif;
   --f-body:'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:light;
 }
-body.trainer{--side:#1E0B4A;--side-fg:#FFFFFF;--side-muted:#BFB2E6;--side-active:#3A1C8C;--side-line:#33196F}
+body.trainer{--side:#16171B;--side-fg:#FFFFFF;--side-muted:#ADA79B;--side-active:#2A2C32;--side-line:#2A2C32}
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
@@ -125,14 +125,14 @@ h3{font-size:16px;font-weight:600}
 .att.no{background:var(--danger-soft);color:var(--danger);border:1px solid transparent}
 .att:hover{border-color:var(--accent)}
 .nbell{position:fixed;top:14px;right:18px;z-index:60;display:flex;gap:8px;align-items:center}
-.nbell .bb{position:relative;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(43,15,102,.10)}
+.nbell .bb{position:relative;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(22,23,27,.10)}
 .nbell .bb.on{border-color:var(--accent);background:var(--accent-soft)}
 .nbell .cnt{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
 .npanel{position:fixed;top:70px;right:18px;z-index:61;width:420px;max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
 .npanel .nh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line2);position:sticky;top:0;background:var(--surface)}
 .npanel .ni{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line2)}
 .npanel .ni.new{background:var(--amber-soft)}
-.npanel .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
+.npanel .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-fg);display:flex;align-items:center;justify-content:center}
 .npanel .ni:not(.new) .ic{background:var(--line2);color:var(--faint)}
 .mand{background:var(--warn-soft);border:1px solid #F0D29B;border-radius:16px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 @media (max-width:700px){.nbell{top:10px;right:10px}.npanel{top:64px;right:8px}}
@@ -166,7 +166,7 @@ h3{font-size:16px;font-weight:600}
 .stat{display:flex;flex-direction:column;gap:6px}
 .stat .v{font-family:var(--f-display);font-weight:600;font-size:28px}
 .meter{height:6px;border-radius:3px;background:var(--line2)}
-.meter i{display:block;height:6px;border-radius:3px;background:var(--accent)}
+.meter i{display:block;height:6px;border-radius:3px;background:var(--amber)}
 
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
@@ -207,7 +207,7 @@ td:first-child,th:first-child{padding-left:0}
 .q-opt input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0}
 .qbar{display:flex;gap:4px}
 .qbar span{flex:1;height:6px;border-radius:3px;background:var(--line2)}
-.qbar span.done{background:var(--accent)}
+.qbar span.done{background:var(--amber)}
 .qbar span.cur{background:var(--amber)}
 .rating{display:flex;gap:6px;flex-wrap:wrap}
 .rating label{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:600}
@@ -228,7 +228,7 @@ td:first-child,th:first-child{padding-left:0}
 .bars2{display:flex;flex-direction:column;gap:6px}
 .bar2{display:grid;grid-template-columns:minmax(120px,260px) 1fr 70px;gap:10px;align-items:center;font-size:13.5px}
 .bar2 .tr{height:10px;border-radius:999px;background:var(--line2);overflow:hidden}
-.bar2 .tr i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.bar2 .tr i{display:block;height:100%;background:var(--amber);border-radius:999px}
 .bar2 .c{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .svres{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line2);padding-top:14px}
 .texts{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
@@ -267,7 +267,7 @@ body.trainer .cheat{background:var(--side)}
 .tree{overflow-x:auto}
 .tree-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 0 12px}
 .trees{display:flex;flex-direction:column;gap:16px}
-.contact-fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:25;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:14px;text-decoration:none;box-shadow:var(--shadow)}
+.contact-fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:25;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font-weight:600;font-size:14px;text-decoration:none;box-shadow:var(--shadow)}
 .contact-fab:hover{background:var(--accent-ink)}
 body:not(.trainer) .main{padding-bottom:88px}
 .contact-fab svg{width:18px;height:18px;flex-shrink:0}
@@ -371,7 +371,7 @@ a.mat.link:hover{text-decoration:underline}
 .impday{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line2);padding-top:10px}
 .impday .row{gap:6px}
 .progress{height:10px;border-radius:999px;background:var(--line2);overflow:hidden}
-.progress i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.progress i{display:block;height:100%;background:var(--amber);transition:width .2s}
 .player{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .player-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--side);color:var(--side-fg)}
 .player-bar b{font-size:16px;flex:1 1 200px;min-width:0}
@@ -413,27 +413,28 @@ a.mat.link:hover{text-decoration:underline}
 .fsx-bar{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));color:#fff;background:#111}
 .fsx-bar .btn{min-height:36px}
 
-.dirpick{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;font-size:12px;color:var(--side-muted,#b9b3d6)}
+.dirpick{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;font-size:12px;color:var(--side-muted,#B5AFA3)}
 .dirpick select{height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 10px;font:inherit;font-size:14px;font-weight:600}
-.dirpick select option{color:#1d1b2e}
-.dirchip{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--accent-soft,#ede9fe);color:var(--accent-ink,#5b21b6);margin-left:6px;vertical-align:middle}
+.dirpick select option{color:#1A1A1D;background:#fff}
+.dirchip{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--accent-soft,#F1EADB);color:var(--accent-ink,#7A5A22);margin-left:6px;vertical-align:middle}
 
 .oc{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap;border:0;cursor:pointer}
 .oc.passed{background:#d7f2e3;color:#146c43}.oc.self,.oc.us{background:#fde0e0;color:#a32121}.oc.none{background:var(--line2,#eee);color:var(--muted,#666)}.oc.need{background:#fff1cc;color:#8a5a00}
 
 /* ---------- тёмная тема ---------- */
 html[data-theme=dark]{
-  --bg:#130A29;--surface:#1D1240;--surface2:#24174D;--line:#3A2A6A;--line2:#2D2058;
-  --fg:#F2EDFF;--muted:#C2B8E0;--faint:#A398C6;
-  --accent:#8B5CF6;--accent-fg:#FFFFFF;--accent-soft:#2F2063;--accent-ink:#CDBBFF;
-  --amber:#C7B0FF;--amber-soft:#2A1C57;--amber-ink:#CDBBFF;--on-amber:#1D1433;
+  --bg:#131417;--surface:#1C1D21;--surface2:#222328;--line:#34363C;--line2:#2A2C31;
+  --fg:#F3F0E8;--muted:#BDB7AB;--faint:#A19B8F;
+  --accent:#C8A96A;--accent-fg:#16171B;--accent-soft:#2A261D;--accent-ink:#D9BE86;
+  --amber:#C8A96A;--amber-soft:#2A261D;--amber-ink:#D9BE86;--on-amber:#16171B;
   --ok-soft:#163A27;--ok-ink:#86E3AE;--warn-soft:#3B2C10;--warn-ink:#F3C878;
   --danger:#F26B60;--danger-soft:#3E1816;
-  --side:#0C0620;--side-active:#2A1868;--side-line:#241650;
+  --side:#0E0F12;--side-active:#24262C;--side-line:#24262C;
   --shadow:0 12px 40px rgba(0,0,0,.5);
   color-scheme:dark;
 }
-html[data-theme=dark] body.trainer{--side:#0A051A;--side-active:#26155E;--side-line:#20133F}
+html[data-theme=dark] body.trainer{--side:#0B0C0E;--side-active:#212329;--side-line:#1E2025}
+html[data-theme=dark] .hero{background:#202126;color:var(--fg);box-shadow:inset 0 0 0 1px #3A3428}
 html[data-theme=dark] img{opacity:.96}
 html[data-theme=dark] .crit-it{background:var(--surface)}
 html[data-theme=dark] [style*="#5E4100"]{color:var(--warn-ink)!important}
@@ -441,12 +442,12 @@ html[data-theme=dark] [style*="#5E4100"]{color:var(--warn-ink)!important}
 .theme-sw button{flex:1;min-height:34px;border:0;border-radius:9px;background:transparent;color:var(--side-muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .theme-sw button[aria-pressed=true]{background:var(--side-active);color:var(--side-fg)}
 /* ---------- перерыв ---------- */
-.brk{position:fixed;inset:0;z-index:80;background:rgba(19,8,48,.94);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+.brk{position:fixed;inset:0;z-index:80;background:rgba(14,15,18,.95);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
 .brk-in{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:640px}
 .brk-t{font-family:var(--f-display);font-size:clamp(72px,18vw,200px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.brk .lbl{color:#C9BDEB;font-size:14px}
-.brk .btn{background:transparent;color:#fff;border-color:#8F75DB}
-.brk .btn.primary{background:#fff;color:#2B0F66;border-color:#fff}
+.brk .lbl{color:#B5AFA3;font-size:14px}
+.brk .btn{background:transparent;color:#fff;border-color:#8A7A5A}
+.brk .btn.primary{background:#fff;color:#16171B;border-color:#fff}
 .ocrem{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--warn-soft);color:var(--warn-ink);margin-bottom:16px}
 .ocrem b{color:inherit}
 
@@ -479,31 +480,31 @@ tr.rk-r td{background:var(--danger-soft)}
 .pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end}
 .pod .card{align-items:center;text-align:center;justify-content:flex-end;gap:6px}
 .pod .p1{background:var(--side);color:#fff;border-color:var(--side);min-height:230px}.pod .p2{min-height:190px}.pod .p3{min-height:160px}
-.medal{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:600;font-size:20px;color:#1D1433}
-.m1{background:#F2C14E;width:62px;height:62px;font-size:24px}.m2{background:#D7D3E3}.m3{background:#E8C3A0}
+.medal{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:600;font-size:20px;color:#1A1A1D}
+.m1{background:#D4B06A;width:62px;height:62px;font-size:24px}.m2{background:#D6D3CC}.m3{background:#E8C3A0}
 .dyn-up{color:var(--ok-ink)}.dyn-dn{color:var(--danger);font-weight:600}.dyn-st{color:var(--muted)}
-.cup{display:flex;flex-direction:column;gap:8px}.cup .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.15)}.cup .bar i{display:block;height:100%;border-radius:4px;background:#F2C14E}
+.cup{display:flex;flex-direction:column;gap:8px}.cup .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.15)}.cup .bar i{display:block;height:100%;border-radius:4px;background:#D4B06A}
 .badges{display:flex;flex-wrap:wrap;gap:8px}
 .badge-a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;background:var(--accent-soft);color:var(--accent-ink)}
 .badge-a.off{background:transparent;color:var(--faint);border:1px dashed var(--line);font-weight:500}
 @media (max-width:640px){.pod{grid-template-columns:1fr}}
 
 /* ---------- итоги стажировки и карта ---------- */
-.wr{position:fixed;inset:0;z-index:85;background:rgba(10,4,26,.86);display:flex;align-items:center;justify-content:center;padding:16px}
-.wr-card{position:relative;width:min(400px,100%);height:min(760px,calc(100vh - 32px));border-radius:26px;background:#2B0F66;color:#fff;padding:22px 24px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;overflow:hidden}
-.wr-bars{display:grid;gap:4px}.wr-bars span{height:4px;border-radius:2px;background:#5B3BB0}.wr-bars span.on{background:#fff}
-.wr-k{font-size:13px;font-weight:700;letter-spacing:.08em;color:#C9BDEB}
+.wr{position:fixed;inset:0;z-index:85;background:rgba(10,10,12,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+.wr-card{position:relative;width:min(400px,100%);height:min(760px,calc(100vh - 32px));border-radius:26px;background:#16171B;color:#fff;padding:22px 24px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.wr-bars{display:grid;gap:4px}.wr-bars span{height:4px;border-radius:2px;background:#3A3C42}.wr-bars span.on{background:#fff}
+.wr-k{font-size:13px;font-weight:700;letter-spacing:.08em;color:#B5AFA3}
 .wr-big{font-family:var(--f-display);line-height:1;letter-spacing:-.02em}
 .wr-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.wr-g div{padding:12px 14px;border-radius:14px;background:#3A1A85;display:flex;flex-direction:column}
+.wr-g div{padding:12px 14px;border-radius:14px;background:#2A2C32;display:flex;flex-direction:column}
 .wr-g b{font-family:var(--f-display);font-size:22px}
-.wr .btn{background:transparent;color:#fff;border-color:#8F75DB}.wr .btn.primary{background:#fff;color:#2B0F66;border-color:#fff}
+.wr .btn{background:transparent;color:#fff;border-color:#8A7A5A}.wr .btn.primary{background:#fff;color:#16171B;border-color:#fff}
 .wr-x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:20px;cursor:pointer}
 .wr-ban{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-radius:18px;background:var(--side);color:#fff;margin-bottom:16px}
 .qmap{display:flex;flex-direction:column;gap:10px;max-width:720px;margin:0 auto}
 .qn{display:flex;align-items:center;gap:14px;background:none;border:0;padding:0;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .qn .dot{flex:none;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:600;font-size:20px;background:var(--line2);color:var(--faint)}
-.qn.done .dot{background:#2E9E5B;color:#fff}.qn.cur .dot{background:var(--accent);color:#fff;box-shadow:0 0 0 7px var(--accent-soft)}
+.qn.done .dot{background:#2E9E5B;color:#fff}.qn.cur .dot{background:var(--accent);color:var(--accent-fg);box-shadow:0 0 0 7px var(--accent-soft)}
 .qn:nth-child(4n+2){align-self:center}.qn:nth-child(4n+3){align-self:flex-end;flex-direction:row-reverse;text-align:right}.qn:nth-child(4n){align-self:center}
 .qcur{border:2px solid var(--accent)}
 .qend{align-self:center;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:16px;border:1px dashed var(--accent);color:var(--accent-ink);background:var(--surface)}
@@ -747,7 +748,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-11-25b';
+var BUILD = '2026-12-03c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -792,18 +793,18 @@ function wrView(){
   var bars = '<div class="wr-bars" style="grid-template-columns:repeat('+N+',minmax(0,1fr))" aria-label="Карточка '+(k+1)+' из '+N+'">'+Array.apply(null, Array(N)).map(function(_, i){ return '<span class="'+(i<=k?'on':'')+'"></span>'; }).join('')+'</div>';
   var top = bars+'<span class="wr-k">ТВОЯ СТАЖИРОВКА · '+esc(String(d.dir).toUpperCase())+(d.start?' · С '+esc(fmtDay0(d.start)):'')+'</span>';
   var body;
-  if(k===0) body = '<div class="stack" style="gap:10px;margin-top:20px"><span style="font-size:22px;color:#E4DCFA">'+esc(firstName(d.name))+', это было</span><b class="wr-big" style="font-size:96px;color:#F2C14E">'+d.n+'</b><span style="font-size:22px;color:#E4DCFA">'+plural(d.n,'день','дня','дней')+' стажировки</span><span style="font-size:17px;color:#C9BDEB;margin-top:10px">Листай дальше — покажем, как ты вырос.</span></div>';
-  else if(k===1) body = (d.s0!=null && d.s1!=null) ? '<div class="stack" style="gap:6px;margin-top:20px"><span style="font-size:20px;color:#E4DCFA">Ты начал с</span><b class="wr-big" style="font-size:64px;color:#C7B0FF">'+d.s0+'%</b><span style="font-size:20px;color:#E4DCFA">а закончил на</span><b class="wr-big" style="font-size:92px;color:#F2C14E">'+d.s1+'%</b><span style="font-size:17px;color:#E4DCFA">'+(d.s1>d.s0?'Это +'+(d.s1-d.s0)+' '+plural(d.s1-d.s0,'пункт','пункта','пунктов')+' роста.':'Ты держал высокий уровень всю стажировку.')+'</span></div>' : '<div class="stack" style="margin-top:20px"><b class="wr-big" style="font-size:48px">Ты прошёл весь путь</b></div>';
-  else if(k===2) body = '<div class="wr-g" style="margin-top:12px"><div><b>'+d.slides+'</b><span class="small" style="color:#C9BDEB">слайдов изучено</span></div><div><b>'+d.passed+' / '+d.tests+'</b><span class="small" style="color:#C9BDEB">тестов сдано</span></div><div><b>'+d.onTime+' / '+d.held+'</b><span class="small" style="color:#C9BDEB">перекличек вовремя</span></div><div><b>'+d.fixed+'</b><span class="small" style="color:#C9BDEB">ошибок исправлено</span></div></div>';
-  else if(k===3) body = d.hard ? '<div class="stack" style="gap:10px;margin-top:20px"><span style="font-size:20px;color:#E4DCFA">Самая трудная тема</span><b class="wr-big" style="font-size:40px;line-height:1.15">«'+esc(d.hard.title)+'»</b><span style="font-size:20px;color:#E4DCFA">и ты её взял:</span><b class="wr-big" style="font-size:54px;color:#F2C14E">'+d.hard.first+'% → '+d.hard.r.best+'%</b></div>' : '<div class="stack" style="margin-top:20px"><b class="wr-big" style="font-size:40px">Ни одна тема не устояла</b></div>';
-  else body = '<div class="stack" style="gap:12px;margin-top:12px"><b class="wr-big" style="font-size:38px;line-height:1.15">Поздравляем!</b><span style="font-size:17px;color:#E4DCFA">Достижения:</span><div class="badges">'+(d.ach.length?d.ach.map(function(a){ return '<span class="badge-a" style="background:#3A1A85;color:#fff">'+esc(a)+'</span>'; }).join(''):'<span style="color:#C9BDEB">впереди — на линии</span>')+'</div></div>';
+  if(k===0) body = '<div class="stack" style="gap:10px;margin-top:20px"><span style="font-size:22px;color:#EDE7DA">'+esc(firstName(d.name))+', это было</span><b class="wr-big" style="font-size:96px;color:#D4B06A">'+d.n+'</b><span style="font-size:22px;color:#EDE7DA">'+plural(d.n,'день','дня','дней')+' стажировки</span><span style="font-size:17px;color:#B5AFA3;margin-top:10px">Листай дальше — покажем, как ты вырос.</span></div>';
+  else if(k===1) body = (d.s0!=null && d.s1!=null) ? '<div class="stack" style="gap:6px;margin-top:20px"><span style="font-size:20px;color:#EDE7DA">Ты начал с</span><b class="wr-big" style="font-size:64px;color:#C8A96A">'+d.s0+'%</b><span style="font-size:20px;color:#EDE7DA">а закончил на</span><b class="wr-big" style="font-size:92px;color:#D4B06A">'+d.s1+'%</b><span style="font-size:17px;color:#EDE7DA">'+(d.s1>d.s0?'Это +'+(d.s1-d.s0)+' '+plural(d.s1-d.s0,'пункт','пункта','пунктов')+' роста.':'Ты держал высокий уровень всю стажировку.')+'</span></div>' : '<div class="stack" style="margin-top:20px"><b class="wr-big" style="font-size:48px">Ты прошёл весь путь</b></div>';
+  else if(k===2) body = '<div class="wr-g" style="margin-top:12px"><div><b>'+d.slides+'</b><span class="small" style="color:#B5AFA3">слайдов изучено</span></div><div><b>'+d.passed+' / '+d.tests+'</b><span class="small" style="color:#B5AFA3">тестов сдано</span></div><div><b>'+d.onTime+' / '+d.held+'</b><span class="small" style="color:#B5AFA3">перекличек вовремя</span></div><div><b>'+d.fixed+'</b><span class="small" style="color:#B5AFA3">ошибок исправлено</span></div></div>';
+  else if(k===3) body = d.hard ? '<div class="stack" style="gap:10px;margin-top:20px"><span style="font-size:20px;color:#EDE7DA">Самая трудная тема</span><b class="wr-big" style="font-size:40px;line-height:1.15">«'+esc(d.hard.title)+'»</b><span style="font-size:20px;color:#EDE7DA">и ты её взял:</span><b class="wr-big" style="font-size:54px;color:#D4B06A">'+d.hard.first+'% → '+d.hard.r.best+'%</b></div>' : '<div class="stack" style="margin-top:20px"><b class="wr-big" style="font-size:40px">Ни одна тема не устояла</b></div>';
+  else body = '<div class="stack" style="gap:12px;margin-top:12px"><b class="wr-big" style="font-size:38px;line-height:1.15">Поздравляем!</b><span style="font-size:17px;color:#EDE7DA">Достижения:</span><div class="badges">'+(d.ach.length?d.ach.map(function(a){ return '<span class="badge-a" style="background:#2A2C32;color:#fff">'+esc(a)+'</span>'; }).join(''):'<span style="color:#B5AFA3">впереди — на линии</span>')+'</div></div>';
   var nav = '<div class="row" style="gap:10px;margin-top:auto;flex-wrap:nowrap">'+(k>0?'<button class="btn" type="button" data-act="wr-go" data-k="'+(k-1)+'" style="flex:1">Назад</button>':'<button class="btn" type="button" data-act="wr-img" style="flex:1">Сохранить картинку</button>')+
     (k<N-1?'<button class="btn primary" type="button" data-act="wr-go" data-k="'+(k+1)+'" style="flex:1">Дальше</button>':(prof(S.iid).outcome==='passed'?'<button class="btn primary" type="button" data-act="cert" style="flex:1">Сертификат</button>':'<button class="btn primary" type="button" data-act="wr-close" style="flex:1">Готово</button>'))+'</div>';
   return '<div class="wr" role="dialog" aria-modal="true" aria-label="Итоги стажировки"><div class="wr-card" id="wr-card"><button class="wr-x" type="button" data-act="wr-close" aria-label="Закрыть">×</button>'+top+body+(k===N-1?'<button class="btn" type="button" data-act="wr-img">Сохранить картинку</button>':'')+nav+'</div></div>';
 }
 function loadJS(src, glob){ if(window[glob]) return Promise.resolve(window[glob]); return new Promise(function(res, rej){ var sc = document.createElement('script'); sc.src = src; sc.onload = function(){ window[glob] ? res(window[glob]) : rej(); }; sc.onerror = rej; document.head.appendChild(sc); }); }
 function wrImage(){ var el = document.getElementById('wr-card'); if(!el) return; toast('Готовлю картинку…');
-  loadJS('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'html2canvas').then(function(h2c){ return h2c(el, {backgroundColor:'#2B0F66', scale:2, ignoreElements:function(n){ return n.classList && (n.classList.contains('wr-x') || n.tagName==='BUTTON'); }}); }).then(function(cv){
+  loadJS('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'html2canvas').then(function(h2c){ return h2c(el, {backgroundColor:'#16171B', scale:2, ignoreElements:function(n){ return n.classList && (n.classList.contains('wr-x') || n.tagName==='BUTTON'); }}); }).then(function(cv){
     var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'Итоги стажировки.png'; document.body.appendChild(a); a.click(); a.remove(); }, function(){ toast('Не удалось сохранить картинку — сделайте скриншот экрана'); }); }
 
 /* ---------- итоги потока → презентация (руководитель) ---------- */
@@ -911,7 +912,7 @@ function tHonor(){
       '<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучшая аттестация</span><b>'+esc(bestFin.i.name)+' · '+bestFin.fin+'%</b></div>'+
       (bestHw.hw!=null?'<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучший по домашним заданиям</span><b>'+esc(bestHw.i.name)+' · '+bestHw.hw+'%</b></div>':'')+
       '<span class="small muted">Итог = финал 50% + ДЗ 30% + явка 20%</span></section>'+
-    (cup?'<section class="card pdark cup"><h2 style="font-size:17px;color:#fff">Кубок потоков '+esc(fmtDay0(g.start))+'</h2>'+cup.map(function(c, k){ return '<div class="row between"><span>'+(k===0?'<b>':'')+esc(c.g.name)+(k===0?'</b>':'')+'</span><b>'+c.pts+' очков</b></div><div class="bar"><i style="width:'+c.pts+'%;'+(k?'background:#C7B0FF':'')+'"></i></div>'; }).join('')+'<span class="small muted">Очки = явка + ДЗ + средний балл тестов</span></section>':'')+'</div>';
+    (cup?'<section class="card pdark cup"><h2 style="font-size:17px;color:#fff">Кубок потоков '+esc(fmtDay0(g.start))+'</h2>'+cup.map(function(c, k){ return '<div class="row between"><span>'+(k===0?'<b>':'')+esc(c.g.name)+(k===0?'</b>':'')+'</span><b>'+c.pts+' очков</b></div><div class="bar"><i style="width:'+c.pts+'%;'+(k?'background:#C8A96A':'')+'"></i></div>'; }).join('')+'<span class="small muted">Очки = явка + ДЗ + средний балл тестов</span></section>':'')+'</div>';
   return top+pod+'<div class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap">'+tbl+side+'</div>';
 }
 
@@ -936,12 +937,12 @@ function certOpen(){
   var e = function(x){ return esc(String(x==null?'':x)); };
   var html = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Сертификат — '+e(it.name)+'</title>'+
     '<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">'+
-    '<style>@page{size:A4 landscape;margin:0}body{margin:0;font-family:"Golos Text",sans-serif;color:#1D1433}.c{box-sizing:border-box;width:297mm;height:209mm;padding:22mm 26mm;display:flex;flex-direction:column;justify-content:space-between;background:#fff;border:14px solid #2B0F66}'+
-    'h1{font-family:Unbounded,sans-serif;font-size:44px;margin:0;color:#2B0F66}.n{font-family:Unbounded,sans-serif;font-size:36px;margin:8mm 0 4mm}.m{color:#5E5575;font-size:16px}.row{display:flex;justify-content:space-between;align-items:flex-end;font-size:15px}@media print{.np{display:none}}</style></head><body>'+
+    '<style>@page{size:A4 landscape;margin:0}body{margin:0;font-family:"Golos Text",sans-serif;color:#1A1A1D}.c{box-sizing:border-box;width:297mm;height:209mm;padding:22mm 26mm;display:flex;flex-direction:column;justify-content:space-between;background:#fff;border:14px solid #16171B}'+
+    'h1{font-family:Unbounded,sans-serif;font-size:44px;margin:0;color:#16171B}.n{font-family:Unbounded,sans-serif;font-size:36px;margin:8mm 0 4mm}.m{color:#5F5B53;font-size:16px}.row{display:flex;justify-content:space-between;align-items:flex-end;font-size:15px}@media print{.np{display:none}}</style></head><body>'+
     '<div class="c"><div><div class="m">'+e(brand().name)+' · отдел обучения</div><h1>Сертификат</h1><div class="m" style="margin-top:4mm">подтверждает, что</div><div class="n">'+e(it.name)+'</div>'+
     '<div style="font-size:18px;line-height:1.5">успешно прошёл(-ла) стажировку по направлению «'+e(dirName(gDir(it.groupId)))+'»'+(g.start?' в потоке от '+e(fmtDay0(g.start)):'')+(finPct(iid)!=null?'<br>Результат финального тестирования: <b>'+finPct(iid)+'%</b>':'')+'</div></div>'+
     '<div class="row"><div>Тренер: <b>'+e(g.trainer||'')+'</b></div><div class="m">№ '+e(no)+' · '+e(fmtDay0(new Date().toISOString().slice(0,10)))+'</div></div></div>'+
-    '<p class="np" style="text-align:center;font:14px sans-serif;color:#5E5575">Чтобы сохранить PDF: в окне печати выберите «Сохранить как PDF».</p>'+
+    '<p class="np" style="text-align:center;font:14px sans-serif;color:#5F5B53">Чтобы сохранить PDF: в окне печати выберите «Сохранить как PDF».</p>'+
     '<scr'+'ipt>setTimeout(function(){ window.print(); }, 700);</scr'+'ipt></body></html>';
   var w = window.open('', '_blank'); if(!w){ toast('Разрешите всплывающие окна, чтобы открыть сертификат'); return; }
   w.document.open(); w.document.write(html); w.document.close();
@@ -1006,7 +1007,10 @@ function tPult(){
   var tbl = '<section class="card" style="padding:0;overflow-x:auto;margin-top:16px"><h2 style="font-size:17px;padding:18px 20px 0">Тренеры</h2><table style="width:100%;border-collapse:collapse;min-width:680px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Тренер</th><th scope="col" style="text-align:left;padding:10px">Потоков</th><th scope="col" style="text-align:left;padding:10px">Стажёров</th><th scope="col" style="text-align:left;padding:10px">Прошли</th><th scope="col" style="text-align:left;padding:10px">Ср. балл финала</th><th scope="col" style="text-align:left;padding:10px">Отказы</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
     (trows.length ? trows.map(function(x){ var d = (x.b && x.b.passPct!=null && x.a.passPct!=null) ? x.a.passPct - x.b.passPct : null;
       return '<tr style="border-top:1px solid var(--line2)"><td style="padding:12px 20px"><b>'+esc(x.k)+'</b></td><td style="padding:12px" class="num">'+x.a.streams+'</td><td style="padding:12px" class="num">'+x.a.created+'</td><td style="padding:12px" class="num"><b>'+(x.a.passPct==null?'—':x.a.passPct+'%')+'</b></td><td style="padding:12px" class="num">'+(x.a.avgFin==null?'—':x.a.avgFin+'%')+'</td><td style="padding:12px" class="num">'+x.a.refused+'</td><td style="padding:12px 20px" class="'+(d==null?'muted':(d>=3?'delta-up':(d<=-3?'delta-dn':'muted')))+'">'+(d==null?'—':(d>=3?'↑ растёт':(d<=-3?'↓ проседает':'→ стабильно')))+'</td></tr>'; }).join('') : '<tr><td colspan="7" style="padding:14px 20px" class="muted">За период потоков нет</td></tr>')+'</tbody></table></section>';
-  return head('Пульт руководителя', esc(per==='all'?'За всё время':'Последние '+per+' дней')+' · тестовые группы не учитываются', right)+kpi+'<div class="row" style="gap:16px;align-items:stretch;flex-wrap:wrap">'+funnel+fc+'</div>'+tbl;
+  var pd = S.ui.pDir || 'all';
+  var skipped = groupList(true, true).filter(function(g){ var t = gStartTs(g); return t>=from && t<now+DAYMS && gIsTest(g) && (pd==='all' || (g.dir||'soft')===pd); });
+  var skipNote = skipped.length ? '<div class="card tight" style="margin-bottom:16px;background:var(--line2);border-color:transparent"><span class="small">Не учтены как тестовые: '+skipped.map(function(g){ var n = internsOf(g.id).length; return '<b>'+esc(g.name||'Группа')+'</b> ('+(/тест|test/i.test(g.name||'')?'«тест» в названии':n+' '+plural(n,'стажёр','стажёра','стажёров'))+')'; }).join(', ')+'. В пульт попадают группы от 3 стажёров без слова «тест» в названии.</span></div>' : '';
+  return head('Пульт руководителя', esc(per==='all'?'За всё время':'Последние '+per+' дней')+' · тестовые группы не учитываются', right)+skipNote+kpi+'<div class="row" style="gap:16px;align-items:stretch;flex-wrap:wrap">'+funnel+fc+'</div>'+tbl;
 }
 function pultExcel(){
   var per = S.ui.pPer || 30, now = Date.now(), from = per==='all' ? 0 : now-per*DAYMS;
@@ -1196,7 +1200,17 @@ function render(){
   if(S.ui.modal) html += viewModal();
   if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+'</div>';
   if(S.stale && S.role) html += '<div class="toast" role="status" style="bottom:72px">Вышла новая версия кабинета. <button class="btn primary" type="button" data-act="app-reload" style="margin-left:8px">Обновить</button></div>';
+  var keepSc = {}; Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){ keepSc[el.id] = el.scrollTop; });
   app.innerHTML = html;
+  Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){
+    if(keepSc[el.id]!=null) el.scrollTop = keepSc[el.id];
+    var ons = el.querySelectorAll('.on'); if(!ons.length) return;
+    var r = el.getBoundingClientRect(), o = ons[0].getBoundingClientRect();
+    if(keepSc[el.id]==null){ el.scrollTop += o.top - r.top - el.clientHeight/3; return; }
+    var seen = Array.prototype.some.call(ons, function(x){ var b = x.getBoundingClientRect(); return b.top >= r.top-1 && b.bottom <= r.bottom+1; });
+    if(seen) return;
+    if(o.top < r.top) el.scrollTop += o.top - r.top - 8; else el.scrollTop += o.bottom - r.bottom + 8;
+  });
   if(S.fs) fsUpdate();
   if(aid){ var n = document.getElementById(aid); if(n && n !== document.body){ try{ n.focus({preventScroll:true}); if(ss!=null && n.setSelectionRange) n.setSelectionRange(ss,se); }catch(e){} } }
 }
@@ -2029,7 +2043,7 @@ function tAccess2(g, gid, n, kseg, dayPick){
   var top = '<section class="card" aria-labelledby="h-acm"><div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h2 id="h-acm">Почта тренера</h2><span class="small muted">Сюда RDS пришлёт доступы. Запоминается для тренера «'+esc(g.trainer||'не указан')+'».</span></div>'+(thu?'<span class="chip warn">Сегодня четверг — день запроса доступов</span>':'')+'</div>'+
     (g.trainer ? '<div class="row" style="align-items:flex-end"><label class="field" style="min-width:280px">Почта<input id="acc-mail" data-keep type="email" placeholder="name@company.com" value="'+esc(f('acc-mail', mail))+'" autocomplete="off"></label><button class="btn" type="button" data-act="acc-mail-save">Сохранить</button></div>'
       : '<span class="small" style="color:var(--danger)">У группы не выбран тренер — выберите его во вкладке «Стажёры и доступы».</span>')+'</section>';
-  var rdsCard = '<section class="card" data-copybox aria-labelledby="h-rds" style="border-left:6px solid #7c3aed"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-rds"><span class="chip" style="background:#7c3aed;color:#fff">1</span> RDS доступы</h2><span class="small muted">Стажёры, которые были на утренней перекличке ('+n+'-й день): '+list.length+'. Без отказов и приостановленных.</span></div><button class="btn primary" type="button" data-act="copy" data-text="'+esc(rds)+'"'+(list.length?'':' disabled')+'>Скопировать</button></div>'+
+  var rdsCard = '<section class="card" data-copybox aria-labelledby="h-rds" style="border-left:6px solid #8A6A2E"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-rds"><span class="chip" style="background:#8A6A2E;color:#fff">1</span> RDS доступы</h2><span class="small muted">Стажёры, которые были на утренней перекличке ('+n+'-й день): '+list.length+'. Без отказов и приостановленных.</span></div><button class="btn primary" type="button" data-act="copy" data-text="'+esc(rds)+'"'+(list.length?'':' disabled')+'>Скопировать</button></div>'+
     (noGeo?'<span class="small" style="color:var(--amber-ink)">У '+noGeo+' стажёров не указано гео — допишите в «Результаты → Стажёр → Гео — страна».</span>':'')+
     (!mail && g.trainer?'<span class="small" style="color:var(--amber-ink)">Укажите почту тренера выше — она подставится в запрос.</span>':'')+pre(rds)+'</section>';
   var crmCard = '<section class="card" data-copybox aria-labelledby="h-crm"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-crm"><span class="chip">2</span> CRM доступы</h2><span class="small muted">Подавайте <b>только после получения RDS доступов</b>. Вместо примера впишите корпоративные почты стажёров.</span></div><button class="btn" type="button" data-act="copy" data-text="'+esc(crm)+'">Скопировать</button></div>'+pre(crm)+'</section>';
@@ -2079,8 +2093,15 @@ function tPres(){
       slideHtml(s, cur, total)+controls+
     '</div><div class="narrow">'+
       '<section class="card" style="background:var(--amber-soft);border-color:transparent" aria-labelledby="h-tn"><h2 id="h-tn" style="font-size:16px">Заметки тренера · видите только вы</h2><p style="margin:0;line-height:1.55;white-space:pre-line">'+esc(s.note||'Заметок к этому слайду нет. Добавьте их в «Настройка → Презентации».')+'</p></section>'+
-      (function(){ var tp = allItems().filter(function(i){ return i.deck===deckId && i.slide; }); if(!tp.length) return '';
-        return '<section class="card" aria-labelledby="h-tp"><div class="row between"><h2 id="h-tp" style="font-size:16px">Темы плана</h2><span class="small muted num">'+tp.length+'</span></div><div class="topics">'+tp.map(function(i){ var on = cur>=i.slide && cur<=Math.max(i.slide, i.slideTo||i.slide);
+      (function(){ var all = allItems().filter(function(i){ return i.deck===deckId && i.slide; }); if(!all.length) return '';
+        var isOn = function(i){ return cur>=i.slide && cur<=Math.max(i.slide, i.slideTo||i.slide); };
+        var dIdx = []; all.forEach(function(i){ if(dIdx.indexOf(i.dayIdx)<0) dIdx.push(i.dayIdx); });
+        var curItem = all.filter(isOn)[0];
+        var sel = S.ui.tpday!=null && (S.ui.tpday==='all' || dIdx.indexOf(S.ui.tpday)>=0) ? S.ui.tpday : (curItem ? curItem.dayIdx : (dIdx.length>1 ? dIdx[0] : 'all'));
+        var tp = sel==='all' ? all : all.filter(function(i){ return i.dayIdx===sel; });
+        var dsel = dIdx.length>1 ? '<div class="seg" role="group" aria-label="День плана"><button type="button" class="'+(sel==='all'?'on':'')+'" data-act="tp-day" data-d="all" aria-pressed="'+(sel==='all')+'">Все</button>'+dIdx.map(function(di){ var d = days()[di]||{}; return '<button type="button" class="'+(sel===di?'on':'')+'" data-act="tp-day" data-d="'+di+'" aria-pressed="'+(sel===di)+'" title="'+esc('День '+(di+1)+(d.title?': '+d.title:''))+'">'+(curItem&&curItem.dayIdx===di&&sel!==di?'• ':'')+'День '+(di+1)+'</button>'; }).join('')+'</div>'+
+          (sel!=='all' && days()[sel] && days()[sel].title ? '<span class="small muted">'+esc(days()[sel].title)+'</span>' : '') : '';
+        return '<section class="card" aria-labelledby="h-tp"><div class="row between"><h2 id="h-tp" style="font-size:16px">Темы плана</h2><span class="small muted num">'+tp.length+(sel==='all'?'':' из '+all.length)+'</span></div>'+dsel+'<div class="topics" id="tp-list-'+esc(deckId)+'-'+sel+'" data-keep-scroll>'+tp.map(function(i){ var on = isOn(i);
           return '<button type="button" class="topic tone-'+toneOf(i)+(on?' on':'')+'" data-act="tp-go" data-n="'+i.slide+'"'+(on?' aria-current="true"':'')+'><span>'+esc(i.title)+'</span><span class="n num">'+esc(slideRef(i).replace('Слайд ','сл. '))+'</span></button>'; }).join('')+'</div><span class="small muted">'+(lv.active?'Нажмите тему — группа перейдёт на её слайд.':'Нажмите тему, чтобы открыть её слайд.')+'</span></section>'; })()+
       '<section class="card" aria-labelledby="h-on"><div class="row between"><h2 id="h-on" style="font-size:16px">В презентации</h2><span class="small muted num">'+onCount+' из '+list.length+' онлайн</span></div>'+(list.length? online.map(function(o){ return '<div class="row between" style="min-height:34px;flex-wrap:nowrap"><span class="row" style="gap:10px;flex-wrap:nowrap"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:'+(o.on?'var(--accent)':'var(--line)')+'"></span>'+esc(o.name)+'</span><span class="small num" style="color:'+(o.on&&o.slide!==cur?'var(--amber-ink)':'var(--muted)')+'">'+(o.on?'слайд '+o.slide:'не в сети')+'</span></div>'; }).join('') : '<p class="muted" style="margin:0">В группе нет стажёров.</p>')+'</section>'+
     '</div></div>'+
@@ -3256,13 +3277,14 @@ var A = {
   'roll-here': function(){ var m = me(); if(!m) return; var rl = liveOf(m.groupId).roll; if(!rl || !rl.active) return; saveProgress({roll:{id:rl.id, at:Date.now()}, seen:Date.now()}); var cur = S.progress[S.iid]; if(cur){ var c = clone(cur); c.roll = {id:rl.id, at:Date.now()}; setLocal('progress/'+S.iid, c); } render(); },
   'xl-rolls': function(){ var gid = curGid(); if(gid) xlRolls(gid); },
   'tp-stop': function(){ liveUpdate(curGid(), {active:false, at:Date.now()}); toast('Показ завершён. Открытые слайды остаются доступны.'); },
-  'tp-next': function(){ var gid=curGid(); var lv=S.live[gid]; var n=(lv.slide||1)+1; var op=clone(lv.opened); op[lv.deck]=Math.max(op[lv.deck]||1, n); liveUpdate(gid, {slide:n, opened:op, at:Date.now()}); },
-  'tp-prev': function(){ var gid=curGid(); var lv=S.live[gid]; liveUpdate(gid, {slide:Math.max(1,(lv.slide||1)-1), at:Date.now()}); },
+  'tp-next': function(){ S.ui.tpday=null; var gid=curGid(); var lv=S.live[gid]; var n=(lv.slide||1)+1; var op=clone(lv.opened); op[lv.deck]=Math.max(op[lv.deck]||1, n); liveUpdate(gid, {slide:n, opened:op, at:Date.now()}); },
+  'tp-prev': function(){ S.ui.tpday=null; var gid=curGid(); var lv=S.live[gid]; liveUpdate(gid, {slide:Math.max(1,(lv.slide||1)-1), at:Date.now()}); },
   'tp-go': function(el){
     var gid=curGid(); var lv=S.live[gid]||{}; var n=Number(el.dataset.n);
     if(!lv.active){ S.ui.tslide = n; render(); return; }
     var op=clone(lv.opened); op[lv.deck]=Math.max(op[lv.deck]||1, n); liveUpdate(gid, {slide:n, opened:op, at:Date.now()});
   },
+  'tp-day': function(el){ var v = el.dataset.d; S.ui.tpday = v==='all' ? 'all' : Number(v); render(); },
   'tp-sync': function(){ var gid=curGid(); liveUpdate(gid, {sync:!(S.live[gid]||{}).sync}); },
   'tp-openall': function(){ var gid=curGid(); var ids=Object.keys(decksMap()); var deckId = S.ui.tdeck && deck(S.ui.tdeck) ? S.ui.tdeck : ids[0]; var lv=S.live[gid]||{}; var op=clone(lv.opened); op[deckId]=deck(deckId).slides.length; liveUpdate(gid, {opened:op, active:!!lv.active, deck: lv.active?lv.deck:deckId}); toast('Все слайды открыты группе'); },
   'tp-closeall': function(){ var gid=curGid(); var ids=Object.keys(decksMap()); var deckId = S.ui.tdeck && deck(S.ui.tdeck) ? S.ui.tdeck : ids[0]; var lv=S.live[gid]||{}; var op=clone(lv.opened); op[deckId]=0; liveUpdate(gid, {opened:op, active:!!lv.active, deck: lv.active?lv.deck:deckId}); toast('Слайды закрыты для группы'); },
@@ -3445,7 +3467,7 @@ var CHANGE = {
   'mr-day': function(el){ S.ui.mrDay = Number(el.value); render(); },
   'mr-cmp': function(el){ S.ui.mrCmp = el.value; render(); },
   'rsv-day': function(el){ S.ui.rsvDay = el.value; render(); },
-  'tdeck': function(el){ S.ui.tdeck = el.value; S.ui.tslide=1; render(); },
+  'tdeck': function(el){ S.ui.tdeck = el.value; S.ui.tslide=1; S.ui.tpday=null; render(); },
   'sim-file': function(el){
     var file = el.files && el.files[0]; var id = el.dataset.id; if(!file) return;
     if(file.size > 240000){ toast('Файл '+kb(file.size)+' — больше лимита 240 КБ. Уменьшите тренажёр или вынесите картинки.'); el.value=''; return; }
