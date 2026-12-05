@@ -797,7 +797,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-05d';
+var BUILD = '2026-12-05e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2853,7 +2853,10 @@ function stSims(){
 
 /* ---------- Критические ошибки ---------- */
 function critCfg(gid){ var g = S.groups[gid]; return (g && g.crit) || {}; }
-function critGroupOn(iid){ var it = S.interns[iid]; if(!it) return false; var c = critCfg(it.groupId); return !!(c.open || (c.fromDay && currentDayIdx(iid)+1 >= c.fromDay)); }
+/* С какого дня плана открыть: настройка группы; если группа её не меняла (null) — общая настройка направления; 0 — не открывать по плану */
+function critDirFrom(){ return Number((S.content.crit||{}).fromDay) || 0; }
+function critFromDay(gid){ var c = critCfg(gid); return c.fromDay==null ? critDirFrom() : Number(c.fromDay) || 0; }
+function critGroupOn(iid){ var it = S.interns[iid]; if(!it) return false; var c = critCfg(it.groupId); var from = critFromDay(it.groupId); return !!(c.open || (from && currentDayIdx(iid)+1 >= from)); }
 function critAvailFor(iid){ var it = S.interns[iid]; if(!it) return false; if(it.critOpen===true) return true; if(it.critOpen===false) return false; return critGroupOn(iid); }
 function critAvail(){ return S.role==='intern' && critAvailFor(S.iid); }
 function vCrit(){
@@ -2877,8 +2880,8 @@ function tCrit(){
   var c = critCfg(gid); var list = internsOf(gid).filter(function(i){ return !i.suspended; }); var nd = days().length;
   var n = ((S.content.crit||{}).items||[]).length; var seeN = list.filter(function(i){ return critAvailFor(i.id); }).length;
   var fill = '<section class="card"><div class="row between"><h2>Список ошибок · '+esc(dirName(activeDir()))+'</h2><button class="btn sm" type="button" data-act="st-go" data-s="crit">Редактировать список</button></div><span class="small muted">'+(n ? 'Добавлено ошибок: <b>'+n+'</b>.' : 'Список пуст — добавьте ошибки в «Настройка → Критические ошибки».')+'</span></section>';
-  var access = '<section class="card"><h2>Доступ к вкладке «'+esc(tabTitle('crit'))+'»</h2><p class="hint" style="margin:0">Сначала стажёры вкладку не видят. Откройте её всей группе — сразу или с выбранного дня плана — либо отдельным стажёрам в таблице ниже.</p>'+
-    '<div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Открыть по плану<select id="crit-from" data-act-change="crit-from"><option value="">Не открывать по плану</option>'+Array.from({length:nd}, function(_, k){ return '<option value="'+(k+1)+'"'+(Number(c.fromDay)===k+1?' selected':'')+'>С дня '+(k+1)+(days()[k]&&days()[k].title?' · '+esc(days()[k].title):'')+'</option>'; }).join('')+'</select></label>'+
+  var access = '<section class="card"><h2>Доступ к вкладке «'+esc(tabTitle('crit'))+'»</h2><p class="hint" style="margin:0">'+(critDirFrom() ? 'По настройке направления вкладка открывается с дня '+critDirFrom()+' плана. Этой группе можно открыть её раньше, с другого дня или закрыть' : 'Сначала стажёры вкладку не видят. Откройте её всей группе — сразу или с выбранного дня плана')+' — либо отдельным стажёрам в таблице ниже.</p>'+
+    '<div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Открыть по плану<select id="crit-from" data-act-change="crit-from"><option value=""'+(c.fromDay==null?' selected':'')+'>Как в настройке: '+(critDirFrom() ? 'с дня '+critDirFrom() : 'не открывать')+'</option><option value="0"'+(c.fromDay!=null && !Number(c.fromDay)?' selected':'')+'>Не открывать по плану</option>'+Array.from({length:nd}, function(_, k){ return '<option value="'+(k+1)+'"'+(Number(c.fromDay)===k+1?' selected':'')+'>С дня '+(k+1)+(days()[k]&&days()[k].title?' · '+esc(days()[k].title):'')+'</option>'; }).join('')+'</select></label>'+
     '<button class="btn '+(c.open?'danger':'primary')+'" type="button" data-act="crit-open">'+(c.open?'Закрыть доступ группе':'Открыть всей группе сейчас')+'</button></div>'+
     '<span class="small muted">Сейчас вкладку видят: <b>'+seeN+' из '+list.length+'</b> стажёров группы.</span></section>';
   var rows = list.map(function(i){ var on = critAvailFor(i.id); var own = i.critOpen===true || i.critOpen===false;
@@ -2899,7 +2902,10 @@ function stCrit(){
         '<button class="iconbtn" type="button" data-act="crit-mv" data-i="'+i+'" data-d="-1" aria-label="Выше"'+(i?'':' disabled')+'>↑</button><button class="iconbtn" type="button" data-act="crit-mv" data-i="'+i+'" data-d="1" aria-label="Ниже"'+(i<d.items.length-1?'':' disabled')+'>↓</button><button class="iconbtn'+(open?' on':'')+'" type="button" data-act="ed-open" data-id="ce:'+esc(a.id)+'" aria-expanded="'+open+'" aria-label="Редактировать текст">⋯</button><button class="iconbtn danger" type="button" data-act="confirm" data-c="crit:'+esc(a.id)+'" aria-label="Удалить ошибку">✕</button>')+'</span></div>'+
       (open ? '<div class="ed-more"><label class="field wide">Описание — что именно нельзя и почему (абзацы через пустую строку)'+area('ce-'+a.id+'-b','crit',p+'.body','paras','',4)+'</label><label class="field wide">Как правильно'+area('ce-'+a.id+'-r','crit',p+'.right','','',3)+'</label><label class="field wide">Последствия'+area('ce-'+a.id+'-q','crit',p+'.conseq','','Например: штраф, отстранение от линии',2)+'</label></div>' : '')+'</div>';
   }).join('');
+  var nd = Math.max(days().length, 10);
+  var fromOpts = [['','Не открывать — тренер откроет сам']].concat(Array.from({length:nd}, function(_, k){ var t = days()[k] && days()[k].title; return [String(k+1), 'С дня '+(k+1)+(t?' · '+t:'')]; }));
   return saveBar('crit','критические ошибки')+
+    '<section class="card"><h2>Когда открывать стажёрам</h2><p class="hint" style="margin:0">Действует для всех групп направления. На странице «Критические ошибки» тренер может открыть вкладку группе раньше, с другого дня или закрыть.</p><label class="field" style="max-width:360px">Открывать по плану'+sel('crit-dir-from','crit','fromDay',fromOpts)+'</label></section>'+
     '<section class="card"><h2>Загрузить списком</h2><p class="hint" style="margin:0">По одной ошибке на строку: <b>Что нельзя | Описание | Как правильно | Последствия</b>. Обязателен только первый столбец. Ошибки добавятся в конец списка — потом нажмите «Сохранить».</p><textarea id="crit-bulk" class="input" rows="5" data-keep placeholder="Сбрасывать клиента без ЦД | Любой контакт фиксируется в Мульти ЦД | Сначала поставьте ЦД, потом переходите к следующему | Штраф">'+esc(f('crit-bulk'))+'</textarea><button class="btn" type="button" data-act="crit-bulk" style="align-self:flex-start">Добавить в список</button></section>'+
     '<section class="card"><div class="row between"><h2>Разделы</h2><button class="btn sm" type="button" data-act="crit-cat-add">+ Раздел</button></div><p class="hint" style="margin:0">Необязательно. Если разделов нет, стажёр видит один общий список.</p>'+cats+'</section>'+
     '<section class="stack" style="gap:8px"><div class="row between"><h2>Ошибки · '+d.items.length+'</h2><button class="btn primary sm" type="button" data-act="crit-add">+ Ошибка</button></div>'+(items || '<p class="muted" style="margin:0">Пока пусто.</p>')+'</section>';
@@ -3132,7 +3138,7 @@ function cleanDraft(k, d){
   if(k==='surveys'){ Object.keys(d.surveys).forEach(function(id){ var v = d.surveys[id]; v.title = String(v.title||'').trim() || 'Опрос'; v.desc = String(v.desc||'').trim(); v.anonymous = v.anonymous !== false; v.always = !!v.always;
     v.questions = (v.questions||[]).map(function(q){ var o = {id:q.id||uid('q'), type:SV_TYPES[q.type]?q.type:'rating', q:String(q.q||'').trim(), required:!!q.required}; if(o.type==='choice'||o.type==='multi') o.options = (q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); return o; })
       .filter(function(q){ return q.q && ((q.type!=='choice' && q.type!=='multi') || q.options.length>=2); }); }); }
-  if(k==='crit'){ d.items = d.items.map(function(x){ x.title = String(x.title||'').trim(); x.body = (x.body||[]).map(function(t){ return String(t).trim(); }).filter(Boolean); x.right = String(x.right||'').trim(); x.conseq = String(x.conseq||'').trim(); if(!x.cat) delete x.cat; return x; }).filter(function(x){ return x.title; }); d.cats = d.cats.filter(function(c){ return String(c.title||'').trim(); }); }
+  if(k==='crit'){ d.items = d.items.map(function(x){ x.title = String(x.title||'').trim(); x.body = (x.body||[]).map(function(t){ return String(t).trim(); }).filter(Boolean); x.right = String(x.right||'').trim(); x.conseq = String(x.conseq||'').trim(); if(!x.cat) delete x.cat; return x; }).filter(function(x){ return x.title; }); d.cats = d.cats.filter(function(c){ return String(c.title||'').trim(); }); if(Number(d.fromDay) > 0) d.fromDay = Number(d.fromDay); else delete d.fromDay; }
   if(k==='kb'){ d.articles.forEach(function(a){ a.body = (a.body||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); }); d.cheat.cells = (d.cheat.cells||[]).filter(function(c){ return c[0]||c[1]; }); }
   return d;
 }
@@ -3318,7 +3324,7 @@ var A = {
   'kb-cat': function(el){ S.ui.kbCat = el.dataset.c; render(); },
   'crit-cat': function(el){ S.ui.critCat = el.dataset.c; render(); },
   'crit-open': function(){ var gid = curGid(); var c = critCfg(gid); S.db.doc('groups/'+gid).update({crit:{open:!c.open}}).then(function(){ toast(!c.open ? 'Критические ошибки открыты всей группе' : 'Доступ группе закрыт'); }, writeErr); },
-  'crit-from-x': function(el){ var gid = curGid(); var v = el.value ? Number(el.value) : null; S.db.doc('groups/'+gid).update({crit:{fromDay:v}}).then(function(){ toast(v ? 'Критические ошибки откроются с дня '+v : 'Открытие по плану выключено'); }, writeErr); },
+  'crit-from-x': function(el){ var gid = curGid(); var v = el.value==='' ? null : Number(el.value); S.db.doc('groups/'+gid).update({crit:{fromDay:v}}).then(function(){ var eff = v==null ? critDirFrom() : v; toast(eff ? 'Критические ошибки откроются с дня '+eff : 'Открытие по плану выключено'); }, writeErr); },
   'crit-one': function(el){ var v = el.dataset.v; var val = v==='1' ? true : v==='0' ? false : null; S.db.doc('interns/'+el.dataset.id).update({critOpen:val}).then(function(){ toast(val===true ? 'Доступ открыт' : val===false ? 'Доступ закрыт' : 'Доступ — как у группы'); }, writeErr); },
   'crit-cat-add': function(){ draft('crit').cats.push({id:uid('cc'), title:''}); markDirty('crit'); render(); },
   'crit-cat-del-yes': function(el){ var d = draft('crit'); var c = d.cats.splice(Number(el.dataset.i),1)[0]; if(c) d.items.forEach(function(x){ if(x.cat===c.id) x.cat = ''; }); S.ui.confirm=null; markDirty('crit'); render(); },
