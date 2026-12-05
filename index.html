@@ -680,6 +680,8 @@ function personByKind(k){ return people().filter(function(p){ return p.kind===k;
 function settings(){ return S.content.settings || {}; }
 function brand(){ var b = settings().brand || {}; return {name: b.name || 'Старт', sub: b.sub || 'ЛК стажёра · взыскание'}; }
 function tabTitle(k){ var t = settings().tabs && settings().tabs[k]; var d = TABS.filter(function(x){ return x[0]===k; })[0]; return (t && t.title) || (d ? d[1] : k); }
+/* Карточка «Тренажёры» в статистике — только если тренажёры есть в плане и вкладка не скрыта */
+function simsShown(st){ return !!(st && st.simsTotal) && !tabHidden('sims'); }
 function tabHidden(k){ if(k==='home') return false; var t = settings().tabs && settings().tabs[k]; return !!(t && t.hidden); }
 
 function me(){ return S.interns[S.iid]; }
@@ -696,6 +698,27 @@ function isDone(it, iid){
   var p = P(iid);
   if(it.type==='test' && it.test){ var r = p.tests && p.tests[it.test]; return !!(r && r.passed); }
   return !!(p.items && p.items[it.id] && p.items[it.id].status==='done');
+}
+/* Утренний тест (it.gate): пока стажёр не сдал его хотя бы раз (с любым результатом), остальной кабинет закрыт.
+   Тест в день N — по материалу дня N-1. Стажёр, которого не было на дне N-1, этот тест не сдаёт (interns/<id>.absent[dayId]).
+   Блокирует самый ранний открытый и не сданный тест из обязательных; тренер может пропустить его стажёру (interns/<id>.gateSkip). */
+function gateList(iid){ var out = []; var ds = days(iid); ds.forEach(function(d, di){ (d.items||[]).forEach(function(it){ if(it.gate && !it.oral && it.type==='test' && it.test && test(it.test) && trkOk(it, iid)) out.push({it:it, day:di, mat: di>0 ? ds[di-1].id : null}); }); }); return out; }
+function gateAbsent(g, iid){ var m = S.interns[iid||S.iid]; return !!(g.mat && m && m.absent && m.absent[g.mat]); }
+function gateDone(it, iid){ var r = P(iid).tests && P(iid).tests[it.test]; if(r && r.attempts) return true; var m = S.interns[iid||S.iid]; return !!(m && m.gateSkip && m.gateSkip[it.id]); }
+function gatePending(iid){ return gateList(iid).filter(function(x){ return isOpen(x.it, iid) && !gateAbsent(x, iid) && !gateDone(x.it, iid); })[0] || null; }
+/* Стажёр не видит переклички, поэтому тренерский кабинет записывает пропущенные дни в interns/<id>.absent (после переклички и правок посещаемости) */
+function syncAbsent(gid){ if(S.role!=='trainer' || !gid || !S.groups[gid]) return; MRC = {}; var ds = days();
+  gStream(gid).forEach(function(sg){ internsOf(sg).forEach(function(i){ var cur = i.absent || {}; var nx = {}, ch = false;
+    ds.forEach(function(d){ var a = attOf(i.id, d.id)==='no'; nx[d.id] = a; if(a !== !!cur[d.id]) ch = true; });
+    if(ch) S.db.doc('interns/'+i.id).update({absent:nx}).catch(function(){}); }); }); }
+function gateScreen(m, g){
+  var b = brand(); var tt = test(g.it.test); var n = (tt.questions||[]).length;
+  return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-gate"><div class="login-card roll-card">'+
+    '<div class="brand" style="align-self:stretch"><div class="mark">'+esc(b.name[0]||'С')+'</div><div style="text-align:left"><b>'+esc(b.name)+'</b><small>'+esc(m.name)+'</small></div></div>'+
+    '<div class="roll-ico" aria-hidden="true">✎</div><h1 id="h-gate">Доброе утро! Начнём с теста</h1>'+
+    '<p style="margin:0;line-height:1.55">Сначала пройдите «'+esc(g.it.title||tt.title||'тест')+'»'+(g.day>0 && !/по материалу/i.test(g.it.title||tt.title||'')?' по материалу '+g.day+'-го дня':'')+(n?' · '+n+' '+plural(n,'вопрос','вопроса','вопросов'):'')+'. После него откроются все разделы кабинета: результат увидит тренер.</p>'+
+    '<button class="btn primary roll-btn" type="button" data-act="open-item" data-id="'+esc(g.it.id)+'">Начать тест</button>'+
+    '<button class="linkbtn small" type="button" data-act="logout">Выйти из кабинета</button></div></div>';
 }
 function dayState(d, iid){
   var items = (d.items||[]).filter(function(i){ return trkOk(i, iid); }); var open = items.filter(function(i){ return isOpen(i, iid); });
@@ -776,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-05a';
+var BUILD = '2026-12-06b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1349,6 +1372,8 @@ function viewShell(){
     if(rl && rl.active){ if(S.player) closePlayer(); S.ui.modal = null; return rollScreen(m, rl); }
     var stt = m.simTest;
     if(S.player && S.player.lock && !(stt && stt.id===S.player.test)) closePlayer();
+    var gp = gatePending();
+    if(gp && !(S.view==='tests' && S.ui.test && S.ui.test.itemId===gp.it.id)){ if(S.player) closePlayer(); S.ui.modal = null; S.ui.test = null; return gateScreen(m, gp); }
     if(tabHidden(S.view) || (S.view==='crit' && !critAvail())) S.view = 'home';
     var lv = liveOf(m.groupId);
     var liveTag = lv.active ? '<span class="live-tag">идёт</span>' : null;
@@ -1386,6 +1411,7 @@ function personMini(p){ return '<div class="row" style="gap:12px;flex-wrap:nowra
 function statusChip(it){
   if(!isOpen(it)) return '<span class="chip">Закрыто</span>';
   if(it.type==='test' && it.test){
+    if(it.oral) return '<span class="chip">Проводит тренер</span>';
     var r = P().tests && P().tests[it.test];
     if(r && r.passed) return '<span class="chip ok num">'+r.best+'%</span>';
     if(r) return '<span class="chip bad num">'+r.best+'% · не сдан</span>';
@@ -1699,7 +1725,7 @@ function vProgress(){
     '<div class="grid" style="--min:220px">'+
       '<div class="card tight stat"><span class="small muted">Программа пройдена</span><span class="v num">'+st.pct+'%</span><div class="meter"><i style="width:'+st.pct+'%"></i></div><span class="small muted num">'+st.done+' из '+st.total+' тем</span></div>'+
       '<div class="card tight stat"><span class="small muted">Средний балл тестов</span><span class="v num" style="color:var(--accent-ink)">'+(st.avg==null?'—':st.avg+'%')+'</span><span class="small muted">'+st.testsDone+' из '+st.testsTotal+' тестов</span></div>'+
-      '<div class="card tight stat"><span class="small muted">Тренажёры</span><span class="v num">'+st.simsDone+' / '+st.simsTotal+'</span><span class="small muted">пройдено</span></div>'+
+      (simsShown(st) ? '<div class="card tight stat"><span class="small muted">Тренажёры</span><span class="v num">'+st.simsDone+' / '+st.simsTotal+'</span><span class="small muted">пройдено</span></div>' : '')+
       '<div class="card tight stat"><span class="small muted">Финальный тест</span><span class="v num">'+(st.final?st.final.best+'%':'—')+'</span><span class="small muted">'+(st.final?(st.final.passed?'сдан':'не сдан'):'ещё не проходили')+'</span></div>'+
     '</div>'+
     '<section class="card" aria-labelledby="h-days"><h2 id="h-days">По дням</h2><div class="table-wrap"><table><thead><tr><th>День</th><th>Тема</th><th>Пройдено</th><th>Тест</th><th>Статус</th></tr></thead><tbody>'+
@@ -1854,7 +1880,22 @@ function tRoll(){
   var histBox = '<section class="card" aria-labelledby="h-rh"><div class="row between"><h2 id="h-rh">Журнал перекличек</h2>'+(hist.length?'<button class="btn sm" type="button" data-act="xl-rolls">Выгрузить в Excel</button>':'')+'</div>'+
     (hist.length ? '<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Время</th><th>На месте</th><th>Не отметились</th><th></th></tr></thead><tbody>'+hist.map(function(r){ var ls = r.list||[]; var yes = ls.filter(function(x){ return x.at; }); var no = ls.filter(function(x){ return !x.at; });
         return '<tr><td>'+esc(fmtDay(r.startedAt))+'</td><td class="num">'+hhmm(r.startedAt)+'–'+hhmm(r.endedAt)+'</td><td class="num"><b>'+yes.length+' / '+ls.length+'</b></td><td class="small">'+(no.length?no.map(function(x){ return esc(x.name); }).join(', '):'<span class="muted">все на месте</span>')+'</td><td><button class="btn sm" type="button" data-act="roll-view" data-id="'+esc(r.id)+'" title="Кто отметился" aria-label="Кто отметился">👁</button></td></tr>'; }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Перекличек в этой группе ещё не было.</p>')+'</section>';
-  return head('Перекличка', esc(g.name), groupPicker(false))+top+(active ? '' : rollReportCard(gid))+histBox;
+  return head('Перекличка', esc(g.name), groupPicker(false))+top+gateCard(gid)+(active ? '' : rollReportCard(gid))+histBox;
+}
+/* Утренний тест группы: кто уже сдал, кто нет; тренер может пропустить тест стажёру (опоздал, форс-мажор) */
+function gateCard(gid){
+  var g = S.groups[gid]; if(!g) return '';
+  var l = gateList().filter(function(x){ return g.access && g.access[x.it.id]; }); var cur = l[l.length-1]; if(!cur) return '';
+  var it = cur.it; var tt = test(it.test) || {};
+  var list = internsOf(gid).filter(function(i){ return !i.suspended; });
+  var rowsHtml = list.map(function(i){ var r = P(i.id).tests && P(i.id).tests[it.test]; var sk = i.gateSkip && i.gateSkip[it.id];
+    var pe = gatePending(i.id);
+    var st = (pe && pe.it.id!==it.id) ? '<span class="small muted">сначала сдаёт «'+esc(pe.it.title||'')+'» (день '+(pe.day+1)+')</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(pe.it.id)+'" data-on="1">Пропустить тот тест</button>' :
+      (!(r && r.attempts) && gateAbsent(cur, i.id)) ? '<span class="small muted">пропустил(а) '+cur.day+'-й день — тест не обязателен</span>' : (r && r.attempts) ? '<span class="chip '+(r.passed?'ok':'bad')+'">'+r.last+'%'+(r.passed?'':' · ниже '+(tt.pass||0)+'%')+'</span>' : (sk ? '<span class="chip">пропущен тренером</span> <button class="linkbtn small" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="0">Вернуть</button>' : '<span class="small muted">ещё не сдал</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="1">Пропустить тест</button>');
+    return '<div class="rollrow"><b>'+esc(i.name)+'</b><span class="row" style="gap:8px">'+st+'</span></div>'; }).join('');
+  var done = list.filter(function(i){ return gateDone(it, i.id) || gateAbsent(cur, i.id); }).length;
+  return '<section class="card" aria-labelledby="h-gt"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-gt">Утренний тест · '+esc(it.title||tt.title||'')+'</h2><span class="small muted">День '+(cur.day+1)+'. Пока стажёр не сдаст тест, остальной кабинет у него закрыт. «Пропустить тест» открывает кабинет без теста.</span></div><span class="num" style="font-family:var(--f-display);font-size:28px">'+done+' / '+list.length+'</span></div>'+
+    '<div class="meter"><i style="width:'+(list.length?Math.round(done/list.length*100):0)+'%"></i></div>'+(list.length ? '<div>'+rowsHtml+'</div>' : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
 }
 /* После переклички: тренер правит отсутствующих, проверяет текст и подтверждает отправку отчёта */
 function rollReportCard(gid){
@@ -1884,7 +1925,8 @@ function nLoad(){ try{ var v = JSON.parse(localStorage.getItem(nKey())||'null');
 function nSave(st){ try{ localStorage.setItem(nKey(), JSON.stringify(st)); }catch(e){} }
 var NSTATE = null, NUID = null;
 function nState(){ if(!NSTATE || NUID!==S.uid){ NSTATE = nLoad(); NUID = S.uid; } return NSTATE; }
-function mandItems(d, iid){ return (d.items||[]).filter(function(it){ return (it.type==='survey' || it.type==='test') && isOpen(it, iid); }); }
+/* Утренний тест (gate) сюда не входит: его требует экран блокировки, и засчитывается он с любым результатом */
+function mandItems(d, iid){ return (d.items||[]).filter(function(it){ return (it.type==='survey' || (it.type==='test' && !it.oral && !it.gate)) && isOpen(it, iid); }); }
 function mandLabel(it){ return it.type==='survey' ? 'анкета обратной связи' : (/домашн/i.test(it.title||'') ? 'домашнее задание' : 'опросник «'+(it.title||'')+'»'); }
 /* Проверка событий: вызывается перед каждой отрисовкой. Новые события → уведомление + звук */
 function checkNotifs(){
@@ -2187,7 +2229,26 @@ function attBtn(iid, d, di, big){ var v = attOf(iid, d.id); var auto = v && !man
   return '<button type="button" class="att '+v+(auto?' auto':'')+'" data-act="att-cycle" data-i="'+esc(iid)+'" data-d="'+esc(d.id)+'" title="'+esc('День '+(di+1)+': '+(v==='yes'?'присутствовал':(v==='no'?'отсутствовал':'не отмечено'))+(auto?' (по утренней перекличке)':'')+' — нажмите, чтобы изменить')+'" aria-label="'+esc('День '+(di+1)+': '+(v==='yes'?'присутствовал':(v==='no'?'отсутствовал':'не отмечено')))+'">'+(big?'<small>День '+(di+1)+'</small>':'')+lbl+'</button>'; }
 function attText(v){ return v==='yes'?'присутствовал':(v==='no'?'отсутствовал':''); }
 function fmtDT(t){ if(!t) return ''; var d = mskD(t); function z(n){ return (n<10?'0':'')+n; } return z(d.getUTCDate())+'.'+z(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()+' '+z(d.getUTCHours())+':'+z(d.getUTCMinutes()); }
-function testRec(iid, tid){ return P(iid).tests && P(iid).tests[tid]; }
+function testRec(iid, tid){ var r = P(iid).tests && P(iid).tests[tid]; if(r) return r;
+  var fr = S.role==='trainer' ? finRec(iid, tid) : null; if(!fr) return r; var c = finCount(fr); if(!c.ans) return r; var pct = Math.round(c.ok/c.ans*100); var tt = test(tid) || {};
+  return {best:pct, last:pct, attempts:1, passed:pct >= (tt.pass||0), at:fr.at, oral:true}; }
+/* Устное финальное тестирование: тренер задаёт вопросы теста с пометкой «Устный финал» и отмечает ответы.
+   Отметки — в profiles/<id>.fin[<testId>] (стажёр их не видит), счёт сразу идёт в итог: finQ = отвечено, finOk = верно. */
+function oralItems(iid){ return allItems(iid).filter(function(it){ return it.oral && it.type==='test' && it.test && test(it.test); }); }
+function finRec(iid, tid){ var f0 = prof(iid).fin; return (f0 && f0[tid]) || null; }
+function finCount(fr){ var mk = (fr && fr.marks) || {}; var ans = 0, ok = 0; Object.keys(mk).forEach(function(k){ if(mk[k]===1){ ans++; ok++; } else if(mk[k]===0) ans++; }); return {ans:ans, ok:ok}; }
+function finCard(iid){
+  var list = oralItems(iid); if(!list.length) return '';
+  var it = list[0]; var tt = test(it.test); var qs = tt.questions||[]; var fr = finRec(iid, it.test) || {}; var mk = fr.marks || {}; var c = finCount(fr);
+  var hd = '<div class="row between"><div class="stack" style="gap:2px"><h2 id="h-fin">Финальное тестирование · устно</h2><span class="small muted">«'+esc(it.title||tt.title||'')+'» · '+qs.length+' '+plural(qs.length,'вопрос','вопроса','вопросов')+'. Задавайте вопросы стажёру и отмечайте ответ. Стажёр вопросов не видит.</span></div>'+
+    '<span class="num" style="font-family:var(--f-display);font-size:24px">'+c.ok+' / '+c.ans+(c.ans?' · '+Math.round(c.ok/c.ans*100)+'%':'')+'</span></div>';
+  if(S.ui.finOpen!==iid) return '<section class="card" aria-labelledby="h-fin">'+hd+'<div class="row"><button class="btn primary" type="button" data-act="fin-open" data-id="'+esc(iid)+'">'+(c.ans?'Продолжить':'Начать')+' тестирование</button>'+(c.ans?'<span class="small muted">Отвечено '+c.ans+' из '+qs.length+(fr.at?' · '+esc(fmtDT(fr.at)):'')+'</span>':'')+'</div></section>';
+  var rows = qs.map(function(q, i){ var v = mk[i]; var right = (q.options||[])[q.correct];
+    return '<div class="rollrow" style="align-items:flex-start;gap:12px'+(v===1?';background:var(--accent-soft, transparent)':'')+'"><div class="stack" style="gap:4px;min-width:0;flex:1"><b>'+(i+1)+'. '+esc(q.q)+'</b><span class="small"><span class="muted">Верный ответ:</span> '+esc(right==null?'—':right)+'</span></div>'+
+      '<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm'+(v===1?' primary':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="1" aria-pressed="'+(v===1)+'">✓ Верно</button><button class="btn sm'+(v===0?' danger':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="0" aria-pressed="'+(v===0)+'">✕ Неверно</button></span></div>'; }).join('');
+  return '<section class="card" aria-labelledby="h-fin">'+hd+'<div class="meter"><i style="width:'+(qs.length?Math.round(c.ans/qs.length*100):0)+'%"></i></div><div>'+rows+'</div>'+
+    '<div class="row"><button class="btn" type="button" data-act="fin-close">Свернуть</button><span class="small muted">Каждая отметка сохраняется сразу. Повторное нажатие снимает отметку. В итог стажировки попадает: задано '+c.ans+', правильных '+c.ok+'.</span></div></section>';
+}
 function internStatus(iid){
   var ti = testItems(); var rs = ti.map(function(i){ return testRec(iid, i.test); });
   var passed = rs.filter(function(r){ return r && r.passed; }).length; var started = rs.filter(Boolean).length;
@@ -2315,7 +2376,7 @@ function rIntern(gid){
   var stt = internStatus(sel);
   var rlist = rollsOf(gid); var ryes = rlist.filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===sel && x.at; }); }).length; var rtot = rlist.filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===sel; }); }).length;
   var info = '<section class="card"><div class="row between" style="align-items:flex-start"><div class="row" style="flex-wrap:nowrap;gap:14px"><div class="ava">'+esc(initials(it.name))+'</div><div class="stack" style="gap:2px"><h2 style="font-size:22px">'+esc(it.name)+'</h2><span class="small muted">Логин '+esc(it.login)+(it.contact?' · '+esc(it.contact):'')+' · группа «'+esc(g.name)+'» · в кабинете с '+esc(fmtDay(it.createdAt||Date.now()))+'</span>'+(function(){ var pf = prof(sel); var fx = []; if(pf.tg) fx.push('<span>Telegram <b>'+esc(pf.tg)+'</b></span>'); if(pf.geo) fx.push('<span>Гео <b>'+esc(pf.geo)+'</b></span>'); if(pf.age) fx.push('<span>Возраст <b>'+esc(pf.age)+'</b></span>'); return fx.length ? '<div class="pfacts" style="margin-top:4px">'+fx.join('')+'</div>' : ''; })()+'</div></div><div class="stack" style="align-items:flex-end;gap:6px">'+statusChipR(stt)+'<span class="small muted">Был в ЛК: '+ago(P(sel).seen)+'</span></div></div>'+
-    '<div class="kpis"><div class="kpi"><span class="small muted">Программа</span><span class="v num">'+st.pct+'%</span><span class="small muted">'+st.done+' из '+st.total+' тем</span></div><div class="kpi"><span class="small muted">Средний балл</span><span class="v num" style="color:var(--accent-ink)">'+(st.avg==null?'—':st.avg+'%')+'</span><span class="small muted">'+st.testsDone+' из '+ti.length+' тестов пройдено</span></div><div class="kpi"><span class="small muted">Сдано тестов</span><span class="v num">'+ti.filter(function(i){ var r = testRec(sel, i.test); return r && r.passed; }).length+' / '+ti.length+'</span><span class="small muted">с проходным баллом</span></div><div class="kpi"><span class="small muted">Тренажёры</span><span class="v num">'+st.simsDone+' / '+st.simsTotal+'</span><span class="small muted">пройдено</span></div><div class="kpi"><span class="small muted">Перекличка</span><span class="v num">'+(rtot? ryes+' / '+rtot : '—')+'</span><span class="small muted">отметился на месте</span></div></div></section>';
+    '<div class="kpis"><div class="kpi"><span class="small muted">Программа</span><span class="v num">'+st.pct+'%</span><span class="small muted">'+st.done+' из '+st.total+' тем</span></div><div class="kpi"><span class="small muted">Средний балл</span><span class="v num" style="color:var(--accent-ink)">'+(st.avg==null?'—':st.avg+'%')+'</span><span class="small muted">'+st.testsDone+' из '+ti.length+' тестов пройдено</span></div><div class="kpi"><span class="small muted">Сдано тестов</span><span class="v num">'+ti.filter(function(i){ var r = testRec(sel, i.test); return r && r.passed; }).length+' / '+ti.length+'</span><span class="small muted">с проходным баллом</span></div>'+(simsShown(st) ? '<div class="kpi"><span class="small muted">Тренажёры</span><span class="v num">'+st.simsDone+' / '+st.simsTotal+'</span><span class="small muted">пройдено</span></div>' : '')+'<div class="kpi"><span class="small muted">Перекличка</span><span class="v num">'+(rtot? ryes+' / '+rtot : '—')+'</span><span class="small muted">отметился на месте</span></div></div></section>';
   var daysT = '<section class="card"><h2>По дням</h2><div class="table-wrap"><table><thead><tr><th>День</th><th>Тема дня</th><th>Присутствие</th><th>Темы</th><th>Тест</th><th>Статус</th></tr></thead><tbody>'+days(sel).map(function(d,di){ var s3 = dayState(d, sel); var dn = (d.items||[]).filter(function(x){ return isDone(x, sel); }).length; var t = (d.items||[]).filter(function(x){ return x.type==='test'&&x.test; })[0]; var r = t && testRec(sel, t.test);
       return '<tr><td><b>'+(di+1)+'</b></td><td>'+esc(d.title)+'</td><td>'+attBtn(sel, d, di)+'</td><td class="num">'+dn+' / '+(d.items||[]).length+'</td>'+(r?pctCell(r):'<td class="muted">—</td>')+'<td>'+(s3==='done'?'<span class="chip ok">Пройден</span>':(s3==='cur'?'<span class="chip warn">Открыт</span>':'Закрыт'))+'</td></tr>'; }).join('')+'</tbody></table></div></section>';
   var tests = ti.length ? '<section class="card"><h2>Тесты</h2>'+ti.map(function(i){ var tt = test(i.test); var r = testRec(sel, i.test);
@@ -2344,7 +2405,7 @@ function rIntern(gid){
     fb.map(function(e){ return '<div class="stack" style="gap:4px;padding-top:10px;border-top:1px solid var(--line2)"><span class="small muted">'+fmtTime(e.at)+'</span><p style="margin:0" class="small">'+esc(e.text)+'</p></div>'; }).join('')+
     (nk.length?'<h3 style="margin-top:8px">Заметки стажёра к слайдам</h3>'+nk.map(function(k){ var parts = k.split('_'); var dk = deck(parts[0]); return '<p class="small" style="margin:0;white-space:pre-line"><b>'+esc((dk?dk.title:'')+' · слайд '+parts[1])+':</b> '+esc(notes[k])+'</p>'; }).join(''):'')+'</form>';
   S.ui.rsel = sel;
-  return pick+info+'<div class="cols"><div class="wide stack" style="gap:20px">'+daysT+tests+svs+'</div><div class="narrow stack" style="gap:20px">'+profCard+side+phCard(sel)+'</div></div>';
+  return pick+info+'<div class="cols"><div class="wide stack" style="gap:20px">'+finCard(sel)+daysT+tests+svs+'</div><div class="narrow stack" style="gap:20px">'+profCard+side+phCard(sel)+'</div></div>';
 }
 function phCard(sel){
   var st = S.ui.ph && S.ui.ph.iid===sel ? S.ui.ph : null; var body;
@@ -2640,7 +2701,7 @@ function stPlan(){
         '<span class="t">'+inp('pi-'+it.id+'-t','program',p+'.title','Тема')+'</span>'+
         '<span class="ty">'+sel('pi-'+it.id+'-ty','program',p+'.type',typeOpts)+'</span>'+
         '<span class="m">'+inp('pi-'+it.id+'-m','program',p+'.material','Материал / ссылка (подпись)')+'</span>'+
-        '<span class="acts">'+(it.track ? '<span class="chip" title="Тему видит только проект «'+esc(trackName(it.track))+'»">'+esc(trackName(it.track))+'</span>' : '')+
+        '<span class="acts">'+(it.oral && it.type==='test' ? '<span class="chip warn" title="Вопросы задаёт тренер устно">Устный финал</span>' : '')+(it.gate && it.type==='test' ?'<span class="chip warn" title="Пока стажёр не сдаст этот тест, остальной кабинет закрыт">Утренний</span>' : '')+(it.track ?'<span class="chip" title="Тему видит только проект «'+esc(trackName(it.track))+'»">'+esc(trackName(it.track))+'</span>' : '')+
           (conf ? '<button class="btn sm danger" type="button" data-act="item-del-yes" data-i="'+ii+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' :
           '<button class="iconbtn" type="button" data-act="item-mv" data-i="'+ii+'" data-dir="-1" aria-label="Выше"'+(ii===0?' disabled':'')+'>↑</button>'+
           '<button class="iconbtn" type="button" data-act="item-mv" data-i="'+ii+'" data-dir="1" aria-label="Ниже"'+(ii===(day.items.length-1)?' disabled':'')+'>↓</button>'+
@@ -2655,6 +2716,8 @@ function stPlan(){
         '<label class="field">…по слайд № (необязательно)<input id="pi-'+it.id+'-st" class="input" type="number" min="1"'+bind('program',p+'.slideTo',' data-fmt="num"')+' value="'+esc(it.slideTo||'')+'"></label>'+
         '<label class="field">Цвет блока'+sel('pi-'+it.id+'-tn','program',p+'.tone',[['','Без цвета']].concat(TONE_ORDER.map(function(t){ return [t, TONES[t]]; })))+'</label>'+
         '<label class="field">Тест'+sel('pi-'+it.id+'-ts','program',p+'.test',testOpts)+'</label>'+
+        (it.type==='test' ? '<label class="check" style="align-self:center"><input type="checkbox" id="pi-'+it.id+'-gt"'+bind('program',p+'.gate',' data-fmt="bool" data-rerender="1"')+(it.gate?' checked':'')+'>Утренний тест: пока стажёр его не сдаст (с любым результатом), остальной кабинет закрыт</label>' : '')+
+        (it.type==='test' ? '<label class="check" style="align-self:center"><input type="checkbox" id="pi-'+it.id+'-or"'+bind('program',p+'.oral',' data-fmt="bool" data-rerender="1"')+(it.oral?' checked':'')+'>Устный финал: вопросы задаёт тренер (Результаты → карточка стажёра), стажёр их не видит</label>' : '')+
         '<label class="field">Опросник (для типа «Опрос»)'+sel('pi-'+it.id+'-sv','program',p+'.survey',[['','Стандартный опрос по дню']].concat(Object.keys(draft('surveys').surveys).map(function(id){ return [id, draft('surveys').surveys[id].title||'Опрос без названия']; })))+'</label>'+
         '<label class="field">Тренажёр'+sel('pi-'+it.id+'-sm','program',p+'.sim',simOpts)+'</label>'+
         '<label class="field">Статья базы знаний'+sel('pi-'+it.id+'-ar','program',p+'.article',artOpts)+'</label>'+
@@ -2793,7 +2856,10 @@ function stSims(){
 
 /* ---------- Критические ошибки ---------- */
 function critCfg(gid){ var g = S.groups[gid]; return (g && g.crit) || {}; }
-function critGroupOn(iid){ var it = S.interns[iid]; if(!it) return false; var c = critCfg(it.groupId); return !!(c.open || (c.fromDay && currentDayIdx(iid)+1 >= c.fromDay)); }
+/* С какого дня плана открыть: настройка группы; если группа её не меняла (null) — общая настройка направления; 0 — не открывать по плану */
+function critDirFrom(){ return Number((S.content.crit||{}).fromDay) || 0; }
+function critFromDay(gid){ var c = critCfg(gid); return c.fromDay==null ? critDirFrom() : Number(c.fromDay) || 0; }
+function critGroupOn(iid){ var it = S.interns[iid]; if(!it) return false; var c = critCfg(it.groupId); var from = critFromDay(it.groupId); return !!(c.open || (from && currentDayIdx(iid)+1 >= from)); }
 function critAvailFor(iid){ var it = S.interns[iid]; if(!it) return false; if(it.critOpen===true) return true; if(it.critOpen===false) return false; return critGroupOn(iid); }
 function critAvail(){ return S.role==='intern' && critAvailFor(S.iid); }
 function vCrit(){
@@ -2817,8 +2883,8 @@ function tCrit(){
   var c = critCfg(gid); var list = internsOf(gid).filter(function(i){ return !i.suspended; }); var nd = days().length;
   var n = ((S.content.crit||{}).items||[]).length; var seeN = list.filter(function(i){ return critAvailFor(i.id); }).length;
   var fill = '<section class="card"><div class="row between"><h2>Список ошибок · '+esc(dirName(activeDir()))+'</h2><button class="btn sm" type="button" data-act="st-go" data-s="crit">Редактировать список</button></div><span class="small muted">'+(n ? 'Добавлено ошибок: <b>'+n+'</b>.' : 'Список пуст — добавьте ошибки в «Настройка → Критические ошибки».')+'</span></section>';
-  var access = '<section class="card"><h2>Доступ к вкладке «'+esc(tabTitle('crit'))+'»</h2><p class="hint" style="margin:0">Сначала стажёры вкладку не видят. Откройте её всей группе — сразу или с выбранного дня плана — либо отдельным стажёрам в таблице ниже.</p>'+
-    '<div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Открыть по плану<select id="crit-from" data-act-change="crit-from"><option value="">Не открывать по плану</option>'+Array.from({length:nd}, function(_, k){ return '<option value="'+(k+1)+'"'+(Number(c.fromDay)===k+1?' selected':'')+'>С дня '+(k+1)+(days()[k]&&days()[k].title?' · '+esc(days()[k].title):'')+'</option>'; }).join('')+'</select></label>'+
+  var access = '<section class="card"><h2>Доступ к вкладке «'+esc(tabTitle('crit'))+'»</h2><p class="hint" style="margin:0">'+(critDirFrom() ? 'По настройке направления вкладка открывается с дня '+critDirFrom()+' плана. Этой группе можно открыть её раньше, с другого дня или закрыть' : 'Сначала стажёры вкладку не видят. Откройте её всей группе — сразу или с выбранного дня плана')+' — либо отдельным стажёрам в таблице ниже.</p>'+
+    '<div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Открыть по плану<select id="crit-from" data-act-change="crit-from"><option value=""'+(c.fromDay==null?' selected':'')+'>Как в настройке: '+(critDirFrom() ? 'с дня '+critDirFrom() : 'не открывать')+'</option><option value="0"'+(c.fromDay!=null && !Number(c.fromDay)?' selected':'')+'>Не открывать по плану</option>'+Array.from({length:nd}, function(_, k){ return '<option value="'+(k+1)+'"'+(Number(c.fromDay)===k+1?' selected':'')+'>С дня '+(k+1)+(days()[k]&&days()[k].title?' · '+esc(days()[k].title):'')+'</option>'; }).join('')+'</select></label>'+
     '<button class="btn '+(c.open?'danger':'primary')+'" type="button" data-act="crit-open">'+(c.open?'Закрыть доступ группе':'Открыть всей группе сейчас')+'</button></div>'+
     '<span class="small muted">Сейчас вкладку видят: <b>'+seeN+' из '+list.length+'</b> стажёров группы.</span></section>';
   var rows = list.map(function(i){ var on = critAvailFor(i.id); var own = i.critOpen===true || i.critOpen===false;
@@ -2839,7 +2905,10 @@ function stCrit(){
         '<button class="iconbtn" type="button" data-act="crit-mv" data-i="'+i+'" data-d="-1" aria-label="Выше"'+(i?'':' disabled')+'>↑</button><button class="iconbtn" type="button" data-act="crit-mv" data-i="'+i+'" data-d="1" aria-label="Ниже"'+(i<d.items.length-1?'':' disabled')+'>↓</button><button class="iconbtn'+(open?' on':'')+'" type="button" data-act="ed-open" data-id="ce:'+esc(a.id)+'" aria-expanded="'+open+'" aria-label="Редактировать текст">⋯</button><button class="iconbtn danger" type="button" data-act="confirm" data-c="crit:'+esc(a.id)+'" aria-label="Удалить ошибку">✕</button>')+'</span></div>'+
       (open ? '<div class="ed-more"><label class="field wide">Описание — что именно нельзя и почему (абзацы через пустую строку)'+area('ce-'+a.id+'-b','crit',p+'.body','paras','',4)+'</label><label class="field wide">Как правильно'+area('ce-'+a.id+'-r','crit',p+'.right','','',3)+'</label><label class="field wide">Последствия'+area('ce-'+a.id+'-q','crit',p+'.conseq','','Например: штраф, отстранение от линии',2)+'</label></div>' : '')+'</div>';
   }).join('');
+  var nd = Math.max(days().length, 10);
+  var fromOpts = [['','Не открывать — тренер откроет сам']].concat(Array.from({length:nd}, function(_, k){ var t = days()[k] && days()[k].title; return [String(k+1), 'С дня '+(k+1)+(t?' · '+t:'')]; }));
   return saveBar('crit','критические ошибки')+
+    '<section class="card"><h2>Когда открывать стажёрам</h2><p class="hint" style="margin:0">Действует для всех групп направления. На странице «Критические ошибки» тренер может открыть вкладку группе раньше, с другого дня или закрыть.</p><label class="field" style="max-width:360px">Открывать по плану'+sel('crit-dir-from','crit','fromDay',fromOpts)+'</label></section>'+
     '<section class="card"><h2>Загрузить списком</h2><p class="hint" style="margin:0">По одной ошибке на строку: <b>Что нельзя | Описание | Как правильно | Последствия</b>. Обязателен только первый столбец. Ошибки добавятся в конец списка — потом нажмите «Сохранить».</p><textarea id="crit-bulk" class="input" rows="5" data-keep placeholder="Сбрасывать клиента без ЦД | Любой контакт фиксируется в Мульти ЦД | Сначала поставьте ЦД, потом переходите к следующему | Штраф">'+esc(f('crit-bulk'))+'</textarea><button class="btn" type="button" data-act="crit-bulk" style="align-self:flex-start">Добавить в список</button></section>'+
     '<section class="card"><div class="row between"><h2>Разделы</h2><button class="btn sm" type="button" data-act="crit-cat-add">+ Раздел</button></div><p class="hint" style="margin:0">Необязательно. Если разделов нет, стажёр видит один общий список.</p>'+cats+'</section>'+
     '<section class="stack" style="gap:8px"><div class="row between"><h2>Ошибки · '+d.items.length+'</h2><button class="btn primary sm" type="button" data-act="crit-add">+ Ошибка</button></div>'+(items || '<p class="muted" style="margin:0">Пока пусто.</p>')+'</section>';
@@ -3072,7 +3141,7 @@ function cleanDraft(k, d){
   if(k==='surveys'){ Object.keys(d.surveys).forEach(function(id){ var v = d.surveys[id]; v.title = String(v.title||'').trim() || 'Опрос'; v.desc = String(v.desc||'').trim(); v.anonymous = v.anonymous !== false; v.always = !!v.always;
     v.questions = (v.questions||[]).map(function(q){ var o = {id:q.id||uid('q'), type:SV_TYPES[q.type]?q.type:'rating', q:String(q.q||'').trim(), required:!!q.required}; if(o.type==='choice'||o.type==='multi') o.options = (q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); return o; })
       .filter(function(q){ return q.q && ((q.type!=='choice' && q.type!=='multi') || q.options.length>=2); }); }); }
-  if(k==='crit'){ d.items = d.items.map(function(x){ x.title = String(x.title||'').trim(); x.body = (x.body||[]).map(function(t){ return String(t).trim(); }).filter(Boolean); x.right = String(x.right||'').trim(); x.conseq = String(x.conseq||'').trim(); if(!x.cat) delete x.cat; return x; }).filter(function(x){ return x.title; }); d.cats = d.cats.filter(function(c){ return String(c.title||'').trim(); }); }
+  if(k==='crit'){ d.items = d.items.map(function(x){ x.title = String(x.title||'').trim(); x.body = (x.body||[]).map(function(t){ return String(t).trim(); }).filter(Boolean); x.right = String(x.right||'').trim(); x.conseq = String(x.conseq||'').trim(); if(!x.cat) delete x.cat; return x; }).filter(function(x){ return x.title; }); d.cats = d.cats.filter(function(c){ return String(c.title||'').trim(); }); if(Number(d.fromDay) > 0) d.fromDay = Number(d.fromDay); else delete d.fromDay; }
   if(k==='kb'){ d.articles.forEach(function(a){ a.body = (a.body||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); }); d.cheat.cells = (d.cheat.cells||[]).filter(function(c){ return c[0]||c[1]; }); }
   return d;
 }
@@ -3161,6 +3230,7 @@ function closePlayer(){ S.player = null; playerEl.innerHTML = ''; document.body.
 /* ---------- actions ---------- */
 function openItem(id){
   var it = itemById(id); if(!it || (S.role==='intern' && !isOpen(it))) return;
+  if(it.oral && it.type==='test' && S.role==='intern'){ toast('Финальное тестирование проводит тренер лично, вопросы задаются устно. Результат тренер внесёт сам.'); return; }
   if(it.type==='test' && it.test && test(it.test)){ S.view='tests'; S.ui.survey=null; S.ui.test = {tid:it.test, itemId:it.id, idx:0, answers:{}, started:false}; }
   else if(it.type==='survey'){ openSurvey({itemId:it.id, sid: it.survey && svDef(it.survey) ? it.survey : ''}); return; }
   else if(it.sim){ openPlayer(it.sim, it.id); return; }
@@ -3257,7 +3327,7 @@ var A = {
   'kb-cat': function(el){ S.ui.kbCat = el.dataset.c; render(); },
   'crit-cat': function(el){ S.ui.critCat = el.dataset.c; render(); },
   'crit-open': function(){ var gid = curGid(); var c = critCfg(gid); S.db.doc('groups/'+gid).update({crit:{open:!c.open}}).then(function(){ toast(!c.open ? 'Критические ошибки открыты всей группе' : 'Доступ группе закрыт'); }, writeErr); },
-  'crit-from-x': function(el){ var gid = curGid(); var v = el.value ? Number(el.value) : null; S.db.doc('groups/'+gid).update({crit:{fromDay:v}}).then(function(){ toast(v ? 'Критические ошибки откроются с дня '+v : 'Открытие по плану выключено'); }, writeErr); },
+  'crit-from-x': function(el){ var gid = curGid(); var v = el.value==='' ? null : Number(el.value); S.db.doc('groups/'+gid).update({crit:{fromDay:v}}).then(function(){ var eff = v==null ? critDirFrom() : v; toast(eff ? 'Критические ошибки откроются с дня '+eff : 'Открытие по плану выключено'); }, writeErr); },
   'crit-one': function(el){ var v = el.dataset.v; var val = v==='1' ? true : v==='0' ? false : null; S.db.doc('interns/'+el.dataset.id).update({critOpen:val}).then(function(){ toast(val===true ? 'Доступ открыт' : val===false ? 'Доступ закрыт' : 'Доступ — как у группы'); }, writeErr); },
   'crit-cat-add': function(){ draft('crit').cats.push({id:uid('cc'), title:''}); markDirty('crit'); render(); },
   'crit-cat-del-yes': function(el){ var d = draft('crit'); var c = d.cats.splice(Number(el.dataset.i),1)[0]; if(c) d.items.forEach(function(x){ if(x.cat===c.id) x.cat = ''; }); S.ui.confirm=null; markDirty('crit'); render(); },
@@ -3270,6 +3340,14 @@ var A = {
   copy: function(el){ copy(el.dataset.text, el); },
   'pl-close': function(){ closePlayer(); render(); },
   'pl-done': function(){ var p = S.player; if(!p || !p.itemId) return; var patch={items:{}}; patch.items[p.itemId]={status:'done', at:Date.now()}; saveProgress(patch); var slot = document.getElementById('pl-done-slot'); if(slot) slot.innerHTML = '<span class="chip ok">Выполнено</span>'; },
+  'fin-open': function(el){ S.ui.finOpen = el.dataset.id; render(); },
+  'fin-close': function(){ S.ui.finOpen = null; render(); },
+  'fin-mark': function(el){ var iid = el.dataset.id; var it = oralItems(iid)[0]; if(!it) return; var q = Number(el.dataset.q), v = Number(el.dataset.v);
+    var fr = finRec(iid, it.test); var mk = clone((fr && fr.marks) || {}); mk[q] = mk[q]===v ? null : v; var c = finCount({marks:mk});
+    var fin = {}; fin[it.test] = {marks:mk, at:Date.now()};
+    saveProfile(iid, {fin:fin, finQ:c.ans||null, finOk:c.ans?c.ok:null}).then(function(){ render(); }); },
+  'gate-skip': function(el){ var iid = el.dataset.id, itId = el.dataset.it; var m = S.interns[iid]; if(!m) return; var gs = {}; gs[itId] = el.dataset.on==='1'; /* false, а не delete: update сливает объекты */
+    S.db.doc('interns/'+iid).update({gateSkip:gs}).then(function(){ toast(el.dataset.on==='1' ? 'Тест пропущен: кабинет у стажёра открыт' : 'Тест снова обязателен'); }, writeErr); },
   'test-start': function(){ S.ui.test.started = true; S.ui.test.idx=0; S.ui.test.answers={}; render(); },
   answer: function(el){ S.ui.test.answers[S.ui.test.idx] = Number(el.dataset.i); render(); },
   'test-next': function(){ S.ui.test.idx++; render(); },
@@ -3329,19 +3407,19 @@ var A = {
   },
   'att-cycle': function(el){ var iid = el.dataset.i, d = el.dataset.d; var v = attOf(iid, d); var man = manAtt(iid, d); var nv = man ? (man==='yes' ? 'no' : null) : (v==='yes' ? 'no' : 'yes'); var p = {att:{}}; p.att[d] = nv;
     var later = 0; if(nv==='no'){ var ds = days(); var ix = ds.map(function(x){ return x.id; }).indexOf(d); ds.slice(ix+1).forEach(function(x){ if(manAtt(iid, x.id)!=='no' && attOf(iid, x.id)!=='yes'){ p.att[x.id] = 'no'; later++; } }); }
-    saveProfile(iid, p).then(function(){ if(nv==='no' && !prof(iid).outcome){ S.ui.modal = {type:'outcome', id:iid, auto:true}; render(); } else if(later) toast('Следующие дни тоже отмечены «не был»: '+later); }); },
+    saveProfile(iid, p).then(function(){ var mi = S.interns[iid]; if(mi) syncAbsent(mi.groupId); if(nv==='no' && !prof(iid).outcome){ S.ui.modal = {type:'outcome', id:iid, auto:true}; render(); } else if(later) toast('Следующие дни тоже отмечены «не был»: '+later); }); },
   'oc-save-card': function(el){ ocSave(el.dataset.id, 'ocp-'+el.dataset.id+'-'); },
   'oc-open': function(el){ S.ui.modal = {type:'outcome', id:el.dataset.id}; render(); },
   'oc-save': function(el){ var iid = el.dataset.id; if(ocSave(iid, 'ocm-'+iid+'-')){ S.ui.modal = null; } },
   'xl-track': function(){ var gid = curGid(); var g = S.groups[gid]; xlSave('Стажировка — '+(g?g.name:''), [trackSheet([Object.assign({id:gid}, g)])]); },
   'xl-track-all': function(){ xlSave('Стажировки — '+dirName(activeDir()), [trackSheet(groupList())]); },
-  'att-day-all': function(el){ var d = el.dataset.d; var gid = curGid(); var n = 0; internsOf(gid).forEach(function(i){ if(!attOf(i.id, d)){ var p = {att:{}}; p.att[d] = 'yes'; saveProfile(i.id, p); n++; } }); toast(n ? 'Отмечено присутствующими: '+n : 'Все уже отмечены'); },
+  'att-day-all': function(el){ var d = el.dataset.d; var gid = curGid(); var n = 0; internsOf(gid).forEach(function(i){ if(!attOf(i.id, d)){ var p = {att:{}}; p.att[d] = 'yes'; saveProfile(i.id, p); n++; } }); toast(n ? 'Отмечено присутствующими: '+n : 'Все уже отмечены'); setTimeout(function(){ syncAbsent(gid); }, 400); },
   'roll-start': function(){ var gid = curGid(); if(!gid) return; liveUpdate(gid, {roll:{active:true, id:uid('r'), startedAt:Date.now()}}); toast('Перекличка началась'); },
   'roll-stop': function(){
     var gid = curGid(); var rl = liveOf(gid).roll; if(!rl || !rl.active) return; var end = Date.now();
     var list = internsOf(gid).filter(function(i){ return !i.suspended; }).map(function(i){ var self = rollSelfAt(i.id, rl.id); var man = rollManAt(i.id, rl.id); return {iid:i.id, name:i.name, at:self || man || null, manual: !self && !!man}; });
     S.db.doc('rolls/'+rl.id).set({groupId:gid, startedAt:rl.startedAt, endedAt:end, list:list}).then(function(){ return liveUpdate(gid, {roll:{active:false, id:rl.id, startedAt:rl.startedAt, endedAt:end}}); })
-      .then(function(){ var y = list.filter(function(x){ return x.at; }).length; toast('Перекличка завершена: на месте '+y+' из '+list.length); }, writeErr);
+      .then(function(){ var y = list.filter(function(x){ return x.at; }).length; toast('Перекличка завершена: на месте '+y+' из '+list.length); syncAbsent(gid); }, writeErr);
   },
   'roll-here': function(){ var m = me(); if(!m) return; var rl = liveOf(m.groupId).roll; if(!rl || !rl.active) return; saveProgress({roll:{id:rl.id, at:Date.now()}, seen:Date.now()}); var cur = S.progress[S.iid]; if(cur){ var c = clone(cur); c.roll = {id:rl.id, at:Date.now()}; setLocal('progress/'+S.iid, c); } render(); },
   'xl-rolls': function(){ var gid = curGid(); if(gid) xlRolls(gid); },
@@ -3370,7 +3448,7 @@ var A = {
       setLocal('progress/'+iid, r.data); S.ui.phConfirm = null; toast('Прогресс восстановлен'); A['ph-load']({dataset:{id:iid}}); }); },
   'roll-man': function(el){ var gid = curGid(); var rl = liveOf(gid).roll; if(!rl || !rl.active) return; var p = {roll:{manual:{}}}; p.roll.manual[el.dataset.id] = el.dataset.on==='1' ? Date.now() : null; liveUpdate(gid, p); },
   'roll-fix': function(el){ var r = S.rolls[el.dataset.r]; if(!r) return; var list = clone(r.list||[]); list.forEach(function(x){ if(x.iid===el.dataset.id && !x.at){ x.at = Date.now(); x.manual = true; } });
-    S.db.doc('rolls/'+el.dataset.r).update({list:list}).then(function(){ toast('Отмечен присутствующим'); }, writeErr); },
+    S.db.doc('rolls/'+el.dataset.r).update({list:list}).then(function(){ toast('Отмечен присутствующим'); syncAbsent(curGid()); }, writeErr); },
   'n-toggle': function(){ S.ui.nOpen = !S.ui.nOpen; render(); },
   'n-sound': function(){ try{ localStorage.setItem('start-lk-sound', soundOn() ? '0' : '1'); }catch(e){} if(soundOn()) playSound('drop'); render(); },
   'n-readall': function(){ var st = nState(); st.list.forEach(function(x){ x.read = true; }); nSave(st); render(); },
