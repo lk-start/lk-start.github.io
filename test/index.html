@@ -698,10 +698,17 @@ function isDone(it, iid){
   return !!(p.items && p.items[it.id] && p.items[it.id].status==='done');
 }
 /* Утренний тест (it.gate): пока стажёр не сдал его хотя бы раз (с любым результатом), остальной кабинет закрыт.
-   Блокирует только последний открытый утренний тест; тренер может пропустить его стажёру (interns/<id>.gateSkip). */
-function gateList(iid){ var out = []; days(iid).forEach(function(d, di){ (d.items||[]).forEach(function(it){ if(it.gate && it.type==='test' && it.test && test(it.test) && trkOk(it, iid)) out.push({it:it, day:di}); }); }); return out; }
+   Тест в день N — по материалу дня N-1. Стажёр, которого не было на дне N-1, этот тест не сдаёт (interns/<id>.absent[dayId]).
+   Блокирует самый ранний открытый и не сданный тест из обязательных; тренер может пропустить его стажёру (interns/<id>.gateSkip). */
+function gateList(iid){ var out = []; var ds = days(iid); ds.forEach(function(d, di){ (d.items||[]).forEach(function(it){ if(it.gate && it.type==='test' && it.test && test(it.test) && trkOk(it, iid)) out.push({it:it, day:di, mat: di>0 ? ds[di-1].id : null}); }); }); return out; }
+function gateAbsent(g, iid){ var m = S.interns[iid||S.iid]; return !!(g.mat && m && m.absent && m.absent[g.mat]); }
 function gateDone(it, iid){ var r = P(iid).tests && P(iid).tests[it.test]; if(r && r.attempts) return true; var m = S.interns[iid||S.iid]; return !!(m && m.gateSkip && m.gateSkip[it.id]); }
-function gatePending(iid){ var l = gateList(iid).filter(function(x){ return isOpen(x.it, iid); }); var g = l[l.length-1]; return (g && !gateDone(g.it, iid)) ? g : null; }
+function gatePending(iid){ return gateList(iid).filter(function(x){ return isOpen(x.it, iid) && !gateAbsent(x, iid) && !gateDone(x.it, iid); })[0] || null; }
+/* Стажёр не видит переклички, поэтому тренерский кабинет записывает пропущенные дни в interns/<id>.absent (после переклички и правок посещаемости) */
+function syncAbsent(gid){ if(S.role!=='trainer' || !gid || !S.groups[gid]) return; MRC = {}; var ds = days();
+  gStream(gid).forEach(function(sg){ internsOf(sg).forEach(function(i){ var cur = i.absent || {}; var nx = {}, ch = false;
+    ds.forEach(function(d){ var a = attOf(i.id, d.id)==='no'; nx[d.id] = a; if(a !== !!cur[d.id]) ch = true; });
+    if(ch) S.db.doc('interns/'+i.id).update({absent:nx}).catch(function(){}); }); }); }
 function gateScreen(m, g){
   var b = brand(); var tt = test(g.it.test); var n = (tt.questions||[]).length;
   return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-gate"><div class="login-card roll-card">'+
@@ -790,7 +797,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-05b';
+var BUILD = '2026-12-05c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1879,9 +1886,11 @@ function gateCard(gid){
   var it = cur.it; var tt = test(it.test) || {};
   var list = internsOf(gid).filter(function(i){ return !i.suspended; });
   var rowsHtml = list.map(function(i){ var r = P(i.id).tests && P(i.id).tests[it.test]; var sk = i.gateSkip && i.gateSkip[it.id];
-    var st = (r && r.attempts) ? '<span class="chip '+(r.passed?'ok':'bad')+'">'+r.last+'%'+(r.passed?'':' · ниже '+(tt.pass||0)+'%')+'</span>' : (sk ? '<span class="chip">пропущен тренером</span> <button class="linkbtn small" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="0">Вернуть</button>' : '<span class="small muted">ещё не сдал</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="1">Пропустить тест</button>');
+    var pe = gatePending(i.id);
+    var st = (pe && pe.it.id!==it.id) ? '<span class="small muted">сначала сдаёт «'+esc(pe.it.title||'')+'» (день '+(pe.day+1)+')</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(pe.it.id)+'" data-on="1">Пропустить тот тест</button>' :
+      (!(r && r.attempts) && gateAbsent(cur, i.id)) ? '<span class="small muted">пропустил(а) '+cur.day+'-й день — тест не обязателен</span>' : (r && r.attempts) ? '<span class="chip '+(r.passed?'ok':'bad')+'">'+r.last+'%'+(r.passed?'':' · ниже '+(tt.pass||0)+'%')+'</span>' : (sk ? '<span class="chip">пропущен тренером</span> <button class="linkbtn small" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="0">Вернуть</button>' : '<span class="small muted">ещё не сдал</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="1">Пропустить тест</button>');
     return '<div class="rollrow"><b>'+esc(i.name)+'</b><span class="row" style="gap:8px">'+st+'</span></div>'; }).join('');
-  var done = list.filter(function(i){ return gateDone(it, i.id); }).length;
+  var done = list.filter(function(i){ return gateDone(it, i.id) || gateAbsent(cur, i.id); }).length;
   return '<section class="card" aria-labelledby="h-gt"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-gt">Утренний тест · '+esc(it.title||tt.title||'')+'</h2><span class="small muted">День '+(cur.day+1)+'. Пока стажёр не сдаст тест, остальной кабинет у него закрыт. «Пропустить тест» открывает кабинет без теста.</span></div><span class="num" style="font-family:var(--f-display);font-size:28px">'+done+' / '+list.length+'</span></div>'+
     '<div class="meter"><i style="width:'+(list.length?Math.round(done/list.length*100):0)+'%"></i></div>'+(list.length ? '<div>'+rowsHtml+'</div>' : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
 }
@@ -3361,19 +3370,19 @@ var A = {
   },
   'att-cycle': function(el){ var iid = el.dataset.i, d = el.dataset.d; var v = attOf(iid, d); var man = manAtt(iid, d); var nv = man ? (man==='yes' ? 'no' : null) : (v==='yes' ? 'no' : 'yes'); var p = {att:{}}; p.att[d] = nv;
     var later = 0; if(nv==='no'){ var ds = days(); var ix = ds.map(function(x){ return x.id; }).indexOf(d); ds.slice(ix+1).forEach(function(x){ if(manAtt(iid, x.id)!=='no' && attOf(iid, x.id)!=='yes'){ p.att[x.id] = 'no'; later++; } }); }
-    saveProfile(iid, p).then(function(){ if(nv==='no' && !prof(iid).outcome){ S.ui.modal = {type:'outcome', id:iid, auto:true}; render(); } else if(later) toast('Следующие дни тоже отмечены «не был»: '+later); }); },
+    saveProfile(iid, p).then(function(){ var mi = S.interns[iid]; if(mi) syncAbsent(mi.groupId); if(nv==='no' && !prof(iid).outcome){ S.ui.modal = {type:'outcome', id:iid, auto:true}; render(); } else if(later) toast('Следующие дни тоже отмечены «не был»: '+later); }); },
   'oc-save-card': function(el){ ocSave(el.dataset.id, 'ocp-'+el.dataset.id+'-'); },
   'oc-open': function(el){ S.ui.modal = {type:'outcome', id:el.dataset.id}; render(); },
   'oc-save': function(el){ var iid = el.dataset.id; if(ocSave(iid, 'ocm-'+iid+'-')){ S.ui.modal = null; } },
   'xl-track': function(){ var gid = curGid(); var g = S.groups[gid]; xlSave('Стажировка — '+(g?g.name:''), [trackSheet([Object.assign({id:gid}, g)])]); },
   'xl-track-all': function(){ xlSave('Стажировки — '+dirName(activeDir()), [trackSheet(groupList())]); },
-  'att-day-all': function(el){ var d = el.dataset.d; var gid = curGid(); var n = 0; internsOf(gid).forEach(function(i){ if(!attOf(i.id, d)){ var p = {att:{}}; p.att[d] = 'yes'; saveProfile(i.id, p); n++; } }); toast(n ? 'Отмечено присутствующими: '+n : 'Все уже отмечены'); },
+  'att-day-all': function(el){ var d = el.dataset.d; var gid = curGid(); var n = 0; internsOf(gid).forEach(function(i){ if(!attOf(i.id, d)){ var p = {att:{}}; p.att[d] = 'yes'; saveProfile(i.id, p); n++; } }); toast(n ? 'Отмечено присутствующими: '+n : 'Все уже отмечены'); setTimeout(function(){ syncAbsent(gid); }, 400); },
   'roll-start': function(){ var gid = curGid(); if(!gid) return; liveUpdate(gid, {roll:{active:true, id:uid('r'), startedAt:Date.now()}}); toast('Перекличка началась'); },
   'roll-stop': function(){
     var gid = curGid(); var rl = liveOf(gid).roll; if(!rl || !rl.active) return; var end = Date.now();
     var list = internsOf(gid).filter(function(i){ return !i.suspended; }).map(function(i){ var self = rollSelfAt(i.id, rl.id); var man = rollManAt(i.id, rl.id); return {iid:i.id, name:i.name, at:self || man || null, manual: !self && !!man}; });
     S.db.doc('rolls/'+rl.id).set({groupId:gid, startedAt:rl.startedAt, endedAt:end, list:list}).then(function(){ return liveUpdate(gid, {roll:{active:false, id:rl.id, startedAt:rl.startedAt, endedAt:end}}); })
-      .then(function(){ var y = list.filter(function(x){ return x.at; }).length; toast('Перекличка завершена: на месте '+y+' из '+list.length); }, writeErr);
+      .then(function(){ var y = list.filter(function(x){ return x.at; }).length; toast('Перекличка завершена: на месте '+y+' из '+list.length); syncAbsent(gid); }, writeErr);
   },
   'roll-here': function(){ var m = me(); if(!m) return; var rl = liveOf(m.groupId).roll; if(!rl || !rl.active) return; saveProgress({roll:{id:rl.id, at:Date.now()}, seen:Date.now()}); var cur = S.progress[S.iid]; if(cur){ var c = clone(cur); c.roll = {id:rl.id, at:Date.now()}; setLocal('progress/'+S.iid, c); } render(); },
   'xl-rolls': function(){ var gid = curGid(); if(gid) xlRolls(gid); },
@@ -3402,7 +3411,7 @@ var A = {
       setLocal('progress/'+iid, r.data); S.ui.phConfirm = null; toast('Прогресс восстановлен'); A['ph-load']({dataset:{id:iid}}); }); },
   'roll-man': function(el){ var gid = curGid(); var rl = liveOf(gid).roll; if(!rl || !rl.active) return; var p = {roll:{manual:{}}}; p.roll.manual[el.dataset.id] = el.dataset.on==='1' ? Date.now() : null; liveUpdate(gid, p); },
   'roll-fix': function(el){ var r = S.rolls[el.dataset.r]; if(!r) return; var list = clone(r.list||[]); list.forEach(function(x){ if(x.iid===el.dataset.id && !x.at){ x.at = Date.now(); x.manual = true; } });
-    S.db.doc('rolls/'+el.dataset.r).update({list:list}).then(function(){ toast('Отмечен присутствующим'); }, writeErr); },
+    S.db.doc('rolls/'+el.dataset.r).update({list:list}).then(function(){ toast('Отмечен присутствующим'); syncAbsent(curGid()); }, writeErr); },
   'n-toggle': function(){ S.ui.nOpen = !S.ui.nOpen; render(); },
   'n-sound': function(){ try{ localStorage.setItem('start-lk-sound', soundOn() ? '0' : '1'); }catch(e){} if(soundOn()) playSound('drop'); render(); },
   'n-readall': function(){ var st = nState(); st.list.forEach(function(x){ x.read = true; }); nSave(st); render(); },
