@@ -714,7 +714,7 @@ function gateScreen(m, g){
   return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-gate"><div class="login-card roll-card">'+
     '<div class="brand" style="align-self:stretch"><div class="mark">'+esc(b.name[0]||'С')+'</div><div style="text-align:left"><b>'+esc(b.name)+'</b><small>'+esc(m.name)+'</small></div></div>'+
     '<div class="roll-ico" aria-hidden="true">✎</div><h1 id="h-gate">Доброе утро! Начнём с теста</h1>'+
-    '<p style="margin:0;line-height:1.55">Сначала пройдите «'+esc(g.it.title||tt.title||'тест')+'»'+(g.day>0?' по материалу '+g.day+'-го дня':'')+(n?' · '+n+' '+plural(n,'вопрос','вопроса','вопросов'):'')+'. После него откроются все разделы кабинета: результат увидит тренер.</p>'+
+    '<p style="margin:0;line-height:1.55">Сначала пройдите «'+esc(g.it.title||tt.title||'тест')+'»'+(g.day>0 && !/по материалу/i.test(g.it.title||tt.title||'')?' по материалу '+g.day+'-го дня':'')+(n?' · '+n+' '+plural(n,'вопрос','вопроса','вопросов'):'')+'. После него откроются все разделы кабинета: результат увидит тренер.</p>'+
     '<button class="btn primary roll-btn" type="button" data-act="open-item" data-id="'+esc(g.it.id)+'">Начать тест</button>'+
     '<button class="linkbtn small" type="button" data-act="logout">Выйти из кабинета</button></div></div>';
 }
@@ -797,7 +797,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-05e';
+var BUILD = '2026-12-06a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1923,7 +1923,8 @@ function nLoad(){ try{ var v = JSON.parse(localStorage.getItem(nKey())||'null');
 function nSave(st){ try{ localStorage.setItem(nKey(), JSON.stringify(st)); }catch(e){} }
 var NSTATE = null, NUID = null;
 function nState(){ if(!NSTATE || NUID!==S.uid){ NSTATE = nLoad(); NUID = S.uid; } return NSTATE; }
-function mandItems(d, iid){ return (d.items||[]).filter(function(it){ return (it.type==='survey' || (it.type==='test' && !it.oral)) && isOpen(it, iid); }); }
+/* Утренний тест (gate) сюда не входит: его требует экран блокировки, и засчитывается он с любым результатом */
+function mandItems(d, iid){ return (d.items||[]).filter(function(it){ return (it.type==='survey' || (it.type==='test' && !it.oral && !it.gate)) && isOpen(it, iid); }); }
 function mandLabel(it){ return it.type==='survey' ? 'анкета обратной связи' : (/домашн/i.test(it.title||'') ? 'домашнее задание' : 'опросник «'+(it.title||'')+'»'); }
 /* Проверка событий: вызывается перед каждой отрисовкой. Новые события → уведомление + звук */
 function checkNotifs(){
