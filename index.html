@@ -648,9 +648,29 @@ function toneLegend(items){ var used = {}; (items||[]).forEach(function(i){ if(T
 var TABS = [['home','Главная'],['plan','План обучения'],['sims','Тренажёры'],['tests','Тесты'],['surveys','Опросы'],['pres','Презентация'],['kb','База знаний'],['crit','Критические ошибки'],['org','Структура компании'],['progress','Мой прогресс']];
 
 /* ---------- content accessors ---------- */
-function days(){ return (S.content.program && S.content.program.days) || []; }
-function allItems(){ var out=[]; days().forEach(function(d, di){ (d.items||[]).forEach(function(it){ out.push(Object.assign({day:d.id, dayIdx:di}, it)); }); }); return out; }
-function itemById(id){ return allItems().filter(function(i){ return i.id===id; })[0]; }
+/* Проекты потока (деление на 3-й день): тема плана с полем track видна только группе этого проекта.
+   Тема без track — для всех. Группа без track — проект «Софт»; подгруппа БП создаётся кнопкой «Разделить группу». */
+var TRACKS = [['soft','Софт'],['bp','БП']];
+function trackName(t){ var x = TRACKS.filter(function(r){ return r[0]===t; })[0]; return x ? x[1] : (t||''); }
+function gTrack(gid){ var g = S.groups[gid]; return (g && g.track) || 'soft'; }
+function trkOf(iid){
+  if(iid==='*') return null;
+  if(iid){ var m = S.interns[iid]; return m ? gTrack(m.groupId) : null; }
+  if(S.role==='intern'){ var mi = me(); return mi ? gTrack(mi.groupId) : null; }
+  if(S.role==='trainer'){ var gid = curGid(); return gid ? gTrack(gid) : null; }
+  return null; }
+function trkOk(it, iid){ if(!it || !it.track) return true; var t = trkOf(iid); return !t || it.track===t; }
+/* для выгрузок по списку стажёров: один проект — его темы, разные проекты — весь план */
+function listTrk(list){ var t = {}; (list||[]).forEach(function(i){ t[gTrack(i.groupId)] = 1; }); return list && list.length && Object.keys(t).length===1 ? list[0].id : '*'; }
+var DMEMO = {src:null, tagged:false, by:{}};
+function rawDays(){ return (S.content.program && S.content.program.days) || []; }
+/* days(iid): план глазами стажёра iid (без тем чужого проекта). Без iid — текущий стажёр или выбранная тренером группа; '*' — весь план. */
+function days(iid){ var ds = rawDays();
+  if(DMEMO.src!==ds) DMEMO = {src:ds, tagged:ds.some(function(d){ return (d.items||[]).some(function(it){ return !!it.track; }); }), by:{}};
+  if(!DMEMO.tagged) return ds; var t = trkOf(iid); if(!t) return ds;
+  return DMEMO.by[t] || (DMEMO.by[t] = ds.map(function(d){ return Object.assign({}, d, {items:(d.items||[]).filter(function(it){ return !it.track || it.track===t; })}); })); }
+function allItems(iid){ var out=[]; days(iid).forEach(function(d, di){ (d.items||[]).forEach(function(it){ out.push(Object.assign({day:d.id, dayIdx:di}, it)); }); }); return out; }
+function itemById(id){ return allItems('*').filter(function(i){ return i.id===id; })[0]; }
 function decksMap(){ return (S.content.slides && S.content.slides.decks) || {}; }
 function deck(id){ return decksMap()[id] || null; }
 function test(id){ var t = S.content.tests && S.content.tests.tests; return t ? t[id] : null; }
@@ -666,6 +686,7 @@ function me(){ return S.interns[S.iid]; }
 function P(iid){ return S.progress[iid || S.iid] || {}; }
 function isOpen(it, iid){
   var intern = S.interns[iid || S.iid]; if(!intern) return false;
+  if(it.track && it.track!==gTrack(intern.groupId)) return false;
   var o = intern.overrides && intern.overrides[it.id];
   if(o === true || o === false) return o;
   var g = S.groups[intern.groupId];
@@ -677,12 +698,12 @@ function isDone(it, iid){
   return !!(p.items && p.items[it.id] && p.items[it.id].status==='done');
 }
 function dayState(d, iid){
-  var items = d.items||[]; var open = items.filter(function(i){ return isOpen(i, iid); });
+  var items = (d.items||[]).filter(function(i){ return trkOk(i, iid); }); var open = items.filter(function(i){ return isOpen(i, iid); });
   if(!open.length) return 'locked';
   if(items.every(function(i){ return isDone(i, iid); })) return 'done';
   return 'cur';
 }
-function currentDayIdx(iid){ var idx = 0; days().forEach(function(d,i){ if(dayState(d, iid)!=='locked') idx = i; }); return idx; }
+function currentDayIdx(iid){ var idx = 0; days(iid).forEach(function(d,i){ if(dayState(d, iid)!=='locked') idx = i; }); return idx; }
 function groupOf(iid){ var it = S.interns[iid||S.iid]; return it ? S.groups[it.groupId] : null; }
 function liveOf(gid){ return S.live[gid] || {}; }
 function openedSlides(deckId, gid){ var lv = liveOf(gid); var o = lv.opened && lv.opened[deckId]; var dk = deck(deckId); var total = dk ? dk.slides.length : 0; return (typeof o === 'number') ? Math.min(o, total) : 0; }
@@ -755,7 +776,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-03h';
+var BUILD = '2026-12-05a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -790,7 +811,7 @@ function wrData(){ var iid = S.iid, it = me()||{}, g = S.groups[it.groupId]||{},
   var recs = Object.keys(t).map(function(k){ var r = t[k]; var ti = allItems().filter(function(x){ return x.test===k; })[0]; return r ? {k:k, r:r, title:(ti&&ti.title)||(test(k)||{}).title||'тест', first:(r.hist&&r.hist[0]&&r.hist[0].pct!=null)?r.hist[0].pct:r.best} : null; }).filter(Boolean).sort(function(a,b){ return (a.r.at||0)-(b.r.at||0); });
   var start = recs.length ? recs[0].first : null, end = finPct(iid)!=null ? finPct(iid) : (recs.length ? recs[recs.length-1].r.best : null);
   var hard = recs.filter(function(x){ return x.r.passed && (x.r.best||0) > x.first; }).sort(function(a,b){ return a.first-b.first; })[0];
-  var slides = 0; allItems().forEach(function(x){ if(x.deck && isDone(x, iid)) slides += Math.max(1, (Number(x.slideTo)||Number(x.slide)||1)-(Number(x.slide)||1)+1); });
+  var slides = 0; allItems(iid).forEach(function(x){ if(x.deck && isDone(x, iid)) slides += Math.max(1, (Number(x.slideTo)||Number(x.slide)||1)-(Number(x.slide)||1)+1); });
   var rk = riskOf(iid); var rv = revStats(iid);
   return {name:it.name, dir:dirName(gDir(it.groupId)), start:g.start, n:days().length, s0:start, s1:end, hard:hard, slides:slides, passed:recs.filter(function(x){ return x.r.passed; }).length, tests:recs.length,
     held:rk.held||0, onTime:(rk.held||0)-(rk.missed||0), fixed:rv.fixed, ach:achList(iid).filter(function(x){ return x.ok; }).map(function(x){ return x.t; })}; }
@@ -867,13 +888,13 @@ function vQuest(){
 }
 
 /* ---------- доска почёта ---------- */
-function hwItems(){ return allItems().filter(function(it){ return /домашн/i.test(it.title||''); }); }
-function hwScore(iid){ var hw = hwItems(); var p = P(iid);
+function hwItems(iid){ return allItems(iid).filter(function(it){ return /домашн/i.test(it.title||''); }); }
+function hwScore(iid){ var hw = hwItems(iid); var p = P(iid);
   if(!hw.length) return avgBest(iid);
   var v = hw.map(function(it){ if(it.type==='test' && it.test){ var r = (p.tests||{})[it.test]; return r ? (r.best||0) : 0; } return isDone(it, iid) ? 100 : 0; });
   return Math.round(v.reduce(function(a,b){ return a+b; },0)/v.length); }
 function attPct(iid){ var it = S.interns[iid]; if(!it) return null; var md = mrDates(it.groupId).filter(function(x){ return !x.roll.live; }); if(!md.length) return null;
-  var ds = days(); var y = md.filter(function(x){ var d = ds[x.n-1]; return d ? attOf(iid, d.id)==='yes' : rollHas(x.roll, iid); }).length; return Math.round(y/md.length*100); }
+  var ds = days(iid); var y = md.filter(function(x){ var d = ds[x.n-1]; return d ? attOf(iid, d.id)==='yes' : rollHas(x.roll, iid); }).length; return Math.round(y/md.length*100); }
 function dynOf(iid){ var t = P(iid).tests||{}; var v = Object.keys(t).map(function(k){ return t[k]; }).filter(function(r){ return r && typeof r.best==='number'; }).sort(function(a,b){ return (a.at||0)-(b.at||0); }).map(function(r){ return r.best; });
   if(v.length < 2) return {k:'st', t:'→ стабильно'};
   var h = Math.floor(v.length/2), a = v.slice(0, h), b = v.slice(h); var av = function(x){ return Math.round(x.reduce(function(s,y){ return s+y; },0)/x.length); };
@@ -924,7 +945,7 @@ function tHonor(){
 }
 
 /* ---------- достижения и сертификат ---------- */
-function achList(iid){ iid = iid || S.iid; var p = P(iid), t = p.tests||{}, ds = days(), r = riskOf(iid), rv = revStats(iid), fin = finPct(iid);
+function achList(iid){ iid = iid || S.iid; var p = P(iid), t = p.tests||{}, ds = days(iid), r = riskOf(iid), rv = revStats(iid), fin = finPct(iid);
   var tk = Object.keys(t).map(function(k){ return t[k]; }).filter(Boolean);
   return [
     {id:'d1', t:'Первый день пройден', ok: ds[0] ? dayState(ds[0], iid)==='done' : false},
@@ -956,7 +977,7 @@ function certOpen(){
 }
 
 /* ---------- пульт руководителя ---------- */
-function gIsTest(g){ return /тест|test/i.test(g.name||'') || internsOf(g.id).length < 3; }
+function gIsTest(g){ return /тест|test/i.test(g.name||'') || streamCount(g.id) < 3; }
 function gStartTs(g){ var m = String(g.start||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]).getTime() : (g.createdAt||0); }
 function gDone(g){ var all = internsOf(g.id); if(!all.length) return false; if(Date.now()-gStartTs(g) > 10*DAYMS) return true; return all.every(function(i){ return i.suspended || prof(i.id).outcome; }); }
 function gMetrics(g){ var all = internsOf(g.id); var md = mrDates(g.id);
@@ -1030,8 +1051,8 @@ function pultExcel(){
   ms.forEach(function(m){ var avg = m.fin.length ? Math.round(m.fin.reduce(function(a,b){ return a+b; },0)/m.fin.length) : ''; str.push([m.g.name, dirName(m.g.dir||'soft'), m.g.trainer||'', fmtDay0(m.g.start), m.created].concat(Array.apply(null, Array(mx)).map(function(_,k){ return k<m.days.length ? m.days[k] : ''; })).concat([m.passed, m.refused, m.created && m.done ? Math.round(m.passed/m.created*100) : '', avg])); });
   var tr = {}; ms.forEach(function(m){ var k = m.g.trainer||'Без тренера'; (tr[k] = tr[k]||[]).push(m); });
   var trs = [['Тренер','Потоков','Стажёров','Прошли, %','Ср. финал, %','Отказы']]; Object.keys(tr).forEach(function(k){ var a = pAgg(tr[k]); trs.push([k, a.streams, a.created, a.passPct==null?'':a.passPct, a.avgFin==null?'':a.avgFin, a.refused]); });
-  var reg = [['ФИО','Поток','Направление','Тренер','Гео'].concat(Array.apply(null, Array(mx)).map(function(_,k){ return 'День '+(k+1); })).concat(['Ср. балл тестов, %','Финал, %','Итог'])];
-  gl.forEach(function(g){ var md = mrDates(g.id); internsOf(g.id).forEach(function(i){ var pr = prof(i.id); reg.push([i.name, g.name, dirName(g.dir||'soft'), g.trainer||'', pr.geo||''].concat(Array.apply(null, Array(mx)).map(function(_,k){ var d = md[k]; if(!d) return ''; return rollHas(d.roll, i.id) ? 'Да' : 'Нет'; })).concat([avgBest(i.id)==null?'':avgBest(i.id), finPct(i.id)==null?'':finPct(i.id), i.suspended?'приостановлен':(pr.outcome?OC[pr.outcome]:'')])); }); });
+  var reg = [['ФИО','Поток','Направление','Проект','Тренер','Гео'].concat(Array.apply(null, Array(mx)).map(function(_,k){ return 'День '+(k+1); })).concat(['Ср. балл тестов, %','Финал, %','Итог'])];
+  gl.forEach(function(g){ var md = mrDates(g.id); internsOf(g.id).forEach(function(i){ var pr = prof(i.id); reg.push([i.name, g.name, dirName(g.dir||'soft'), trackName(gTrack(g.id)), g.trainer||'', pr.geo||''].concat(Array.apply(null, Array(mx)).map(function(_,k){ var d = md[k]; if(!d) return ''; return rollHas(d.roll, i.id) ? 'Да' : 'Нет'; })).concat([avgBest(i.id)==null?'':avgBest(i.id), finPct(i.id)==null?'':finPct(i.id), i.suspended?'приостановлен':(pr.outcome?OC[pr.outcome]:'')])); }); });
   var nStr = str[0].length;
   xlSave('Пульт руководителя '+fileSafe(fmtDay0(new Date().toISOString().slice(0,10)))+'.xlsx', [
     {name:'Сводка', rows:sum, filter:1, std:true, cellStyle:function(r,c,v){ return (c===1 && (r===5||r===6)) ? kpiStyle(v) : null; }},
@@ -1047,7 +1068,7 @@ function grpCurIdx(gid){ var md = mrDates(gid); if(!md.length) return 0; return 
 function riskOf(iid){
   var it = S.interns[iid]; if(!it) return {lvl:-1, reasons:[]};
   if(it.suspended || isRefused(iid)) return {lvl:-1, reasons:[it.suspended?'приостановлен':OC[prof(iid).outcome]]};
-  var gid = it.groupId, ds = days(), md = mrDates(gid), cur = grpCurIdx(gid), rs = [], sig = 0, p = P(iid);
+  var gid = it.groupId, ds = days(iid), md = mrDates(gid), cur = grpCurIdx(gid), rs = [], sig = 0, p = P(iid);
   var missed = md.filter(function(x){ var d = ds[x.n-1]; return d && attOf(iid, d.id)==='no'; });
   if(missed.length){ sig += missed.length>=2 ? 2 : 1; rs.push('пропустил утро '+missed.map(function(x){ return 'дня '+x.n; }).join(', ')); }
   var tests = []; ds.forEach(function(d, di){ (d.items||[]).forEach(function(x){ if(x.type==='test' && x.test && isOpen(x, iid)){ var r = (p.tests||{})[x.test]; tests.push({di:di, it:x, r:r}); } }); });
@@ -1462,7 +1483,7 @@ function vSims(){
     }).join('')+'</div>' : noContent());
 }
 
-function testItems(){ var seen = {}; return allItems().filter(function(i){ if(i.type!=='test' || !i.test || !test(i.test) || seen[i.test]) return false; seen[i.test]=1; return true; }); }
+function testItems(iid){ var seen = {}; return allItems(iid).filter(function(i){ if(i.type!=='test' || !i.test || !test(i.test) || seen[i.test]) return false; seen[i.test]=1; return true; }); }
 function vTests(){
   var t = S.ui.test;
   var items = allItems().filter(function(i){ return i.type==='test' && i.test; });
@@ -1660,7 +1681,7 @@ function vOrg(){
 }
 
 function internStats(iid){
-  var items = allItems(); var done = items.filter(function(i){ return isDone(i, iid); }).length;
+  var items = allItems(iid); var done = items.filter(function(i){ return isDone(i, iid); }).length;
   var tests = items.filter(function(i){ return i.type==='test' && i.test; });
   var rs = tests.map(function(i){ return P(iid).tests && P(iid).tests[i.test]; }).filter(Boolean);
   var avg = rs.length ? Math.round(rs.reduce(function(a,r){ return a+r.best; },0)/rs.length) : null;
@@ -1692,7 +1713,15 @@ function vProgress(){
 /* ---------- trainer: groups / access ---------- */
 function ngDefName(){ return 'Группа от '+new Date().toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}); }
 function ngDefStart(){ return new Date().toISOString().slice(0,10); }
-function groupList(all, arch){ var gl = Object.keys(S.groups).map(function(k){ return Object.assign({id:k}, S.groups[k]); }).sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0); }); if(S.role==='trainer' && !all){ var d = activeDir(); gl = gl.filter(function(g){ return (g.dir||'soft')===d; }); } if(S.role==='trainer' && !arch && !S.ui.showArch) gl = gl.filter(function(g){ return !g.archived; }); return gl; }
+/* Поток = основная группа + её подгруппы (parent). Подгруппа идёт в списках сразу за основной. */
+function gRoot(gid){ var g = S.groups[gid]; return g && g.parent && S.groups[g.parent] ? g.parent : gid; }
+function gKids(gid){ return Object.keys(S.groups).filter(function(k){ return S.groups[k] && S.groups[k].parent===gid; }); }
+function gStream(gid){ var r = gRoot(gid); return [r].concat(gKids(r)); }
+function gSub(gid, track){ return gStream(gid).filter(function(k){ return gTrack(k)===track; })[0] || null; }
+function streamCount(gid){ return gStream(gid).reduce(function(a, k){ return a + internsOf(k).length; }, 0); }
+function groupList(all, arch){ var gl = Object.keys(S.groups).map(function(k){ return Object.assign({id:k}, S.groups[k]); });
+  var rTs = function(g){ var r = S.groups[gRoot(g.id)]; return (r && r.createdAt) || 0; };
+  gl.sort(function(a,b){ var ra = gRoot(a.id), rb = gRoot(b.id); if(ra!==rb) return rTs(b)-rTs(a) || (ra<rb?-1:1); if(a.id===ra) return -1; if(b.id===rb) return 1; return (a.createdAt||0)-(b.createdAt||0); }); if(S.role==='trainer' && !all){ var d = activeDir(); gl = gl.filter(function(g){ return (g.dir||'soft')===d; }); } if(S.role==='trainer' && !arch && !S.ui.showArch) gl = gl.filter(function(g){ return !g.archived; }); return gl; }
 function curGid(){ var gl = groupList(); if(S.ui.gid && S.groups[S.ui.gid] && (S.role!=='trainer' || gDir(S.ui.gid)===activeDir())) return S.ui.gid; return gl[0] ? gl[0].id : null; }
 function internsOf(gid){ return Object.keys(S.interns).map(function(k){ return Object.assign({id:k}, S.interns[k]); }).filter(function(i){ return i.groupId===gid; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'ru'); }); }
 function groupPicker(withNew){
@@ -1720,6 +1749,31 @@ function attnCard(gid){
      (open ? '<div>'+l.map(function(x){ return '<div class="attn-row"><b>'+esc(x.i.name)+'</b><span class="why">'+x.why.map(function(w){ return '<span class="chip '+w[0]+'">'+esc(w[1])+'</span>'; }).join('')+'<button class="btn sm" type="button" data-act="attn-go" data-id="'+esc(x.i.id)+'">Карта</button></span></div>'; }).join('')+'</div>' : ''))+'</section>';
 }
 function tAccess(){ var h = tAccessMain(); var i = h.indexOf('</header>'); return i<0 ? requestsBlock()+h : h.slice(0, i+9)+requestsBlock()+h.slice(i+9); }
+/* ---------- деление потока на проекты (Софт / БП) ---------- */
+function moveBtn(i){ var cur = gTrack(i.groupId), to = cur==='bp' ? 'soft' : 'bp'; var dst = gSub(i.groupId, to);
+  if(!dst || dst===i.groupId) return '';
+  return '<button class="btn sm" type="button" data-act="i-move" data-id="'+esc(i.id)+'" data-g="'+esc(dst)+'" title="Перевести в группу «'+esc((S.groups[dst]||{}).name||'')+'»">В '+esc(trackName(to))+'</button> '; }
+function splitStats(gid){ var out = {}; TRACKS.forEach(function(t){ out[t[0]] = 0; });
+  gStream(gid).forEach(function(k){ var t = gTrack(k); out[t] = (out[t]||0) + internsOf(k).filter(function(i){ return !i.suspended && !isRefused(i.id); }).length; }); return out; }
+function streamCard(gid){
+  var g = S.groups[gid]; if(!g) return ''; var root = gRoot(gid), kids = gKids(root), rg = S.groups[root] || g;
+  if(!kids.length && g.archived) return '';
+  if(kids.length || g.parent){
+    var st = splitStats(gid);
+    var rowsH = gStream(gid).map(function(k){ var x = S.groups[k]; var n = internsOf(k).length;
+      return '<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)"><span><span class="chip">'+esc(trackName(gTrack(k)))+'</span> <b>'+esc(x.name)+'</b> · '+n+' '+plural(n,'стажёр','стажёра','стажёров')+(x.trainer?' · тренер '+esc(x.trainer):' · <span style="color:var(--warn-ink)">тренер не выбран</span>')+'</span>'+(k===gid?'<span class="small muted">открыта сейчас</span>':'<button class="btn sm" type="button" data-act="g-go" data-g="'+esc(k)+'">Открыть</button>')+'</div>'; }).join('');
+    return '<section class="card" aria-labelledby="h-split"><div class="row between"><h2 id="h-split">Поток «'+esc(rg.name)+'» разделён</h2><span class="small muted num">'+TRACKS.map(function(t){ return esc(t[1])+' — '+(st[t[0]]||0); }).join(' · ')+'</span></div>'+rowsH+
+      '<span class="small muted">Перевести стажёра в другой проект можно в любой день — кнопкой «В БП» / «В Софт» в списке стажёров. Прогресс и посещаемость сохраняются. Перекличку, показ и отчёты каждая группа ведёт отдельно.</span></section>';
+  }
+  if(S.ui.split!==gid) return '<section class="card" style="padding-block:14px"><div class="row between"><span class="small muted">На 3-й день стажёров, которые идут на БП, можно перевести в отдельную подгруппу со своим тренером. Темы плана с пометкой «Только БП» увидят только они.</span><button class="btn sm" type="button" data-act="split-open">Разделить группу</button></div></section>';
+  var list = internsOf(gid).filter(function(i){ return !i.suspended; }); var pick = S.ui.splitSel || {}; var nSel = list.filter(function(i){ return pick[i.id]; }).length;
+  return '<section class="card" aria-labelledby="h-split"><h2 id="h-split">Разделить группу: кто идёт на БП</h2>'+
+    '<div class="row" style="align-items:flex-end"><label class="field" style="flex:1 1 240px">Название подгруппы<input id="sp-name" data-keep value="'+esc(f('sp-name', g.name+' · БП'))+'"></label>'+
+    '<label class="field" style="flex:1 1 200px">Тренер подгруппы<select id="sp-trainer" data-keep><option value="">— не выбран —</option>'+trainersList().map(function(t){ return '<option'+(f('sp-trainer','')===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label></div>'+
+    '<div class="grid" style="--min:220px;gap:6px">'+list.map(function(i){ return '<label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-act="split-pick" data-id="'+esc(i.id)+'"'+(pick[i.id]?' checked':'')+'> '+esc(i.name)+'</label>'; }).join('')+'</div>'+
+    '<span class="small muted">Отмеченные уйдут в подгруппу БП. Остальные останутся в «'+esc(g.name)+'» (проект Софт). Открытые доступы и пройденное сохранятся.</span>'+
+    '<div class="row"><button class="btn primary" type="button" data-act="split-go"'+(nSel && !S.ui.splitBusy?'':' disabled')+'>'+(S.ui.splitBusy?'Перевожу…':'Перевести в БП'+(nSel?' ('+nSel+')':''))+'</button><button class="btn" type="button" data-act="split-cancel">Отмена</button></div></section>';
+}
 function tAccessMain(){
   if(!days().length) return head('Стажёры и доступы','')+'<div class="empty"><b>План стажировки пуст</b><span>Заполните его в разделе «Настройка».</span><button class="btn primary" data-act="nav" data-v="t-settings">Открыть настройку</button></div>';
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
@@ -1732,7 +1786,7 @@ function tAccessMain(){
     var del = S.ui.confirmDel===i.id; var sus = !!i.suspended;
     return '<tr'+(sus?' style="opacity:.6"':'')+'><td><b>'+esc(i.name)+'</b>'+(sus?' <span class="chip bad">приостановлен</span>':'')+'</td><td class="muted">'+esc(i.login)+'</td><td class="num">'+st.pct+'%'+(st.avg!=null?' · тесты '+st.avg+'%':'')+'</td><td style="'+(on?'color:var(--accent-ink);font-weight:600':(seen?'':'color:var(--danger);font-weight:600'))+'">'+ago(seen)+'</td><td style="text-align:right;white-space:nowrap">'+
       (del ? '<span class="small" style="margin-right:6px">Удалить доступ?</span><button class="btn sm danger" type="button" data-act="intern-del-yes" data-id="'+i.id+'">Удалить</button> <button class="btn sm" type="button" data-act="intern-del-no">Нет</button>'
-           : '<button class="btn sm" type="button" data-act="intern-suspend" data-id="'+i.id+'" data-on="'+(sus?'0':'1')+'">'+(sus?'Возобновить':'Приостановить')+'</button> <button class="btn sm" type="button" data-act="intern-pw" data-id="'+i.id+'">Новый пароль</button> <button class="btn sm" type="button" data-act="intern-del" data-id="'+i.id+'" aria-label="Удалить '+esc(i.name)+'">Удалить</button>')+'</td></tr>';
+           : moveBtn(i)+'<button class="btn sm" type="button" data-act="intern-suspend" data-id="'+i.id+'" data-on="'+(sus?'0':'1')+'">'+(sus?'Возобновить':'Приостановить')+'</button> <button class="btn sm" type="button" data-act="intern-pw" data-id="'+i.id+'">Новый пароль</button> <button class="btn sm" type="button" data-act="intern-del" data-id="'+i.id+'" aria-label="Удалить '+esc(i.name)+'">Удалить</button>')+'</td></tr>';
   }).join('')+'</tbody></table></div>' : '<div class="empty"><b>В группе пока нет стажёров</b><span>Добавьте первого стажёра в форме справа — система создаст логин и пароль.</span></div>';
   var nameV = f('ni-name'); var loginV = S.form['ni-login'] != null ? S.form['ni-login'] : makeLogin(nameV);
   var form = '<form data-form="newintern" class="card narrow" style="display:flex" aria-labelledby="h-ni"><h2 id="h-ni">Новый стажёр</h2>'+
@@ -1761,8 +1815,8 @@ function tAccessMain(){
   var scopeSel = '<div class="row"><div class="seg" role="group" aria-label="Кому открывать"><button type="button" class="'+(scope==='group'?'on':'')+'" data-act="scope" data-s="group" aria-pressed="'+(scope==='group')+'">Всей группе</button><button type="button" class="'+(scope!=='group'?'on':'')+'" data-act="scope" data-s="'+(list[0]?list[0].id:'group')+'" aria-pressed="'+(scope!=='group')+'"'+(list.length?'':' disabled')+'>Одному стажёру</button></div>'+
     (scope!=='group' ? '<select id="scope-pick" class="input" style="width:auto;min-width:200px" data-act-change="scope-pick" aria-label="Стажёр">'+list.map(function(i){ return '<option value="'+i.id+'"'+(i.id===scope?' selected':'')+'>'+esc(i.name)+'</option>'; }).join('')+'</select>' : '')+'</div>';
   var trCard = '<section class="card" style="padding-block:14px"><div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Тренер группы «'+esc(g.name)+'»<select id="g-trainer" data-act-change="g-trainer"><option value="">— не выбран —</option>'+trainersList().concat(g.trainer && trainersList().indexOf(g.trainer)<0 ? [g.trainer] : []).map(function(t){ return '<option'+(g.trainer===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label>'+(trainersList().length?'':'<span class="small muted">Список тренеров заполняется в «Настройка → Тренеры и итоги».</span>')+(function(){ var t = trainerTgOf(g.trainer), d = dirTg(settings(), activeDir()); var v = t || (d==='-' ? '' : d); return '<span class="small muted">«Связь с тренером» у стажёров: '+(v ? '<b>'+esc(v)+'</b>'+(t ? '' : ' (контакт направления)') : 'кнопки нет')+'</span>'; })()+'<button class="btn sm" type="button" data-act="g-arch" style="margin-left:auto" title="'+(g.archived?'Вернуть группу в списки':'Убрать завершённую группу из списков (данные сохранятся)')+'">'+(g.archived?'Вернуть из архива':'В архив')+'</button>'+(g.archived?'<button class="btn sm danger" type="button" data-act="g-del" data-g="'+esc(gid)+'">Удалить группу</button>':'')+'</div>'+
-    (g.archived && S.ui.gDel===gid ? '<div class="card tight" role="alertdialog" aria-labelledby="h-gdel" style="margin-top:12px;border-color:var(--danger)"><b id="h-gdel">Удалить группу «'+esc(g.name)+'» навсегда?</b><span class="small">'+(list.length?'Вместе с ней удалятся '+list.length+' '+plural(list.length,'стажёр','стажёра','стажёров')+': логины, прогресс, результаты тестов, а также журнал перекличек группы.':'В группе нет стажёров. Удалится сама группа и её журнал перекличек.')+' Отменить это нельзя.</span><div class="row"><button class="btn danger" type="button" data-act="g-del-yes" data-g="'+esc(gid)+'"'+(S.ui.gDelBusy?' disabled':'')+'>'+(S.ui.gDelBusy?'Удаляю…':'Удалить навсегда')+'</button><button class="btn" type="button" data-act="g-del-no"'+(S.ui.gDelBusy?' disabled':'')+'>Отмена</button></div></div>' : '')+'</section>';
-  return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(true))+newGroup+attnCard(gid)+trCard+created+
+    (g.archived && S.ui.gDel===gid ? '<div class="card tight" role="alertdialog" aria-labelledby="h-gdel" style="margin-top:12px;border-color:var(--danger)"><b id="h-gdel">Удалить группу «'+esc(g.name)+'» навсегда?</b><span class="small">'+(!g.parent && gKids(gid).length ? 'Подгруппы потока ('+gKids(gid).map(function(k){ return '«'+esc(S.groups[k].name)+'»'; }).join(', ')+') удалятся тоже. ' : '')+(function(){ var n = !g.parent ? streamCount(gid) : list.length; return n?'Вместе с ней удалятся '+n+' '+plural(n,'стажёр','стажёра','стажёров'):''; })()+(list.length||(!g.parent && streamCount(gid))?': логины, прогресс, результаты тестов, а также журнал перекличек группы.':'В группе нет стажёров. Удалится сама группа и её журнал перекличек.')+' Отменить это нельзя.</span><div class="row"><button class="btn danger" type="button" data-act="g-del-yes" data-g="'+esc(gid)+'"'+(S.ui.gDelBusy?' disabled':'')+'>'+(S.ui.gDelBusy?'Удаляю…':'Удалить навсегда')+'</button><button class="btn" type="button" data-act="g-del-no"'+(S.ui.gDelBusy?' disabled':'')+'>Отмена</button></div></div>' : '')+'</section>';
+  return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(true))+newGroup+attnCard(gid)+trCard+streamCard(gid)+created+
     '<div class="cols"><section class="card wide" aria-labelledby="h-il"><h2 id="h-il">Стажёры группы «'+esc(g.name)+'»</h2>'+table+'</section>'+form+'</div>'+
     '<section class="card" aria-labelledby="h-acc"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-acc">Доступ к материалам</h2><span class="small muted num">'+(scope==='group'?'Группа':esc(S.interns[scope].name))+': открыто '+openCount+' из '+total+'. Открытая тема сразу появляется у стажёров.</span></div>'+scopeSel+'</div>'+
     toneLegend(allItems())+'<div class="grid" style="--min:230px;gap:14px">'+grid+'</div></section>';
@@ -1893,14 +1947,27 @@ var MRC = {};
 var TAB_ID = uid('tab'); var BC = null;
 try{ BC = new BroadcastChannel('start-lk-tabs-'+String(CFG.url||'')); BC.onmessage = function(e){ var d = e.data||{}; if(d.t==='claim' && d.id!==TAB_ID && d.uid && d.uid===S.uid && S.role==='intern' && !S.dormant){ S.dormant = true; if(S.player) closePlayer(); render(); } }; }catch(e){ BC = null; }
 function claimTab(){ S.dormant = false; try{ if(BC && S.uid) BC.postMessage({t:'claim', id:TAB_ID, uid:S.uid}); }catch(e){} }
+/* Утренние даты группы: N-я дата с перекличкой = N-й день. Для разделённого потока считаются переклички всех его групп
+   (дни 1–3 прошли в основной группе) — в одну дату списки сливаются. */
 function mrDates(gid){
   if(MRC[gid]) return MRC[gid];
-  var by = {};
-  rollsOf(gid).forEach(function(r){ if(!r.startedAt) return; var k = dkey(r.startedAt); if(!by[k] || r.startedAt < by[k].startedAt) by[k] = r; });
-  var rl = liveOf(gid).roll;
-  if(rl && rl.active && rl.startedAt){ var k = dkey(rl.startedAt);
-    if(!by[k] || rl.startedAt <= by[k].startedAt) by[k] = {id:rl.id, startedAt:rl.startedAt, live:true, list:internsOf(gid).filter(function(i){ return !i.suspended; }).map(function(i){ return {iid:i.id, name:i.name, at:rollMarkAt(i.id, rl.id)}; })}; }
-  return (MRC[gid] = Object.keys(by).sort().map(function(k, i){ return {key:k, n:i+1, roll:by[k]}; }));
+  var per = {};
+  gStream(gid).forEach(function(sg){ var by = {};
+    rollsOf(sg).forEach(function(r){ if(!r.startedAt) return; var k = dkey(r.startedAt); if(!by[k] || r.startedAt < by[k].startedAt) by[k] = r; });
+    var rl = liveOf(sg).roll;
+    if(rl && rl.active && rl.startedAt){ var k = dkey(rl.startedAt);
+      if(!by[k] || rl.startedAt <= by[k].startedAt) by[k] = {id:rl.id, startedAt:rl.startedAt, live:true, list:internsOf(sg).filter(function(i){ return !i.suspended; }).map(function(i){ return {iid:i.id, name:i.name, at:rollMarkAt(i.id, rl.id)}; })}; }
+    Object.keys(by).forEach(function(k){ (per[k] = per[k] || {})[sg] = by[k]; }); });
+  return (MRC[gid] = Object.keys(per).sort().map(function(k, i){ var m = per[k], ids = Object.keys(m); return {key:k, n:i+1, roll: ids.length===1 ? m[ids[0]] : mergeRolls(m, gid)}; }));
+}
+function mergeRolls(m, gid){
+  var ids = [gid].concat(Object.keys(m).filter(function(k){ return k!==gid; })).filter(function(k){ return m[k]; });
+  var base = m[gid] || ids.map(function(k){ return m[k]; }).sort(function(a,b){ return (a.startedAt||0)-(b.startedAt||0); })[0];
+  var seen = {}, list = [];
+  ids.forEach(function(k){ var r = m[k]; (r.list||[]).forEach(function(x){ var e = seen[x.iid];
+    if(!e){ e = seen[x.iid] = Object.assign({}, x); if(r.live) e.live = true; list.push(e); }
+    else if(!e.at && x.at){ e.at = x.at; e.live = !!r.live; } }); });
+  return {id:base.id, startedAt:base.startedAt, live:!!base.live, list:list, merged:true};
 }
 function rollHas(roll, iid){ return !!(roll && (roll.list||[]).some(function(x){ return x.iid===iid && x.at; })); }
 function isRefused(iid){ var o = prof(iid).outcome; return o==='self' || o==='us'; }
@@ -2112,7 +2179,7 @@ function prof(iid){ return (S.profiles && S.profiles[iid]) || {}; }
 function manAtt(iid, dayId){ var a = prof(iid).att; var v = a && a[dayId]; return v==='yes'||v==='no' ? v : ''; }
 /* Если день не отмечен вручную — берём утреннюю перекличку этого дня (N-й день = N-я дата с перекличкой) */
 function autoAtt(iid, dayId){ var it = S.interns[iid]; if(!it) return ''; var ix = days().map(function(d){ return d.id; }).indexOf(dayId); if(ix<0) return '';
-  var ds = mrDates(it.groupId); var d = ds[ix]; if(!d || d.roll.live) return ''; var inList = (d.roll.list||[]).some(function(x){ return x.iid===iid; }); if(!inList) return ''; return rollHas(d.roll, iid) ? 'yes' : 'no'; }
+  var ds = mrDates(it.groupId); var d = ds[ix]; if(!d || d.roll.live) return ''; var e = (d.roll.list||[]).filter(function(x){ return x.iid===iid; })[0]; if(!e || e.live) return ''; return e.at ? 'yes' : 'no'; }
 function attOf(iid, dayId){ return manAtt(iid, dayId) || autoAtt(iid, dayId); }
 function attCount(iid){ var y=0, n=0; days().forEach(function(d){ var v = attOf(iid, d.id); if(v==='yes') y++; else if(v==='no') n++; }); return {y:y, n:n}; }
 function saveProfile(iid, patch){ return upsert('profiles/'+iid, S.profiles[iid], patch).catch(writeErr); }
@@ -2218,7 +2285,8 @@ function rAtt(gid){
 function rGroup(gid){
   var list = rList(gid);
   var ti = testItems(); var st = groupStats(gid);
-  var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">Активных стажёров</span><span class="v num">'+st.n+(st.susp?'<span class="small muted" style="font-size:15px"> из '+st.total+'</span>':'')+'</span><span class="small muted">'+(st.susp?'приостановлено: '+st.susp+' · ':'')+'в сети за сутки: '+st.active+'</span></div>'+
+  var split = gStream(gid).length > 1 ? splitStats(gid) : null;
+  var kpi = '<div class="kpis">'+(split ? '<div class="kpi"><span class="small muted">Распределение потока</span><span class="v num" style="font-size:22px">'+TRACKS.map(function(t){ return esc(t[1])+' '+(split[t[0]]||0); }).join(' · ')+'</span><span class="small muted">эта группа — '+esc(trackName(gTrack(gid)))+'</span></div>' : '')+'<div class="kpi"><span class="small muted">Активных стажёров</span><span class="v num">'+st.n+(st.susp?'<span class="small muted" style="font-size:15px"> из '+st.total+'</span>':'')+'</span><span class="small muted">'+(st.susp?'приостановлено: '+st.susp+' · ':'')+'в сети за сутки: '+st.active+'</span></div>'+
     '<div class="kpi"><span class="small muted">Средний прогресс</span><span class="v num">'+(st.avgP==null?'—':st.avgP+'%')+'</span><div class="meter"><i style="width:'+(st.avgP||0)+'%"></i></div><span class="small muted">по активным стажёрам</span></div>'+
     '<div class="kpi"><span class="small muted">Средний балл тестов</span><span class="v num" style="color:var(--accent-ink)">'+(st.avgT==null?'—':st.avgT+'%')+'</span><span class="small muted">по лучшим попыткам</span></div>'+
     '<div class="kpi"><span class="small muted">Сдали все тесты</span><span class="v num">'+(ti.length? st.allOk+' / '+st.n : '—')+'</span><span class="small muted">'+ti.length+' тестов в плане</span></div>'+
@@ -2248,7 +2316,7 @@ function rIntern(gid){
   var rlist = rollsOf(gid); var ryes = rlist.filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===sel && x.at; }); }).length; var rtot = rlist.filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===sel; }); }).length;
   var info = '<section class="card"><div class="row between" style="align-items:flex-start"><div class="row" style="flex-wrap:nowrap;gap:14px"><div class="ava">'+esc(initials(it.name))+'</div><div class="stack" style="gap:2px"><h2 style="font-size:22px">'+esc(it.name)+'</h2><span class="small muted">Логин '+esc(it.login)+(it.contact?' · '+esc(it.contact):'')+' · группа «'+esc(g.name)+'» · в кабинете с '+esc(fmtDay(it.createdAt||Date.now()))+'</span>'+(function(){ var pf = prof(sel); var fx = []; if(pf.tg) fx.push('<span>Telegram <b>'+esc(pf.tg)+'</b></span>'); if(pf.geo) fx.push('<span>Гео <b>'+esc(pf.geo)+'</b></span>'); if(pf.age) fx.push('<span>Возраст <b>'+esc(pf.age)+'</b></span>'); return fx.length ? '<div class="pfacts" style="margin-top:4px">'+fx.join('')+'</div>' : ''; })()+'</div></div><div class="stack" style="align-items:flex-end;gap:6px">'+statusChipR(stt)+'<span class="small muted">Был в ЛК: '+ago(P(sel).seen)+'</span></div></div>'+
     '<div class="kpis"><div class="kpi"><span class="small muted">Программа</span><span class="v num">'+st.pct+'%</span><span class="small muted">'+st.done+' из '+st.total+' тем</span></div><div class="kpi"><span class="small muted">Средний балл</span><span class="v num" style="color:var(--accent-ink)">'+(st.avg==null?'—':st.avg+'%')+'</span><span class="small muted">'+st.testsDone+' из '+ti.length+' тестов пройдено</span></div><div class="kpi"><span class="small muted">Сдано тестов</span><span class="v num">'+ti.filter(function(i){ var r = testRec(sel, i.test); return r && r.passed; }).length+' / '+ti.length+'</span><span class="small muted">с проходным баллом</span></div><div class="kpi"><span class="small muted">Тренажёры</span><span class="v num">'+st.simsDone+' / '+st.simsTotal+'</span><span class="small muted">пройдено</span></div><div class="kpi"><span class="small muted">Перекличка</span><span class="v num">'+(rtot? ryes+' / '+rtot : '—')+'</span><span class="small muted">отметился на месте</span></div></div></section>';
-  var daysT = '<section class="card"><h2>По дням</h2><div class="table-wrap"><table><thead><tr><th>День</th><th>Тема дня</th><th>Присутствие</th><th>Темы</th><th>Тест</th><th>Статус</th></tr></thead><tbody>'+days().map(function(d,di){ var s3 = dayState(d, sel); var dn = (d.items||[]).filter(function(x){ return isDone(x, sel); }).length; var t = (d.items||[]).filter(function(x){ return x.type==='test'&&x.test; })[0]; var r = t && testRec(sel, t.test);
+  var daysT = '<section class="card"><h2>По дням</h2><div class="table-wrap"><table><thead><tr><th>День</th><th>Тема дня</th><th>Присутствие</th><th>Темы</th><th>Тест</th><th>Статус</th></tr></thead><tbody>'+days(sel).map(function(d,di){ var s3 = dayState(d, sel); var dn = (d.items||[]).filter(function(x){ return isDone(x, sel); }).length; var t = (d.items||[]).filter(function(x){ return x.type==='test'&&x.test; })[0]; var r = t && testRec(sel, t.test);
       return '<tr><td><b>'+(di+1)+'</b></td><td>'+esc(d.title)+'</td><td>'+attBtn(sel, d, di)+'</td><td class="num">'+dn+' / '+(d.items||[]).length+'</td>'+(r?pctCell(r):'<td class="muted">—</td>')+'<td>'+(s3==='done'?'<span class="chip ok">Пройден</span>':(s3==='cur'?'<span class="chip warn">Открыт</span>':'Закрыт'))+'</td></tr>'; }).join('')+'</tbody></table></div></section>';
   var tests = ti.length ? '<section class="card"><h2>Тесты</h2>'+ti.map(function(i){ var tt = test(i.test); var r = testRec(sel, i.test);
       var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+' · проходной '+tt.pass+'% · попыток '+(r?r.attempts:0)+' из '+(tt.attempts||3)+(r&&r.hist&&r.hist.length?' · по попыткам: '+r.hist.map(function(h){ return h.pct+'%'; }).join(' → '):'')+'</span></div>'+(r?'<span class="chip '+(r.passed?'ok':'bad')+'">'+r.best+'%'+(r.passed?' · сдан':' · не сдан')+'</span>':'<span class="chip">Не начат</span>')+'</div>';
@@ -2362,8 +2430,8 @@ function stStaff(){ return saveBar('settings','тренеры и итоги')+
   '<section class="card"><h2>Тренеры</h2><p class="hint" style="margin:0">По одному в строке. Тренера выбирают при создании группы и в «Стажёры и доступы». Список общий для всех направлений. Через пробел можно добавить Telegram: <b>Иванов Иван @ivanov</b> — тогда кнопка «Связь с тренером» у стажёров его групп откроет чат именно с ним.</p>'+linesArea('st-trainers','trainers',[],'Иванов Иван @ivanov')+'</section>'+
   '<section class="card"><h2>Причины отказа</h2><p class="hint" style="margin:0">По одной в строке. При итоге «Отказ от стажёра» или «Отказ от нас» тренер обязательно выбирает причину из своего списка.</p><div class="row" style="align-items:flex-start"><label class="field" style="flex:1 1 280px">Отказ от стажёра'+linesArea('st-rself','refSelf',REF_SELF_DEF)+'</label><label class="field" style="flex:1 1 280px">Отказ от нас'+linesArea('st-rus','refUs',REF_US_DEF)+'</label></div></section>'; }
 function trackSheet(gl){
-  var ds = days(); var ti = testItems();
-  var head = ['ФИО','Телеграмм','Тренер','Гео','Дата начала стажировки'].concat(ds.map(function(d, i){ return 'Закончил '+(i+1)+'-й день?'; })).concat(['Итог прохождения','Причина']).concat(ti.map(function(t){ var same = ti.filter(function(x){ return x.dayIdx===t.dayIdx; }).length>1; var mt = String(t.title||'').match(/дн[яе]\s*(\d+)/i); return 'Результаты опросника после '+(mt?mt[1]:(t.dayIdx+1))+'-го дня в %'+(same?' · '+t.title:''); })).concat(['Результаты фин. тестирования в %','Фин. тест: верно / задано']);
+  var ds = days(); var ti = testItems('*');
+  var head =['ФИО','Телеграмм','Тренер','Гео','Дата начала стажировки'].concat(ds.map(function(d, i){ return 'Закончил '+(i+1)+'-й день?'; })).concat(['Итог прохождения','Причина']).concat(ti.map(function(t){ var same = ti.filter(function(x){ return x.dayIdx===t.dayIdx; }).length>1; var mt = String(t.title||'').match(/дн[яе]\s*(\d+)/i); return 'Результаты опросника после '+(mt?mt[1]:(t.dayIdx+1))+'-го дня в %'+(same?' · '+t.title:''); })).concat(['Результаты фин. тестирования в %','Фин. тест: верно / задано']);
   var rows = [head];
   gl.forEach(function(g){ internsOf(g.id).forEach(function(i){ var p = prof(i.id); var fp = finPct(i.id);
     rows.push([i.name, p.tg||'', g.trainer||'', p.geo||'', fmtDay0(g.start)].concat(ds.map(function(d){ var v = attOf(i.id, d.id); return v==='yes'?'Да':(v==='no'?'Нет':''); })).concat([p.outcome?OC_X[p.outcome]:'', p.outcome && p.outcome!=='passed' ? (p.reason||'') : '']).concat(ti.map(function(t){ var r = testRec(i.id, t.test); return r ? r.best : ''; })).concat([fp==null?'':fp, p.finQ!=null && p.finOk!=null ? p.finOk+' / '+p.finQ : ''])); }); });
@@ -2410,11 +2478,11 @@ function yesNo(b){ return b ? 'да' : 'нет'; }
 function itemStatusText(it, iid){ if(isDone(it, iid)) return 'пройдено'; if(isOpen(it, iid)) return 'открыто'; return 'закрыто'; }
 function doneAt(it, iid){ var p = P(iid); if(it.type==='test' && it.test){ var r = testRec(iid, it.test); return r && r.passed ? fmtDT(r.at) : ''; } var x = p.items && p.items[it.id]; return x && x.at ? fmtDT(x.at) : ''; }
 function sheetSummary(list){
-  var ti = testItems();
-  var rows = [['ФИО','Логин','Группа','Telegram','Гео','Возраст','Доступ','Присутствовал, дней','Отсутствовал, дней','Прогресс, %','Тем пройдено','Всего тем','Сдано тестов','Средний балл, %'].concat(ti.map(function(i){ return 'Д'+(i.dayIdx+1)+' · '+i.title+', %'; })).concat(['Статус','Последний вход','Характеристика'])];
+  var ti = testItems(listTrk(list));
+  var rows = [['ФИО','Логин','Группа','Проект','Telegram','Гео','Возраст','Доступ','Присутствовал, дней','Отсутствовал, дней','Прогресс, %','Тем пройдено','Всего тем','Сдано тестов','Средний балл, %'].concat(ti.map(function(i){ return 'Д'+(i.dayIdx+1)+' · '+i.title+', %'; })).concat(['Статус','Последний вход','Характеристика'])];
   list.forEach(function(i){ var st = internStats(i.id); var g = S.groups[i.groupId];
     var pf = prof(i.id); var ac = attCount(i.id);
-    rows.push([i.name, i.login, g?g.name:'', pf.tg||'', pf.geo||'', pf.age||'', i.suspended?'приостановлен':'активен', ac.y, ac.n, st.pct, st.done, st.total, ti.filter(function(t){ var r = testRec(i.id, t.test); return r && r.passed; }).length+' из '+ti.length, st.avg==null?'':st.avg].concat(ti.map(function(t){ return pctN(testRec(i.id, t.test)); })).concat([internStatus(i.id).label, fmtDT(P(i.id).seen), pf.note||''])); });
+    rows.push([i.name, i.login, g?g.name:'', trackName(gTrack(i.groupId)), pf.tg||'', pf.geo||'', pf.age||'', i.suspended?'приостановлен':'активен', ac.y, ac.n, st.pct, st.done, st.total, ti.filter(function(t){ var r = testRec(i.id, t.test); return r && r.passed; }).length+' из '+ti.length, st.avg==null?'':st.avg].concat(ti.map(function(t){ return pctN(testRec(i.id, t.test)); })).concat([internStatus(i.id).label, fmtDT(P(i.id).seen), pf.note||''])); });
   return {name:'Сводка', rows:rows, filter:1};
 }
 function sheetAttendance(list){
@@ -2424,13 +2492,13 @@ function sheetAttendance(list){
 }
 function sheetTests(list){
   var rows = [['ФИО','Группа','День','Тест','Попыток','Лучший, %','Последний, %','Проходной, %','Сдан','Попытки по порядку, %','Дата последней попытки']];
-  list.forEach(function(i){ testItems().forEach(function(t){ var tt = test(t.test); var r = testRec(i.id, t.test); var g = S.groups[i.groupId];
+  list.forEach(function(i){ testItems(i.id).forEach(function(t){ var tt = test(t.test); var r = testRec(i.id, t.test); var g = S.groups[i.groupId];
     rows.push([i.name, g?g.name:'', t.dayIdx+1, t.title, r?r.attempts:0, r?r.best:'', r?r.last:'', tt.pass, r?yesNo(r.passed):'не проходил', r&&r.hist?r.hist.map(function(h){ return h.pct; }).join(' → '):'', r?fmtDT(r.at):'']); }); });
   return {name:'Тесты', rows:rows, filter:1};
 }
 function sheetAnswers(list){
   var rows = [['ФИО','Тест','№','Вопрос','Ответ стажёра','Правильный ответ','Верно']];
-  list.forEach(function(i){ testItems().forEach(function(t){ var tt = test(t.test); var r = testRec(i.id, t.test); if(!r || !r.ans) return;
+  list.forEach(function(i){ testItems(i.id).forEach(function(t){ var tt = test(t.test); var r = testRec(i.id, t.test); if(!r || !r.ans) return;
     tt.questions.forEach(function(q, qi){ var a = r.ans[qi]; rows.push([i.name, t.title, qi+1, q.q, a==null?'нет ответа':(q.options[a]||''), q.options[q.correct]||'', yesNo(a===q.correct)]); }); }); });
   return {name:'Ответы на тесты', rows:rows, filter:1, cols:[24,30,5,60,40,40,8]};
 }
@@ -2442,7 +2510,7 @@ function sheetQuestions(list){
 }
 function sheetTopics(list){
   var rows = [['ФИО','День','Тема','Тип','Статус','Дата выполнения']];
-  list.forEach(function(i){ allItems().forEach(function(it){ rows.push([i.name, it.dayIdx+1, it.title, TYPE[it.type]||'', itemStatusText(it, i.id), doneAt(it, i.id)]); }); });
+  list.forEach(function(i){ allItems(i.id).forEach(function(it){ rows.push([i.name, it.dayIdx+1, it.title, TYPE[it.type]||'', itemStatusText(it, i.id), doneAt(it, i.id)]); }); });
   return {name:'Темы плана', rows:rows, filter:1};
 }
 function fmtStamp(t){ if(!t) return ''; var d = mskD(t); function z(n){ return (n<10?'0':'')+n; } return z(d.getUTCDate())+'.'+z(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()+' '+d.getUTCHours()+':'+z(d.getUTCMinutes())+':'+z(d.getUTCSeconds()); }
@@ -2462,7 +2530,7 @@ function surveySheets(gid){
 function xlGroup(gid){ var g = S.groups[gid]; var list = internsOf(gid);
   return xlSave('Результаты — '+g.name, [sheetSummary(list), sheetAttendance(list), sheetTests(list), sheetQuestions(list), sheetAnswers(list), sheetTopics(list)].concat(surveySheets(gid))); }
 function xlAll(){
-  var gl = groupList(); var ti = testItems();
+  var gl = groupList(); var ti = testItems('*');
   var rows = [['Группа','Старт','Активных стажёров','Приостановлено','Средний прогресс, %','Средний балл, %','Сдали все тесты'].concat(ti.map(function(i){ return 'Д'+(i.dayIdx+1)+' сдали'; })).concat(['Ответов в опросах'])];
   gl.forEach(function(g){ var st = groupStats(g.id); var list = activeOf(g.id); rows.push([g.name, g.start||'', st.n, st.susp, st.avgP==null?'':st.avgP, st.avgT==null?'':st.avgT, st.allOk].concat(ti.map(function(i){ return list.filter(function(x){ var r = testRec(x.id, i.test); return r && r.passed; }).length; })).concat([st.resp])); });
   var everyone = []; gl.forEach(function(g){ everyone = everyone.concat(internsOf(g.id)); });
@@ -2473,7 +2541,7 @@ function xlIntern(iid){
   var card = [['Карта стажёра'],[],['ФИО', i.name],['Логин', i.login],['Группа', g?g.name:''],['Старт группы', g&&g.start||''],['Контакт из заявки', i.contact||''],['Telegram', prof(iid).tg||''],['Гео', prof(iid).geo||''],['Возраст', prof(iid).age||''],['В кабинете с', fmtDT(i.createdAt)],['Последний вход', fmtDT(P(iid).seen)],['Доступ', i.suspended?'приостановлен':'активен'],[],
     ['Прогресс программы, %', st.pct],['Тем пройдено', st.done+' из '+st.total],['Сдано тестов', ti.filter(function(t){ var r = testRec(iid, t.test); return r && r.passed; }).length+' из '+ti.length],['Средний балл тестов, %', st.avg==null?'':st.avg],['Тренажёры', st.simsDone+' из '+st.simsTotal],['Перекличка', (function(){ var rl = rollsOf(i.groupId).filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===iid; }); }); var y = rl.filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===iid && x.at; }); }).length; return rl.length ? 'на месте '+y+' из '+rl.length : 'не было'; })()],['Итог', internStatus(iid).label],['Присутствие', attCount(iid).y+' дн. был, '+attCount(iid).n+' дн. не был'],['Характеристика', prof(iid).note||''],[],
     ['По дням'],['День','Тема дня','Присутствие','Пройдено тем','Всего тем','Тест, %','Статус дня']];
-  days().forEach(function(d, di){ var dn = (d.items||[]).filter(function(x){ return isDone(x, iid); }).length; var t = (d.items||[]).filter(function(x){ return x.type==='test'&&x.test; })[0]; var r = t && testRec(iid, t.test); var s3 = dayState(d, iid);
+  days(iid).forEach(function(d, di){ var dn = (d.items||[]).filter(function(x){ return isDone(x, iid); }).length; var t = (d.items||[]).filter(function(x){ return x.type==='test'&&x.test; })[0]; var r = t && testRec(iid, t.test); var s3 = dayState(d, iid);
     card.push([di+1, d.title, attText(attOf(iid, d.id)), dn, (d.items||[]).length, r?r.best:'', s3==='done'?'пройден':(s3==='cur'?'открыт':'закрыт')]); });
   var svRows = [['Опрос','Дата','Вопрос','Ответ']];
   S.surveys.filter(function(r){ return r.iid===iid; }).forEach(function(r){ var def = svDef(r.survey) || {title:'Опрос', questions:[]}; var a = respAnswers(r); (def.questions||[]).forEach(function(q){ svRows.push([def.title, fmtDT(r.at), q.q, svAnsText(q, a[q.id])]); }); });
@@ -2572,7 +2640,7 @@ function stPlan(){
         '<span class="t">'+inp('pi-'+it.id+'-t','program',p+'.title','Тема')+'</span>'+
         '<span class="ty">'+sel('pi-'+it.id+'-ty','program',p+'.type',typeOpts)+'</span>'+
         '<span class="m">'+inp('pi-'+it.id+'-m','program',p+'.material','Материал / ссылка (подпись)')+'</span>'+
-        '<span class="acts">'+
+        '<span class="acts">'+(it.track ? '<span class="chip" title="Тему видит только проект «'+esc(trackName(it.track))+'»">'+esc(trackName(it.track))+'</span>' : '')+
           (conf ? '<button class="btn sm danger" type="button" data-act="item-del-yes" data-i="'+ii+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' :
           '<button class="iconbtn" type="button" data-act="item-mv" data-i="'+ii+'" data-dir="-1" aria-label="Выше"'+(ii===0?' disabled':'')+'>↑</button>'+
           '<button class="iconbtn" type="button" data-act="item-mv" data-i="'+ii+'" data-dir="1" aria-label="Ниже"'+(ii===(day.items.length-1)?' disabled':'')+'>↓</button>'+
@@ -2580,6 +2648,7 @@ function stPlan(){
           '<button class="iconbtn danger" type="button" data-act="confirm" data-c="item:'+esc(it.id)+'" aria-label="Удалить тему">✕</button>')+
         '</span></div>'+
       (open ? '<div class="ed-more">'+
+        '<label class="field">Проект (деление потока)'+sel('pi-'+it.id+'-tr','program',p+'.track',[['','Для всех']].concat(TRACKS.map(function(t){ return [t[0], 'Только '+t[1]]; })))+'</label>'+
         '<label class="field wide">Ссылка на материал (откроется у стажёра в новой вкладке)<input id="pi-'+it.id+'-u" class="input"'+bind('program',p+'.url')+' value="'+esc(it.url||'')+'" placeholder="https://…"></label>'+
         '<label class="field">Презентация'+sel('pi-'+it.id+'-dk','program',p+'.deck',deckOpts)+'</label>'+
         '<label class="field">Слайд №<input id="pi-'+it.id+'-sl" class="input" type="number" min="1"'+bind('program',p+'.slide',' data-fmt="num"')+' value="'+esc(it.slide||'')+'"></label>'+
@@ -2680,7 +2749,7 @@ var SV_TEMPLATE = function(){ return {title:'Анкета обратной св�
 function stSurveys(){
   var ss = draft('surveys').surveys; var ids = Object.keys(ss);
   var cur = S.ui.ssv && ss[S.ui.ssv] ? S.ui.ssv : ids[0];
-  var used = {}; allItems().forEach(function(i){ if(i.type==='survey' && i.survey) (used[i.survey]=used[i.survey]||[]).push('День '+(i.dayIdx+1)+': '+i.title); });
+  var used = {}; allItems('*').forEach(function(i){ if(i.type==='survey' && i.survey) (used[i.survey]=used[i.survey]||[]).push('День '+(i.dayIdx+1)+': '+i.title); });
   var tabs = '<div class="subnav" aria-label="Опросники">'+ids.map(function(id){ return '<button type="button" class="'+(id===cur?'on':'')+'" data-act="ssv" data-id="'+esc(id)+'">'+esc(ss[id].title||'Опрос без названия')+'</button>'; }).join('')+'<button type="button" data-act="sv-add">+ Опросник</button><button type="button" data-act="sv-tpl">+ Из шаблона «Обратная связь»</button></div>';
   if(!cur) return saveBar('surveys','опросники')+tabs+'<div class="empty"><b>Опросников пока нет</b><span>Опросник — это анкета без правильных ответов: оценки, выбор вариантов, свободный ответ. Начните с шаблона анкеты обратной связи.</span><div class="row" style="justify-content:center"><button class="btn primary" type="button" data-act="sv-tpl">Создать из шаблона</button><button class="btn" type="button" data-act="sv-add">Пустой опросник</button></div></div>';
   var sv = ss[cur]; var base = 'surveys.'+cur; var conf = S.ui.confirm==='sv:'+cur;
@@ -2704,7 +2773,7 @@ function stSurveys(){
 }
 function stSims(){
   var ids = Object.keys(S.sims).filter(function(id){ return simDir(id)===activeDir(); }).sort(function(a,b){ return (S.sims[a].title||'').localeCompare(S.sims[b].title||'','ru'); });
-  var used = {}; allItems().forEach(function(i){ if(i.sim) (used[i.sim]=used[i.sim]||[]).push('День '+(i.dayIdx+1)+': '+i.title); });
+  var used = {}; allItems('*').forEach(function(i){ if(i.sim) (used[i.sim]=used[i.sim]||[]).push('День '+(i.dayIdx+1)+': '+i.title); });
   return '<section class="card"><h2>Тренажёры в кабинете</h2><p class="hint">Загрузите тренажёр одним HTML-файлом до 240 КБ, и он откроется у стажёра прямо в кабинете. Чтобы тренажёр появился в плане, выберите его в теме: «План стажировки → ⋯ → Тренажёр». Отметку «выполнено» стажёр ставит сам после прохождения.</p><button class="btn primary" type="button" data-act="sim-add" style="align-self:flex-start">+ Добавить тренажёр</button></section>'+
     ids.map(function(id){
       var s = S.sims[id]; var conf = S.ui.confirm==='sim:'+id;
@@ -2878,7 +2947,7 @@ function stImport(){
   var nLinked = pd.reduce(function(a,d){ return a+(d.items||[]).filter(function(i){ return i.deck && i.slide; }).length; },0);
   var nQ = Object.keys(ts).reduce(function(a,k){ return a+(ts[k].questions||[]).length; },0);
   var o = im.opts;
-  var curDays = days().length; var curItems = allItems().length;
+  var curDays = days().length; var curItems = allItems('*').length;
   var dirty = ['program','decks','tests'].filter(function(k){ return S.dirty[k]; });
   var stats = '<div class="impstat"><div><span class="small muted">Дней</span><b class="num">'+pd.length+'</b><span class="small muted">'+nItems+' тем</span></div><div><span class="small muted">Презентаций</span><b class="num">'+Object.keys(dk).length+'</b><span class="small muted">'+nSlides+' слайдов</span></div><div><span class="small muted">Темы → слайды</span><b class="num">'+nLinked+'</b><span class="small muted">привязано к слайдам</span></div><div><span class="small muted">Опросников</span><b class="num">'+Object.keys(ts).length+'</b><span class="small muted">'+nQ+' вопросов</span></div></div>';
   var preview = pd.map(function(d, di){ var tones = {}; (d.items||[]).forEach(function(i){ var t = TONES[i.tone]?i.tone:'none'; tones[t]=(tones[t]||0)+1; });
@@ -2928,7 +2997,7 @@ function importParse(files){
     var bad = impDirMismatch(man); if(bad) throw {message:bad};
     var missing = []; Object.keys(man.decks||{}).forEach(function(k){ (man.decks[k].slides||[]).forEach(function(sl){ if(sl.file && !r.has(sl.file)) missing.push(sl.file); }); });
     if(missing.length) throw {message:'В пакете не хватает картинок слайдов: '+missing.slice(0,5).join(', ')+(missing.length>5?' и ещё '+(missing.length-5):'')+'.'};
-    var ids = {}; days().forEach(function(d){ (d.items||[]).forEach(function(i){ ids[i.id]=1; }); });
+    var ids = {}; rawDays().forEach(function(d){ (d.items||[]).forEach(function(i){ ids[i.id]=1; }); });
     var re = (man.program && man.program.days || []).some(function(d){ return (d.items||[]).some(function(i){ return ids[i.id]; }); });
     S.ui.imp = {status:'ready', name:r.name, man:man, get:r.get, reimport:re, opts:{program:!!(man.program&&man.program.days&&man.program.days.length), decks:!!Object.keys(man.decks||{}).length, tests:!!Object.keys(man.tests||{}).length}};
     render();
@@ -3321,19 +3390,38 @@ var A = {
   'g-del-no': function(){ S.ui.gDel = null; render(); },
   'g-del-yes': function(el){ var gid = el.dataset.g; var g = S.groups[gid]; if(!g || !g.archived || S.ui.gDelBusy) return;
     S.ui.gDelBusy = true; render();
-    var ids = internsOf(gid).map(function(i){ return i.id; }); var failed = 0;
+    var gids = g.parent ? [gid] : [gid].concat(gKids(gid)); /* основная группа удаляется вместе с подгруппами потока */
+    var ids = []; gids.forEach(function(k){ internsOf(k).forEach(function(i){ ids.push(i.id); }); }); var failed = 0;
     var step = ids.reduce(function(p, id){ return p.then(function(){ return sb.rpc('admin_delete_user', {target:id}).then(function(r){
       if(r.error){ failed++; return; } ['interns/','progress/','feedback/'].forEach(function(x){ setLocal(x+id, undefined); });
       return S.db.doc('profiles/'+id).delete().catch(function(){}); }); }); }, Promise.resolve());
     step.then(function(){ if(failed) throw {message:'не удалось удалить стажёров: '+failed};
-      return Promise.all(rollsOf(gid).map(function(r){ return S.db.doc('rolls/'+r.id).delete().catch(function(){}); })); })
-    .then(function(){ return S.live[gid] ? S.db.doc('live/'+gid).delete().catch(function(){}) : null; })
+      var rl = []; gids.forEach(function(k){ rl = rl.concat(rollsOf(k)); });
+      return Promise.all(rl.map(function(r){ return S.db.doc('rolls/'+r.id).delete().catch(function(){}); })); })
+    .then(function(){ return Promise.all(gids.map(function(k){ return S.live[k] ? S.db.doc('live/'+k).delete().catch(function(){}) : null; })); })
+    .then(function(){ return Promise.all(gids.filter(function(k){ return k!==gid; }).map(function(k){ return S.db.doc('groups/'+k).delete().catch(function(){}); })); })
     .then(function(){ return S.db.doc('groups/'+gid).delete(); })
     .then(function(){ S.ui.gDelBusy = false; S.ui.gDel = null; if(S.ui.gid===gid) S.ui.gid = null; toast('Группа «'+g.name+'» удалена'); render(); },
       function(e){ S.ui.gDelBusy = false; render(); toast('Удаление остановлено: '+(e && e.message || 'ошибка')+'. Группа осталась в архиве.'); });
   },
   'arch-toggle': function(){ S.ui.showArch = !S.ui.showArch; render(); },
+  'split-open': function(){ S.ui.split = curGid(); S.ui.splitSel = {}; render(); },
+  'split-cancel': function(){ S.ui.split = null; S.ui.splitSel = {}; render(); },
+  'split-pick': function(el){ var s = S.ui.splitSel || (S.ui.splitSel = {}); var id = el.dataset.id; if(s[id]) delete s[id]; else s[id] = 1; render(); },
+  'split-go': function(){ var gid = curGid(); var g = S.groups[gid]; if(!g || g.parent || S.ui.splitBusy) return;
+    var ids = Object.keys(S.ui.splitSel||{}).filter(function(id){ return S.interns[id] && S.interns[id].groupId===gid; }); if(!ids.length) return;
+    var name = String(f('sp-name', g.name+' · БП')).trim() || (g.name+' · БП'); var nid = uid('g');
+    S.ui.splitBusy = true; render();
+    S.db.doc('groups/'+nid).set({name:name, start:g.start||'', access:JSON.parse(JSON.stringify(g.access||{})), dir:g.dir||activeDir(), trainer:String(f('sp-trainer','')), parent:gid, track:'bp', createdAt:Date.now()})
+      .then(function(){ return Promise.all(ids.map(function(id){ return S.db.doc('interns/'+id).update({groupId:nid}); })); })
+      .then(function(){ S.ui.splitBusy = false; S.ui.split = null; S.ui.splitSel = {}; delete S.form['sp-name']; delete S.form['sp-trainer']; toast('Подгруппа «'+name+'» создана, переведено: '+ids.length); render(); },
+        function(e){ S.ui.splitBusy = false; render(); writeErr(e); });
+  },
+  'i-move': function(el){ var id = el.dataset.id, to = el.dataset.g; var it = S.interns[id], g = S.groups[to]; if(!it || !g) return;
+    S.db.doc('interns/'+id).update({groupId:to}).then(function(){ toast(it.name+' → «'+g.name+'» ('+trackName(gTrack(to))+')'); }, writeErr); },
+  'g-go': function(el){ S.ui.gid = el.dataset.g; S.ui.scope = 'group'; S.ui.rsel = null; render(); window.scrollTo(0,0); },
   'g-arch': function(){ var gid = curGid(); var g = S.groups[gid]; if(!g) return; var on = !g.archived;
+    if(!g.parent) gKids(gid).forEach(function(k){ if(!!S.groups[k].archived!==on) S.db.doc('groups/'+k).update({archived:on}).catch(function(){}); });
     S.db.doc('groups/'+gid).update({archived:on}).then(function(){ if(on && !S.ui.showArch) S.ui.gid = null; toast(on ? 'Группа «'+g.name+'» в архиве' : 'Группа возвращена из архива'); render(); }, writeErr); },
   'attn-toggle': function(){ S.ui.attnOpen = S.ui.attnOpen===false; render(); },
   'attn-go': function(el){ S.view = 't-results'; S.ui.rmode = 'intern'; S.ui.rsel = el.dataset.id; S.form['fb-text']=''; render(); window.scrollTo(0,0); },
