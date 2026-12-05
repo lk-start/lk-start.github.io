@@ -697,6 +697,20 @@ function isDone(it, iid){
   if(it.type==='test' && it.test){ var r = p.tests && p.tests[it.test]; return !!(r && r.passed); }
   return !!(p.items && p.items[it.id] && p.items[it.id].status==='done');
 }
+/* Утренний тест (it.gate): пока стажёр не сдал его хотя бы раз (с любым результатом), остальной кабинет закрыт.
+   Блокирует только последний открытый утренний тест; тренер может пропустить его стажёру (interns/<id>.gateSkip). */
+function gateList(iid){ var out = []; days(iid).forEach(function(d, di){ (d.items||[]).forEach(function(it){ if(it.gate && it.type==='test' && it.test && test(it.test) && trkOk(it, iid)) out.push({it:it, day:di}); }); }); return out; }
+function gateDone(it, iid){ var r = P(iid).tests && P(iid).tests[it.test]; if(r && r.attempts) return true; var m = S.interns[iid||S.iid]; return !!(m && m.gateSkip && m.gateSkip[it.id]); }
+function gatePending(iid){ var l = gateList(iid).filter(function(x){ return isOpen(x.it, iid); }); var g = l[l.length-1]; return (g && !gateDone(g.it, iid)) ? g : null; }
+function gateScreen(m, g){
+  var b = brand(); var tt = test(g.it.test); var n = (tt.questions||[]).length;
+  return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-gate"><div class="login-card roll-card">'+
+    '<div class="brand" style="align-self:stretch"><div class="mark">'+esc(b.name[0]||'С')+'</div><div style="text-align:left"><b>'+esc(b.name)+'</b><small>'+esc(m.name)+'</small></div></div>'+
+    '<div class="roll-ico" aria-hidden="true">✎</div><h1 id="h-gate">Доброе утро! Начнём с теста</h1>'+
+    '<p style="margin:0;line-height:1.55">Сначала пройдите «'+esc(g.it.title||tt.title||'тест')+'»'+(g.day>0?' по материалу '+g.day+'-го дня':'')+(n?' · '+n+' '+plural(n,'вопрос','вопроса','вопросов'):'')+'. После него откроются все разделы кабинета: результат увидит тренер.</p>'+
+    '<button class="btn primary roll-btn" type="button" data-act="open-item" data-id="'+esc(g.it.id)+'">Начать тест</button>'+
+    '<button class="linkbtn small" type="button" data-act="logout">Выйти из кабинета</button></div></div>';
+}
 function dayState(d, iid){
   var items = (d.items||[]).filter(function(i){ return trkOk(i, iid); }); var open = items.filter(function(i){ return isOpen(i, iid); });
   if(!open.length) return 'locked';
@@ -776,7 +790,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-05a';
+var BUILD = '2026-12-05b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1349,6 +1363,8 @@ function viewShell(){
     if(rl && rl.active){ if(S.player) closePlayer(); S.ui.modal = null; return rollScreen(m, rl); }
     var stt = m.simTest;
     if(S.player && S.player.lock && !(stt && stt.id===S.player.test)) closePlayer();
+    var gp = gatePending();
+    if(gp && !(S.view==='tests' && S.ui.test && S.ui.test.itemId===gp.it.id)){ if(S.player) closePlayer(); S.ui.modal = null; S.ui.test = null; return gateScreen(m, gp); }
     if(tabHidden(S.view) || (S.view==='crit' && !critAvail())) S.view = 'home';
     var lv = liveOf(m.groupId);
     var liveTag = lv.active ? '<span class="live-tag">идёт</span>' : null;
@@ -1854,7 +1870,20 @@ function tRoll(){
   var histBox = '<section class="card" aria-labelledby="h-rh"><div class="row between"><h2 id="h-rh">Журнал перекличек</h2>'+(hist.length?'<button class="btn sm" type="button" data-act="xl-rolls">Выгрузить в Excel</button>':'')+'</div>'+
     (hist.length ? '<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Время</th><th>На месте</th><th>Не отметились</th><th></th></tr></thead><tbody>'+hist.map(function(r){ var ls = r.list||[]; var yes = ls.filter(function(x){ return x.at; }); var no = ls.filter(function(x){ return !x.at; });
         return '<tr><td>'+esc(fmtDay(r.startedAt))+'</td><td class="num">'+hhmm(r.startedAt)+'–'+hhmm(r.endedAt)+'</td><td class="num"><b>'+yes.length+' / '+ls.length+'</b></td><td class="small">'+(no.length?no.map(function(x){ return esc(x.name); }).join(', '):'<span class="muted">все на месте</span>')+'</td><td><button class="btn sm" type="button" data-act="roll-view" data-id="'+esc(r.id)+'" title="Кто отметился" aria-label="Кто отметился">👁</button></td></tr>'; }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Перекличек в этой группе ещё не было.</p>')+'</section>';
-  return head('Перекличка', esc(g.name), groupPicker(false))+top+(active ? '' : rollReportCard(gid))+histBox;
+  return head('Перекличка', esc(g.name), groupPicker(false))+top+gateCard(gid)+(active ? '' : rollReportCard(gid))+histBox;
+}
+/* Утренний тест группы: кто уже сдал, кто нет; тренер может пропустить тест стажёру (опоздал, форс-мажор) */
+function gateCard(gid){
+  var g = S.groups[gid]; if(!g) return '';
+  var l = gateList().filter(function(x){ return g.access && g.access[x.it.id]; }); var cur = l[l.length-1]; if(!cur) return '';
+  var it = cur.it; var tt = test(it.test) || {};
+  var list = internsOf(gid).filter(function(i){ return !i.suspended; });
+  var rowsHtml = list.map(function(i){ var r = P(i.id).tests && P(i.id).tests[it.test]; var sk = i.gateSkip && i.gateSkip[it.id];
+    var st = (r && r.attempts) ? '<span class="chip '+(r.passed?'ok':'bad')+'">'+r.last+'%'+(r.passed?'':' · ниже '+(tt.pass||0)+'%')+'</span>' : (sk ? '<span class="chip">пропущен тренером</span> <button class="linkbtn small" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="0">Вернуть</button>' : '<span class="small muted">ещё не сдал</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="1">Пропустить тест</button>');
+    return '<div class="rollrow"><b>'+esc(i.name)+'</b><span class="row" style="gap:8px">'+st+'</span></div>'; }).join('');
+  var done = list.filter(function(i){ return gateDone(it, i.id); }).length;
+  return '<section class="card" aria-labelledby="h-gt"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-gt">Утренний тест · '+esc(it.title||tt.title||'')+'</h2><span class="small muted">День '+(cur.day+1)+'. Пока стажёр не сдаст тест, остальной кабинет у него закрыт. «Пропустить тест» открывает кабинет без теста.</span></div><span class="num" style="font-family:var(--f-display);font-size:28px">'+done+' / '+list.length+'</span></div>'+
+    '<div class="meter"><i style="width:'+(list.length?Math.round(done/list.length*100):0)+'%"></i></div>'+(list.length ? '<div>'+rowsHtml+'</div>' : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
 }
 /* После переклички: тренер правит отсутствующих, проверяет текст и подтверждает отправку отчёта */
 function rollReportCard(gid){
@@ -2640,7 +2669,7 @@ function stPlan(){
         '<span class="t">'+inp('pi-'+it.id+'-t','program',p+'.title','Тема')+'</span>'+
         '<span class="ty">'+sel('pi-'+it.id+'-ty','program',p+'.type',typeOpts)+'</span>'+
         '<span class="m">'+inp('pi-'+it.id+'-m','program',p+'.material','Материал / ссылка (подпись)')+'</span>'+
-        '<span class="acts">'+(it.track ? '<span class="chip" title="Тему видит только проект «'+esc(trackName(it.track))+'»">'+esc(trackName(it.track))+'</span>' : '')+
+        '<span class="acts">'+(it.gate && it.type==='test' ? '<span class="chip warn" title="Пока стажёр не сдаст этот тест, остальной кабинет закрыт">Утренний</span>' : '')+(it.track ?'<span class="chip" title="Тему видит только проект «'+esc(trackName(it.track))+'»">'+esc(trackName(it.track))+'</span>' : '')+
           (conf ? '<button class="btn sm danger" type="button" data-act="item-del-yes" data-i="'+ii+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' :
           '<button class="iconbtn" type="button" data-act="item-mv" data-i="'+ii+'" data-dir="-1" aria-label="Выше"'+(ii===0?' disabled':'')+'>↑</button>'+
           '<button class="iconbtn" type="button" data-act="item-mv" data-i="'+ii+'" data-dir="1" aria-label="Ниже"'+(ii===(day.items.length-1)?' disabled':'')+'>↓</button>'+
@@ -2655,6 +2684,7 @@ function stPlan(){
         '<label class="field">…по слайд № (необязательно)<input id="pi-'+it.id+'-st" class="input" type="number" min="1"'+bind('program',p+'.slideTo',' data-fmt="num"')+' value="'+esc(it.slideTo||'')+'"></label>'+
         '<label class="field">Цвет блока'+sel('pi-'+it.id+'-tn','program',p+'.tone',[['','Без цвета']].concat(TONE_ORDER.map(function(t){ return [t, TONES[t]]; })))+'</label>'+
         '<label class="field">Тест'+sel('pi-'+it.id+'-ts','program',p+'.test',testOpts)+'</label>'+
+        (it.type==='test' ? '<label class="check" style="align-self:center"><input type="checkbox" id="pi-'+it.id+'-gt"'+bind('program',p+'.gate',' data-fmt="bool" data-rerender="1"')+(it.gate?' checked':'')+'>Утренний тест: пока стажёр его не сдаст (с любым результатом), остальной кабинет закрыт</label>' : '')+
         '<label class="field">Опросник (для типа «Опрос»)'+sel('pi-'+it.id+'-sv','program',p+'.survey',[['','Стандартный опрос по дню']].concat(Object.keys(draft('surveys').surveys).map(function(id){ return [id, draft('surveys').surveys[id].title||'Опрос без названия']; })))+'</label>'+
         '<label class="field">Тренажёр'+sel('pi-'+it.id+'-sm','program',p+'.sim',simOpts)+'</label>'+
         '<label class="field">Статья базы знаний'+sel('pi-'+it.id+'-ar','program',p+'.article',artOpts)+'</label>'+
@@ -3270,6 +3300,8 @@ var A = {
   copy: function(el){ copy(el.dataset.text, el); },
   'pl-close': function(){ closePlayer(); render(); },
   'pl-done': function(){ var p = S.player; if(!p || !p.itemId) return; var patch={items:{}}; patch.items[p.itemId]={status:'done', at:Date.now()}; saveProgress(patch); var slot = document.getElementById('pl-done-slot'); if(slot) slot.innerHTML = '<span class="chip ok">Выполнено</span>'; },
+  'gate-skip': function(el){ var iid = el.dataset.id, itId = el.dataset.it; var m = S.interns[iid]; if(!m) return; var gs = {}; gs[itId] = el.dataset.on==='1'; /* false, а не delete: update сливает объекты */
+    S.db.doc('interns/'+iid).update({gateSkip:gs}).then(function(){ toast(el.dataset.on==='1' ? 'Тест пропущен: кабинет у стажёра открыт' : 'Тест снова обязателен'); }, writeErr); },
   'test-start': function(){ S.ui.test.started = true; S.ui.test.idx=0; S.ui.test.answers={}; render(); },
   answer: function(el){ S.ui.test.answers[S.ui.test.idx] = Number(el.dataset.i); render(); },
   'test-next': function(){ S.ui.test.idx++; render(); },
