@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07g';
+var BUILD = '2026-12-07h';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2071,12 +2071,15 @@ function mrStats(gid, n){
   var quiz = all.filter(function(i){ return !i.suspended && !isRefused(i.id); }).map(function(i){ var r = qt ? testRec(i.id, qt.test) : null; return {id:i.id, name:i.name, pct: r ? r.best : null}; });
   var got = quiz.filter(function(x){ return x.pct!=null; });
   var avg = got.length ? Math.round(got.reduce(function(a,x){ return a+x.pct; },0)/got.length) : null;
-  return {n:n, date:ds[n-1].key, live:!!roll.live, created:all.length, present:present.length, absent:absent, quizDay: qt ? n-1 : null, quiz:quiz, avg:avg, att: all.length ? Math.round(present.length/all.length*100) : null};
+  var byName = function(a,b){ return String(a.name||'').localeCompare(String(b.name||''), 'ru'); };
+  absent.sort(byName);
+  return {n:n, date:ds[n-1].key, live:!!roll.live, created:all.length, present:present.length, presentNames:present.map(function(i){ return i.name; }).sort(function(a,b){ return String(a||'').localeCompare(String(b||''), 'ru'); }), absent:absent, quizDay: qt ? n-1 : null, quiz:quiz, avg:avg, att: all.length ? Math.round(present.length/all.length*100) : null};
 }
 function mrMessage(g, st){
   var L = ['Доброе утро, '+st.n+' день стажировки, поток от '+ddmm(g.start)+(g.trainer?' - тренер '+g.trainer:''),
-    'Явились на утреннюю перекличку - '+st.present,
-    'Отсутствуют:'+(st.absent.length?'':' нет')];
+    'Явились на утреннюю перекличку - '+st.present];
+  (st.presentNames||[]).forEach(function(nm, i){ L.push((i+1)+') '+nm); });
+  L.push('Отсутствуют:'+(st.absent.length?'':' нет'));
   st.absent.forEach(function(a, i){ L.push((i+1)+') '+a.name+' - '+(a.from===st.n ? 'нет на перекличке' : 'отсутствует с '+a.from+'-го дня')); });
   if(st.quizDay){
     L.push('Результаты опросника '+st.quizDay+'-го дня в разрезе каждого стажёра:');
