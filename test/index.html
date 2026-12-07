@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-06b';
+var BUILD = '2026-12-07a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1935,7 +1935,7 @@ function checkNotifs(){
   var add = function(n){ if(have[n.id]) return; have[n.id] = 1; n.at = Date.now(); n.read = first; st.list.unshift(n); if(!first) fresh.push(n); };
   if(S.role==='intern'){ var m = me(); if(!m) return;
     days().forEach(function(d, di){ if(!(d.items||[]).some(function(it){ return isOpen(it); })) return; var mi = mandItems(d);
-      add({id:'day-'+m.groupId+'-'+d.id, t:'Открыт '+(di+1)+'-й день «'+(d.title||'')+'»', x: mi.length ? 'Обязательно: '+mi.map(mandLabel).filter(function(v,i,a){ return a.indexOf(v)===i; }).join(' и ')+'.' : 'Новые материалы уже в плане.', act:'nav', v:'plan', b:'Открыть план'}); });
+      add({id:'day-'+m.groupId+'-'+d.id, t:'Открыт '+(di+1)+'-й день «'+(d.title||'')+'»', x: mi.length ? 'Обязательно: '+mi.map(function(it){ return it.type==='survey' ? 'анкета обратной связи в конце дня' : mandLabel(it); }).filter(function(v,i,a){ return a.indexOf(v)===i; }).join(' и ')+'.' : 'Новые материалы уже в плане.', act:'nav', v:'plan', b:'Открыть план'}); });
     var rl = liveOf(m.groupId).roll; if(rl && rl.active && !rollMarkAt(S.iid, rl.id)) add({id:'roll-'+rl.id, t:'Началась перекличка', x:'Отметьтесь, что вы на месте.', snd:'roll'});
   } else if(S.role==='trainer'){ var gid = curGid(); var g = gid && S.groups[gid];
     if(g){ var ds = mrDates(gid); var last = ds[ds.length-1];
@@ -1963,10 +1963,27 @@ function bellHtml(){
       (x.act?'<div><button class="btn sm'+(x.read?'':' primary')+'" type="button" data-act="n-go" data-id="'+esc(x.id)+'">'+esc(x.b||'Открыть')+'</button></div>':'')+'</div></div>'; }).join('')
      : '<p class="small muted" style="margin:0;padding:16px">Пока уведомлений нет.</p>')+'</section>';
 }
+/* Анкета обратной связи текущего дня в плашке «Обязательно сегодня» появляется не с утра, а когда стажёр
+   прошёл всё остальное за день или после SV_HOUR_MSK по Москве — что раньше. Анкеты прошлых дней видны всегда. */
+var SV_HOUR_MSK = 16;
+function svLate(){ return (new Date().getUTCHours() + 3) % 24 >= SV_HOUR_MSK; }
+function svDue(d, di){
+  var ds = days(), last = -1;
+  ds.forEach(function(x, i){ if((x.items||[]).some(function(it){ return isOpen(it); })) last = i; });
+  if(di < last || svLate()) return true;
+  var p = P();
+  return (d.items||[]).every(function(it){
+    if(it.type==='survey' || !isOpen(it)) return true;
+    if(it.type==='test' && it.test) return !!(p.tests && p.tests[it.test]);
+    return isDone(it);
+  });
+}
+var svLateWas = null;
+setInterval(function(){ var l = svLate(); if(svLateWas !== null && l !== svLateWas && S.role==='intern' && (S.view==='home' || S.view==='plan' || !S.view)) render(); svLateWas = l; }, 60000);
 /* Обязательное на сегодня: опросник/ДЗ и анкета открытых дней, ещё не выполненные */
 function mandBanner(){
   var ds = days(); var out = [];
-  for(var di = ds.length-1; di >= 0; di--){ var mi = mandItems(ds[di]).filter(function(it){ return !isDone(it); }); if(mi.length){ out = mi.map(function(it){ return {it:it, di:di}; }); break; } }
+  for(var di = ds.length-1; di >= 0; di--){ var mi = mandItems(ds[di]).filter(function(it){ return !isDone(it) && (it.type!=='survey' || svDue(ds[di], di)); }); if(mi.length){ out = mi.map(function(it){ return {it:it, di:di}; }); break; } }
   if(!out.length) return '';
   return '<section class="mand" aria-label="Обязательно сегодня"><div class="stack" style="gap:4px"><b style="color:var(--warn-ink)">Обязательно сегодня, до конца дня</b><span style="color:#5E4100">'+(out[0].di+1)+'-й день «'+esc(ds[out[0].di].title||'')+'»: выполните всё из списка справа.</span></div>'+
     '<div class="row" style="gap:8px">'+out.map(function(o){ return '<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(o.it.id)+'">'+esc(mandLabel(o.it).replace(/^./, function(c){ return c.toUpperCase(); }))+' — не выполнено</button>'; }).join('')+'</div></section>';
