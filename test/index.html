@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07e';
+var BUILD = '2026-12-07f';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1167,18 +1167,20 @@ function revAll(iid){ var rv = P(iid).rev || {}; var out = [];
   Object.keys(rv).forEach(function(k){ var e = rv[k]; if(!e) return; var m = k.split('~'); var t = test(m[0]); if(!t) return; var qi = Number(m[1]); var q = (t.questions||[])[qi];
     if(!q || (e.q && String(q.q).slice(0,120)!==e.q)) return; out.push({k:k, tid:m[0], qi:qi, q:q, e:e}); });
   return out; }
+/* Повтор ошибок назначается на 9:00 МСК через addDays дней (не ночью). */
+function revMorning(addDays){ var m = new Date(Date.now() + 3*3600000); return Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate() + addDays, 6); }
 function revStats(iid){ var a = revAll(iid); var pend = a.filter(function(x){ return !x.e.fixed; }); var due = pend.filter(function(x){ return (x.e.due||0) <= Date.now(); });
   var next = pend.filter(function(x){ return (x.e.due||0) > Date.now(); }).map(function(x){ return x.e.due; }).sort()[0] || null;
   return {total:a.length, fixed:a.length-pend.length, pend:pend.length, due:due, next:next}; }
 function revCard(){
   if(S.role!=='intern' || S.ui.rev) return ''; var st = revStats(); if(!st.pend) return '';
-  return '<section class="rev" aria-label="Работа над ошибками"><div class="stack" style="gap:2px"><b>Работа над ошибками</b><span class="small">'+(st.due.length ? st.due.length+' '+plural(st.due.length,'вопрос','вопроса','вопросов')+(st.due.length%10===1 && st.due.length%100!==11?' ждёт':' ждут')+' повтора' : 'следующий повтор — '+fmtTime(st.next))+' · исправлено '+st.fixed+' из '+st.total+'</span></div>'+
+  return '<section class="rev" aria-label="Работа над ошибками"><div class="stack" style="gap:2px"><b>Работа над ошибками · необязательно</b><span class="small">'+(st.due.length ? st.due.length+' '+plural(st.due.length,'вопрос','вопроса','вопросов')+', где вы ошиблись в тестах, '+(st.due.length%10===1 && st.due.length%100!==11?'ждёт':'ждут')+' повтора — ответьте ещё раз, чтобы запомнить' : st.pend+' '+plural(st.pend,'вопрос','вопроса','вопросов')+', где вы ошиблись в тестах, '+(st.pend%10===1 && st.pend%100!==11?'вернётся':'вернутся')+' на повтор '+fmtTime(st.next))+'. На сдачу тестов не влияет · исправлено '+st.fixed+' из '+st.total+'</span></div>'+
     (st.due.length?'<button class="btn primary" type="button" data-act="rev-start">Повторить</button>':'')+'</section>';
 }
 function revView(){
   var r = S.ui.rev; var x = r.list[r.idx];
   if(!x){ var ok = r.list.filter(function(y){ return r.res[y.k]; }).length;
-    return head('Работа над ошибками','')+'<section class="card" style="align-items:flex-start"><h2>Готово: '+ok+' из '+r.list.length+' верно</h2><p class="muted" style="margin:0">'+(ok===r.list.length?'Отлично — эти вопросы вернутся ещё раз через пару дней для закрепления.':'Вопросы с ошибкой вернутся завтра.')+'</p><button class="btn primary" type="button" data-act="rev-close">Готово</button></section>'; }
+    return head('Работа над ошибками','')+'<section class="card" style="align-items:flex-start"><h2>Готово: '+ok+' из '+r.list.length+' верно</h2><p class="muted" style="margin:0">'+(ok===r.list.length?'Отлично — эти вопросы вернутся ещё раз через 2 дня, в 9:00 МСК, для закрепления.':'Вопросы с ошибкой вернутся завтра в 9:00 МСК.')+'</p><button class="btn primary" type="button" data-act="rev-close">Готово</button></section>'; }
   var q = x.q, sel = r.pick, chk = r.checked;
   return head('Работа над ошибками', 'Вопрос '+(r.idx+1)+' из '+r.list.length+' · из теста «'+esc((test(x.tid)||{}).title||((allItems().filter(function(i){ return i.test===x.tid; })[0]||{}).title)||'')+'»')+
     '<section class="card"><h2 style="font-size:20px;line-height:1.4">'+esc(q.q)+'</h2><div class="stack" style="gap:8px">'+
@@ -3315,7 +3317,7 @@ var A = {
   'rev-start': function(){ var st = revStats(); if(!st.due.length) return; S.view='tests'; S.ui.test=null; S.ui.rev = {list:st.due.slice(0,10), idx:0, pick:null, checked:false, res:{}}; render(); window.scrollTo(0,0); },
   'rev-pick': function(el){ if(!S.ui.rev || S.ui.rev.checked) return; S.ui.rev.pick = Number(el.dataset.i); render(); },
   'rev-check': function(){ var r = S.ui.rev; if(!r || r.pick==null) return; var x = r.list[r.idx]; var ok = r.pick===x.q.correct; r.checked = true; r.res[x.k] = ok;
-    var e = x.e, ne; if(ok){ var st = (e.st||0)+1; ne = st>=2 ? {st:st, fixed:true, fixedAt:Date.now()} : {st:st, due:Date.now()+44*3600000}; } else ne = {st:0, due:Date.now()+20*3600000};
+    var e = x.e, ne; if(ok){ var st = (e.st||0)+1; ne = st>=2 ? {st:st, fixed:true, fixedAt:Date.now()} : {st:st, due:revMorning(2)}; } else ne = {st:0, due:revMorning(1)};
     var patch = {rev:{}}; patch.rev[x.k] = ne; saveProgress(patch); render(); },
   'rev-next': function(){ var r = S.ui.rev; if(!r) return; r.idx++; r.pick=null; r.checked=false; render(); window.scrollTo(0,0); },
   'rev-close': function(){ S.ui.rev = null; render(); },
@@ -3406,7 +3408,7 @@ var A = {
     var ans = tt.questions.map(function(q,i){ return t.answers[i]==null ? null : t.answers[i]; });
     var patch = {tests:{}}; patch.tests[t.tid] = {best:best, last:pct, attempts:(rec.attempts||0)+1, passed:passed, at:Date.now(), ans:ans, hist:(rec.hist||[]).concat([{pct:pct, at:Date.now()}]).slice(-20)};
     if(passed){ patch.items = {}; patch.items[t.itemId] = {status:'done', at:Date.now()}; }
-    var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(t.answers[i]===q.correct) return; var k = t.tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:Date.now()+20*3600000, st:0, fixed:false}; });
+    var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(t.answers[i]===q.correct) return; var k = t.tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:revMorning(1), st:0, fixed:false}; });
     saveProgress(patch);
     t.result = {pct:pct, right:right, total:tt.questions.length, wrong:wrong}; render();
   },
