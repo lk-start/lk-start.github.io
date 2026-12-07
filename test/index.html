@@ -802,7 +802,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07o';
+var BUILD = '2026-12-07p';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2611,8 +2611,8 @@ function rIntern(gid){
     '<div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:2;min-width:0">Гео — страна<input id="'+pk('geo')+'" data-keep list="geo-list" placeholder="например, Молдова" value="'+esc(f(pk('geo'), pf.geo||''))+'" autocomplete="off"></label><label class="field" style="flex:1;min-width:0">Возраст<input id="'+pk('age')+'" data-keep type="number" min="14" max="99" value="'+esc(f(pk('age'), pf.age||''))+'"></label></div>'+
     '<datalist id="geo-list">'+['Молдова','Россия','Украина','Беларусь','Казахстан','Узбекистан','Кыргызстан','Таджикистан','Армения','Грузия','Азербайджан','Польша','Румыния','Латвия','Литва','Эстония','Германия'].map(function(c){ return '<option value="'+c+'">'; }).join('')+'</datalist>'+
     '<label class="field">Общая характеристика<textarea id="'+pk('note')+'" data-keep rows="5" placeholder="Сильные стороны, на что обратить внимание, впечатление тренера">'+esc(f(pk('note'), pf.note||''))+'</textarea></label>'+
-    '<div class="stack" style="gap:10px;padding-top:12px;border-top:1px solid var(--line2)"><b>Итог стажировки и финальное тестирование</b>'+ocForm(sel, 'ocp-'+sel+'-')+'<button class="btn" type="button" data-act="oc-save-card" data-id="'+esc(sel)+'" style="align-self:flex-start">Сохранить итог</button></div>'+
     '<button class="btn primary" type="submit" style="align-self:flex-start">Сохранить данные</button>'+(pf.updatedAt?'<span class="small muted">Обновлено '+esc(fmtDT(pf.updatedAt))+'</span>':'')+
+    '<div class="stack" style="gap:10px;padding-top:12px;border-top:1px solid var(--line2)"><b>Итог стажировки и финальное тестирование</b>'+ocForm(sel, 'ocp-'+sel+'-')+'<button class="btn" type="button" data-act="oc-save-card" data-id="'+esc(sel)+'" style="align-self:flex-start">Сохранить итог</button></div>'+
     '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)"><div class="row between"><b>Присутствие на стажировке</b><span class="small muted num">был '+ac.y+' · не был '+ac.n+'</span></div><div class="attdays">'+days().map(function(d, di){ return attBtn(sel, d, di, true); }).join('')+'</div><span class="small muted">Нажмите на день: — → ✓ → ✕.</span></div></form>';
   var side = '<form class="card" style="display:flex" data-form="feedback" aria-labelledby="h-fbf"><h2 id="h-fbf">Обратная связь</h2><label class="field">Комментарий для стажёра<textarea id="fb-text" data-keep placeholder="Что получилось, на что обратить внимание">'+esc(f('fb-text'))+'</textarea></label><button class="btn primary" type="submit">Отправить стажёру</button>'+
     fb.map(function(e){ return '<div class="stack" style="gap:4px;padding-top:10px;border-top:1px solid var(--line2)"><span class="small muted">'+fmtTime(e.at)+'</span><p style="margin:0" class="small">'+esc(e.text)+'</p></div>'; }).join('')+
