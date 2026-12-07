@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07b';
+var BUILD = '2026-12-07c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1625,10 +1625,10 @@ function curSlide(){
   if(liveMode && lv.sync && !S.ui.unsynced) return lv.slide||1;
   return S.ui.slide||1;
 }
-/* Стажёр дошёл до последнего слайда темы плана (сам листая или во время показа тренера) — тема засчитывается. */
+/* Стажёр дошёл до последнего слайда темы плана (сам листая или во время показа тренера) — тема засчитывается (теория, встреча, практика). */
 function presAutoDone(deckId, n){
   if(S.role!=='intern' || !S.iid) return;
-  var due = allItems().filter(function(it){ return it.deck===deckId && it.slide && (it.type==='theory' || it.type==='meeting') && Math.max(it.slide, it.slideTo||it.slide)===n && isOpen(it) && !isDone(it); });
+  var due = allItems().filter(function(it){ return it.deck===deckId && it.slide && (it.type==='theory' || it.type==='meeting' || it.type==='practice') && Math.max(it.slide, it.slideTo||it.slide)===n && isOpen(it) && !isDone(it); });
   S.ui.autoDone = S.ui.autoDone || {};
   due = due.filter(function(it){ return !S.ui.autoDone[it.id]; });
   if(!due.length) return;
