@@ -802,7 +802,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07m';
+var BUILD = '2026-12-07n';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2129,25 +2129,38 @@ function eveMessage(g, st){
   if(st.acq && st.acq.length){ L.push(''); L.push('ОС по знакомству'); st.acq.forEach(function(x, i){ L.push((i+1)+'. '+x.name+' - '+(x.empty ? 'данные в карточке не заполнены' : x.text)); }); }
   return L.join('\n');
 }
-function svSummaryText(sv){
-  var rs = sv.resp; var L = [(sv.def.title||'Анкета')+' · ответов: '+rs.length];
-  (sv.def.questions||[]).forEach(function(q, qi){ var sm = svQSummary(q, rs);
-    L.push(''); L.push((qi+1)+'. '+q.q);
-    if(!sm.n){ L.push('нет ответов'); return; }
-    if(sm.dist){ var nz = sm.dist.filter(function(d){ return d[1]; });
-      if(q.type==='rating' || q.type==='nps') nz = nz.slice().sort(function(a,b){ return Number(b[0])-Number(a[0]); });
-      else nz = nz.slice().sort(function(a,b){ return b[1]-a[1]; });
-      if(sm.avg!=null) L.push('Среднее: '+sm.avg.toFixed(1).replace('.', ',')+' из '+(q.type==='nps'?10:5)+(q.type==='nps' && sm.nps!=null ? ', индекс NPS: '+sm.nps : '')+' (ответов: '+sm.n+')');
-      L.push(nz.map(function(d){ return (q.type==='rating'||q.type==='nps' ? 'оценка '+d[0] : d[0])+' — '+d[1]; }).join('; '));
-      return; }
-    sm.texts.forEach(function(x){ L.push('— '+String(x.t).replace(/\s*\n+\s*/g, ' ').trim()+(x.name ? ' ('+x.name+')' : '')); });
-  });
-  return L.join('\n');
+/* Анкеты «в разрезе стажёров»: ответившие с именем — по алфавиту, анонимные — без имени, по порядку.
+   Имя берётся только из самого ответа (r.name): анонимный ответ ни с кем не сопоставляется. */
+function svPeople(rs){
+  var named = rs.filter(function(r){ return r.name; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'ru') || (a.at||0)-(b.at||0); });
+  var anon = rs.filter(function(r){ return !r.name; }).sort(function(a,b){ return (a.at||0)-(b.at||0); });
+  return named.map(function(r){ return {label:r.name, r:r}; }).concat(anon.map(function(r, k){ return {label:'Анонимный ответ'+(anon.length>1?' '+(k+1):''), r:r, anon:true}; }));
 }
-function eveSvMessage(g, st){
-  var L = ['Обратная связь стажёров · '+st.n+' день стажировки, '+eveHead(g)];
-  st.svs.forEach(function(sv){ L.push(''); L.push(svSummaryText(sv)); });
-  return L.join('\n');
+function svIsNum(q){ return q.type==='rating' || q.type==='nps'; }
+function svAvgs(def, rs){ return (def.questions||[]).map(function(q, qi){ if(!svIsNum(q)) return null; var sm = svQSummary(q, rs); return sm.n && sm.avg!=null ? {qi:qi, q:q, avg:sm.avg, n:sm.n, max:q.type==='nps'?10:5} : null; }).filter(Boolean); }
+function svNum(x){ return x.toFixed(1).replace('.', ','); }
+function svOneLine(s){ return String(s).replace(/\s*\n+\s*/g, ' ').trim(); }
+/* Куски сообщения: шапка анкеты (вопросы и средние) и блок на каждого ответившего — потом пакуются в части по лимиту Rocket.Chat */
+function svUnits(sv){
+  var qs = sv.def.questions||[]; var rs = sv.resp;
+  var H = [(sv.def.title||'Анкета')+' · ответов: '+rs.length, '', 'Вопросы:'];
+  qs.forEach(function(q, qi){ H.push((qi+1)+'. '+svOneLine(q.q)); });
+  var av = svAvgs(sv.def, rs);
+  if(av.length){ H.push(''); H.push('Средние оценки:'); av.forEach(function(a){ H.push((a.qi+1)+'. '+svNum(a.avg)+' из '+a.max); }); }
+  var units = [H.join('\n')];
+  svPeople(rs).forEach(function(p){ var a = respAnswers(p.r); var L = [p.label];
+    qs.forEach(function(q, qi){ var t = svAnsText(q, a[q.id]); if(t!=='—') L.push((qi+1)+'. '+svOneLine(t)); });
+    if(L.length > 1) units.push(L.join('\n')); });
+  return units;
+}
+function eveSvParts(g, st){
+  var top = 'Обратная связь стажёров · '+st.n+' день стажировки, '+eveHead(g);
+  var units = []; st.svs.forEach(function(sv){ units = units.concat(svUnits(sv)); });
+  var cap = RC_LIMIT - 60, parts = [], cur = top;
+  units.forEach(function(u){ if(cur.length + 2 + u.length > cap && cur !== top){ parts.push(cur); cur = top+' (продолжение)\n\n'+u; } else cur += '\n\n'+u; });
+  parts.push(cur);
+  if(parts.length > 1) parts = parts.map(function(p, k){ var i = p.indexOf('\n'); return p.slice(0, i).replace(' (продолжение)', '')+' · часть '+(k+1)+' из '+parts.length+p.slice(i); });
+  return parts;
 }
 function rcBox(id, title, msg, note){
   var len = msg.length; var over = len > RC_LIMIT;
@@ -2163,7 +2176,9 @@ function tEvening(g, gid, n, kseg, dayPick, xlBtn){
   var acqNote = st.acq ? ' «ОС по знакомству» собирается из карточек стажёров («Результаты → Стажёр → Данные стажёра»: гео, возраст, общая характеристика) по тем, кто был на последней перекличке.'+(miss.length ? ' <b style="color:var(--danger)">Не заполнено: '+miss.map(function(x){ return esc(x.name); }).join(', ')+'.</b>' : '') : '';
   var box1 = rcBox('h-evm', 'Сообщение 1 · итоги дня', msg, rollNote+' Темы — открытые группе темы этого дня, без анкеты и утреннего теста.'+acqNote);
   var answered = st.svs.reduce(function(a, sv){ return a + sv.resp.length; }, 0);
-  var box2 = st.svs.length ? rcBox('h-evs', 'Сообщение 2 · анкета обратной связи', eveSvMessage(g, st), 'Ответы этой группы за '+n+'-й день. В анонимной анкете имена не показываются.')
+  var parts = st.svs.length ? eveSvParts(g, st) : [];
+  var box2 = parts.length ? parts.map(function(p, k){ return rcBox('h-evs'+k, 'Сообщение 2'+(parts.length>1?' · часть '+(k+1)+' из '+parts.length:'')+' · анкета обратной связи', p,
+      k===parts.length-1 ? 'Ответы этой группы за '+n+'-й день, по стажёрам; пустые ответы не показываются. Кто ответил анонимно — без имени.'+(parts.length>1?' Анкета не влезла в одно сообщение Rocket.Chat, поэтому разбита на части — отправьте их по очереди.':'') : ''); }).join('')
     : '<section class="card" aria-labelledby="h-evs"><h2 id="h-evs">Сообщение 2 · анкета обратной связи</h2><p class="muted" style="margin:0">'+(st.hasSv ? 'Ответов на анкету этого дня пока нет — сообщение появится, когда стажёры её заполнят.' : 'В плане этого дня нет анкеты обратной связи.')+'</p></section>';
   var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Закончили день</span><span class="v num">'+st.fin+' / '+st.created+'</span><span class="small muted">'+(st.rollAt?'перекличка '+hhmm(st.rollAt):'перекличек не было')+'</span></div>'+
@@ -2571,10 +2586,12 @@ function rSurveys(gid){
   var rs = sv.resp.filter(function(r){ return !dsel || r.day===dsel; });
   var tabs = '<div class="subnav" aria-label="Опросники">'+all.map(function(x){ return '<button type="button" class="'+(x.id===cur?'on':'')+'" data-act="rsv" data-id="'+esc(x.id)+'">'+esc(x.def.title||'Опрос')+' · '+x.resp.length+'</button>'; }).join('')+'</div>';
   var dayPick = Object.keys(dayIds).length > 1 ? '<label class="field" style="min-width:220px">День<select id="rsv-day" data-act-change="rsv-day"><option value="">Все дни</option>'+days().filter(function(d){ return dayIds[d.id]; }).map(function(d){ return '<option value="'+esc(d.id)+'"'+(d.id===dsel?' selected':'')+'>День '+(days().indexOf(d)+1)+' · '+esc(d.title)+'</option>'; }).join('')+'</select></label>' : '';
-  var body = (sv.def.questions||[]).map(function(q, qi){ var sm = svQSummary(q, rs); var hd = '<div class="row between"><b>'+(qi+1)+'. '+esc(q.q)+'</b><span class="small muted">'+esc(SV_TYPES[q.type]||'')+' · ответов '+sm.n+'</span></div>';
-    if(sm.dist){ var mx = Math.max.apply(null, sm.dist.map(function(d){ return d[1]; }).concat([1]));
-      return '<div class="svres">'+hd+(sm.avg!=null?'<span>Среднее: <b class="num" style="font-size:20px;color:var(--accent-ink)">'+sm.avg.toFixed(1)+'</b>'+(q.type==='nps'&&sm.nps!=null?' · индекс NPS: <b class="num">'+sm.nps+'</b>':'')+'</span>':'')+'<div class="bars2">'+sm.dist.map(function(d){ return '<div class="bar2"><span>'+esc(d[0])+'</span><span class="tr"><i style="width:'+Math.round(d[1]/mx*100)+'%"></i></span><span class="c">'+d[1]+(sm.n?' · '+Math.round(d[1]/sm.n*100)+'%':'')+'</span></div>'; }).join('')+'</div></div>'; }
-    return '<div class="svres">'+hd+(sm.texts.length?'<div class="texts">'+sm.texts.map(function(x){ return '<p>'+esc(x.t)+'<br><span class="small muted">'+(x.name?esc(x.name)+' · ':'')+fmtDT(x.at)+'</span></p>'; }).join('')+'</div>':'<span class="muted small">Пока нет ответов.</span>')+'</div>'; }).join('');
+  /* В разрезе стажёров: сверху средние по оценочным вопросам, ниже — анкета каждого ответившего целиком */
+  var qs = sv.def.questions||[]; var av = svAvgs(sv.def, rs);
+  var avgHtml = av.length ? '<div class="svres"><b>Средние оценки</b>'+av.map(function(a){ return '<div class="row between" style="gap:12px;flex-wrap:nowrap"><span class="small">'+(a.qi+1)+'. '+esc(a.q.q)+'</span><span class="num" style="white-space:nowrap"><b style="font-size:18px;color:var(--accent-ink)">'+svNum(a.avg)+'</b> <span class="small muted">из '+a.max+' · '+a.n+' отв.</span></span></div>'; }).join('')+'</div>' : '';
+  var body = avgHtml+svPeople(rs).map(function(p){ var a = respAnswers(p.r); var di = p.r.day ? days().map(function(d){ return d.id; }).indexOf(p.r.day) : -1;
+    var lines = qs.map(function(q, qi){ var t = svAnsText(q, a[q.id]); if(t==='—') return ''; return '<p class="small" style="margin:0"><span class="muted">'+(qi+1)+'. '+esc(q.q)+'</span><br>'+(svIsNum(q) ? '<b class="num">'+esc(t)+'</b>' : esc(t))+'</p>'; }).join('');
+    return '<div class="stack" style="gap:6px;padding-top:12px;border-top:1px solid var(--line2)"><div class="row between"><b'+(p.anon?' class="muted"':'')+'>'+esc(p.label)+'</b><span class="small muted">'+(!dsel && di>=0 ? 'День '+(di+1)+' · ' : '')+fmtDT(p.r.at)+'</span></div>'+(lines || '<span class="small muted">Все ответы пустые.</span>')+'</div>'; }).join('');
   return tabs+'<section class="card"><div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h2>'+esc(sv.def.title||'Опрос')+'</h2><span class="small muted">'+(sv.def.anonymous===false?(sv.def.anonOpt?'С именем или анонимно':'С именем'):'Анонимный')+' · ответов: '+rs.length+(gid?' в группе':'')+'</span></div>'+dayPick+'</div>'+(rs.length?body:'<p class="muted" style="margin:0">Ответов пока нет.</p>')+'</section>';
 }
 
