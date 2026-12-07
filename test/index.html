@@ -821,7 +821,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07q';
+var BUILD = '2026-12-07r';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2466,7 +2466,7 @@ function testRec(iid, tid){ var r = P(iid).tests && P(iid).tests[tid]; if(r) ret
   return {best:pct, last:pct, attempts:1, passed:pct >= (tt.pass||0), at:fr.at, oral:true}; }
 /* Устное финальное тестирование: тренер задаёт вопросы теста с пометкой «Устный финал» и отмечает ответы.
    Отметки — в profiles/<id>.fin[<testId>] (стажёр их не видит), счёт сразу идёт в итог: finQ = отвечено, finOk = верно. */
-function oralItems(iid){ return allItems(iid).filter(function(it){ return it.oral && it.type==='test' && it.test && test(it.test); }); }
+function oralItems(iid){ return allItems(iid).filter(function(it){ return it.oral && it.type==='test' && it.test && test(it.test) && trkOk(it, iid); }); }
 function finRec(iid, tid){ var f0 = prof(iid).fin; return (f0 && f0[tid]) || null; }
 function finCount(fr){ var mk = (fr && fr.marks) || {}; var ans = 0, ok = 0; Object.keys(mk).forEach(function(k){ if(mk[k]===1){ ans++; ok++; } else if(mk[k]===0) ans++; }); return {ans:ans, ok:ok}; }
 function finCard(iid){
