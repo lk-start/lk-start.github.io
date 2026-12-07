@@ -802,7 +802,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07j';
+var BUILD = '2026-12-07k';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2079,16 +2079,11 @@ function mrStats(gid, n){
   return {n:n, date:ds[n-1].key, live:!!roll.live, created:all.length, present:present.length, presentNames:present.map(function(i){ return i.name; }).sort(function(a,b){ return String(a||'').localeCompare(String(b||''), 'ru'); }), absent:absent, quizDay: qt ? n-1 : null, quiz:quiz, avg:avg, att: all.length ? Math.round(present.length/all.length*100) : null};
 }
 function mrMessage(g, st){
-  var L = ['Доброе утро, '+st.n+' день стажировки, поток от '+ddmm(g.start)+(g.trainer?' - тренер '+g.trainer:''),
-    'Явились на утреннюю перекличку - '+st.present];
-  (st.presentNames||[]).forEach(function(nm, i){ L.push((i+1)+') '+nm); });
-  L.push('Отсутствуют:'+(st.absent.length?'':' нет'));
-  st.absent.forEach(function(a, i){ L.push((i+1)+') '+a.name+' - '+(a.from===st.n ? 'нет на перекличке' : 'отсутствует с '+a.from+'-го дня')); });
-  if(st.quizDay){
-    L.push('Результаты опросника '+st.quizDay+'-го дня в разрезе каждого стажёра:');
-    st.quiz.forEach(function(q){ L.push(q.name+' - '+(q.pct==null?'нет результата':q.pct+'%')); });
-    L.push('Средний результат по потоку - '+(st.avg==null?'нет данных':st.avg+'%'));
-  }
+  /* Формат для Rocket.Chat: приветствие, заголовок, состав и нумерованный список отметившихся (пустая строка перед списком — чтобы чат собрал его в список) */
+  var L = ['Доброе утро',
+    'Стажировка '+st.n+' день ВЗ '+dirName(g.dir||'soft')+(g.start?', поток от '+ddmm(g.start):'')+(g.trainer?', тренер '+g.trainer:''),
+    'Начали в составе '+st.present+' человек'];
+  if((st.presentNames||[]).length){ L.push(''); st.presentNames.forEach(function(nm, i){ L.push((i+1)+'. '+nm); }); }
   return L.join('\n');
 }
 function eveStats(gid, n){
@@ -2148,7 +2143,7 @@ function tMorning(){
   var msg = mrMessage(g, st);
   var msgBox = '<section class="card" data-copybox aria-labelledby="h-mrm"><div class="row between"><h2 id="h-mrm">Готовое сообщение</h2><span class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></span></div>'+
     '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre>'+
-    (st.live?'<span class="small" style="color:var(--amber-ink)">Перекличка ещё идёт — цифры обновятся, когда стажёры отметятся.</span>':'<span class="small muted">Вставьте сообщение в чат. Результаты опросника — лучшая попытка стажёра на текущий момент.</span>')+'</section>';
+    (st.live?'<span class="small" style="color:var(--amber-ink)">Перекличка ещё идёт — цифры обновятся, когда стажёры отметятся.</span>':'<span class="small muted">Вставьте сообщение в чат Rocket.Chat. Отсутствующие видны в таблице ниже, в сообщение они не попадают.</span>')+'</section>';
   var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">Дата потока</span><span class="v num">'+esc(ddmm(g.start)||'—')+'</span><span class="small muted">'+(g.trainer?'тренер '+esc(g.trainer):'тренер не указан')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Создано учётных записей</span><span class="v num">'+st.created+'</span></div>'+
     '<div class="kpi"><span class="small muted">Явились на перекличку</span><span class="v num" style="color:var(--accent-ink)">'+st.present+'</span><span class="small muted">'+(st.att==null?'':st.att+'% от учётных записей')+'</span></div>'+
