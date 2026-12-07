@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07d';
+var BUILD = '2026-12-07e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1592,7 +1592,7 @@ function vSurveys(){
   var sv = S.ui.survey; var list = surveyEntries();
   var left = '<section class="card svlist" style="flex:1 1 380px;min-width:0;padding-block:8px" aria-label="Список опросов"><div class="list">'+
     (list.length ? list.map(function(e){ var dn = svDone(e);
-      return '<div class="li tone-summary'+(e.open?'':' locked')+'"><span class="ttl"><b>'+esc(e.title)+'</b><span class="small muted">'+(e.day!=null?'День '+(e.day+1)+' · ':'')+(e.def.questions||[]).length+' вопросов · '+(e.def.anonymous===false?'с именем':'анонимно')+'</span></span>'+
+      return '<div class="li tone-summary'+(e.open?'':' locked')+'"><span class="ttl"><b>'+esc(e.title)+'</b><span class="small muted">'+(e.day!=null?'День '+(e.day+1)+' · ':'')+(e.def.questions||[]).length+' вопросов · '+(e.def.anonymous===false?(e.def.anonOpt?'можно анонимно':'с именем'):'анонимно')+'</span></span>'+
         (!e.open ? '<span class="chip">Закрыто</span>' : (dn ? '<span class="chip ok">Заполнен</span>' : '<span class="chip warn">Ждёт ответа</span>'))+
         (e.open ? '<button class="btn sm" type="button" data-act="sv-open" data-k="'+esc(e.key)+'">'+(dn?'Открыть':'Заполнить')+'</button>' : '')+'</div>'; }).join('') : '<p class="muted">Опросов пока нет.</p>')+'</div></section>';
   var right = sv ? surveyPanel(sv) : '<section class="card" style="flex:999 1 440px;min-width:0"><div class="empty" style="border:0"><h2>Выберите опрос</h2><p style="margin:0">Анкеты обратной связи помогают тренеру сделать стажировку лучше. Правильных и неправильных ответов здесь нет.</p></div></section>';
@@ -1613,11 +1613,11 @@ function svInput(q){
 function surveyPanel(sv){
   var def = svDef(sv.sid); if(!def) return '<section class="card wide"><p>Опрос не найден.</p></section>';
   var it = sv.itemId ? itemById(sv.itemId) : null;
-  var title = it ? it.title : def.title; var anon = def.anonymous !== false;
-  if(svDone(sv)) return '<section class="card" style="flex:999 1 440px;min-width:0"><h2>Спасибо!</h2><p style="margin:0" class="muted">Вы уже заполнили «'+esc(title)+'». '+(anon?'Ответы анонимны — тренер видит только общую картину.':'Тренер увидит ваши ответы.')+'</p></section>';
-  return '<section class="card" style="flex:999 1 440px;min-width:0"><span class="lbl">'+(anon?'Анонимный опрос':'Опрос · тренер увидит ваше имя')+(it?' · день '+(it.dayIdx+1):'')+'</span><h2>'+esc(title)+'</h2>'+(def.desc?'<p style="margin:0" class="muted">'+esc(def.desc)+'</p>':'')+
+  var title = it ? it.title : def.title; var anon = def.anonymous !== false; var opt = !anon && !!def.anonOpt;
+  if(svDone(sv)) return '<section class="card" style="flex:999 1 440px;min-width:0"><h2>Спасибо!</h2><p style="margin:0" class="muted">Вы уже заполнили «'+esc(title)+'». '+(anon?'Ответы анонимны — тренер видит только общую картину.':(opt?'Спасибо, что поделились мнением.':'Тренер увидит ваши ответы.'))+'</p></section>';
+  return '<section class="card" style="flex:999 1 440px;min-width:0"><span class="lbl">'+(anon?'Анонимный опрос':(opt?'Опрос · можно ответить анонимно':'Опрос · тренер увидит ваше имя'))+(it?' · день '+(it.dayIdx+1):'')+'</span><h2>'+esc(title)+'</h2>'+(def.desc?'<p style="margin:0" class="muted">'+esc(def.desc)+'</p>':'')+
     '<form data-form="survey" class="stack" style="gap:22px">'+(def.questions||[]).map(svInput).join('')+
-    '<button class="btn primary" type="submit" style="align-self:flex-start">Отправить</button></form></section>';
+    (opt?'<label class="check"><input type="checkbox" data-act="sv-anon"'+(S.form['sv-anon']?' checked':'')+'>Ответить анонимно — тренер не увидит, кто ответил</label>':'')+'<button class="btn primary" type="submit" style="align-self:flex-start">Отправить</button></form></section>';
 }
 
 function slideHtml(s, n, total){
@@ -2499,7 +2499,7 @@ function rSurveys(gid){
     if(sm.dist){ var mx = Math.max.apply(null, sm.dist.map(function(d){ return d[1]; }).concat([1]));
       return '<div class="svres">'+hd+(sm.avg!=null?'<span>Среднее: <b class="num" style="font-size:20px;color:var(--accent-ink)">'+sm.avg.toFixed(1)+'</b>'+(q.type==='nps'&&sm.nps!=null?' · индекс NPS: <b class="num">'+sm.nps+'</b>':'')+'</span>':'')+'<div class="bars2">'+sm.dist.map(function(d){ return '<div class="bar2"><span>'+esc(d[0])+'</span><span class="tr"><i style="width:'+Math.round(d[1]/mx*100)+'%"></i></span><span class="c">'+d[1]+(sm.n?' · '+Math.round(d[1]/sm.n*100)+'%':'')+'</span></div>'; }).join('')+'</div></div>'; }
     return '<div class="svres">'+hd+(sm.texts.length?'<div class="texts">'+sm.texts.map(function(x){ return '<p>'+esc(x.t)+'<br><span class="small muted">'+(x.name?esc(x.name)+' · ':'')+fmtDT(x.at)+'</span></p>'; }).join('')+'</div>':'<span class="muted small">Пока нет ответов.</span>')+'</div>'; }).join('');
-  return tabs+'<section class="card"><div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h2>'+esc(sv.def.title||'Опрос')+'</h2><span class="small muted">'+(sv.def.anonymous===false?'С именем':'Анонимный')+' · ответов: '+rs.length+(gid?' в группе':'')+'</span></div>'+dayPick+'</div>'+(rs.length?body:'<p class="muted" style="margin:0">Ответов пока нет.</p>')+'</section>';
+  return tabs+'<section class="card"><div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h2>'+esc(sv.def.title||'Опрос')+'</h2><span class="small muted">'+(sv.def.anonymous===false?(sv.def.anonOpt?'С именем или анонимно':'С именем'):'Анонимный')+' · ответов: '+rs.length+(gid?' в группе':'')+'</span></div>'+dayPick+'</div>'+(rs.length?body:'<p class="muted" style="margin:0">Ответов пока нет.</p>')+'</section>';
 }
 
 
@@ -2627,7 +2627,7 @@ function surveySheets(gid){
     var qs = sv.def.questions||[];
     var rows = [['Отметка времени','ФИО'].concat(qs.map(function(q){ return q.q; })).concat(['Группа','День'])];
     sv.resp.slice().sort(function(a,b){ return a.at-b.at; }).forEach(function(r){ var a = respAnswers(r); var g = S.groups[r.groupId]; var d = days().filter(function(x){ return x.id===r.day; })[0];
-      rows.push([fmtStamp(r.at), r.name || (sv.def.anonymous===false?'':'анонимно')].concat(qs.map(function(q){ var v = a[q.id]; return (q.type==='rating'||q.type==='nps') && v!=null && v!=='' ? Number(v) : (svAnsText(q, v)==='—'?'':svAnsText(q, v)); })).concat([g?g.name:'', d?days().indexOf(d)+1:''])); });
+      rows.push([fmtStamp(r.at), r.name || (sv.def.anonymous===false && !sv.def.anonOpt?'':'анонимно')].concat(qs.map(function(q){ var v = a[q.id]; return (q.type==='rating'||q.type==='nps') && v!=null && v!=='' ? Number(v) : (svAnsText(q, v)==='—'?'':svAnsText(q, v)); })).concat([g?g.name:'', d?days().indexOf(d)+1:''])); });
     sheets.push({name:sv.def.title||'Опрос', rows:rows, filter:1, wrap:true, cols:[20,24].concat(qs.map(function(q){ return (q.type==='rating'||q.type==='nps') ? 22 : 34; })).concat([16,7])});
     qs.forEach(function(q){ var sm = svQSummary(q, sv.resp); sumRows.push([sv.def.title||'Опрос', q.q, SV_TYPES[q.type]||'', sm.n, sm.avg!=null?Math.round(sm.avg*10)/10:'', sm.dist?sm.dist.map(function(d){ return d[0]+': '+d[1]; }).join('; '):'']); });
   });
@@ -2874,7 +2874,7 @@ function stSurveys(){
     '<section class="card"><div class="row" style="align-items:flex-end"><label class="field" style="flex:2 1 280px">Название опросника'+inp('sv-'+cur+'-t','surveys',base+'.title','Например, Анкета обратной связи по дню')+'</label>'+
       (conf ? '<button class="btn sm danger" type="button" data-act="sv-del-yes">Удалить опросник</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm danger" type="button" data-act="confirm" data-c="sv:'+esc(cur)+'">Удалить опросник</button>')+'</div>'+
       '<label class="field">Пояснение для стажёра'+inp('sv-'+cur+'-d','surveys',base+'.desc','Например, ответы анонимные')+'</label>'+
-      '<div class="row" style="gap:20px"><label class="check"><input type="checkbox" id="sv-'+cur+'-an"'+bind('surveys',base+'.anonymous',' data-fmt="bool" data-rerender="1"')+(sv.anonymous!==false?' checked':'')+'>Анонимный — тренер не видит, кто ответил</label>'+
+      '<div class="row" style="gap:20px"><label class="check"><input type="checkbox" id="sv-'+cur+'-an"'+bind('surveys',base+'.anonymous',' data-fmt="bool" data-rerender="1"')+(sv.anonymous!==false?' checked':'')+'>Анонимный — тренер не видит, кто ответил</label>'+(sv.anonymous===false?'<label class="check"><input type="checkbox" id="sv-'+cur+'-ao"'+bind('surveys',base+'.anonOpt',' data-fmt="bool" data-rerender="1"')+(sv.anonOpt?' checked':'')+'>Стажёр может ответить анонимно</label>':'')+
       '<label class="check"><input type="checkbox" id="sv-'+cur+'-al"'+bind('surveys',base+'.always',' data-fmt="bool" data-rerender="1"')+(sv.always?' checked':'')+'>Доступен всегда, без темы в плане</label></div>'+
       '<p class="hint" style="margin:0">'+(used[cur]?'В плане: '+esc(used[cur].join('; '))+'. ':'')+'Чтобы опросник открывался в нужный день, добавьте в план тему с типом «Опрос» и выберите этот опросник: «План стажировки → ⋯ → Опросник». Один опросник можно поставить в несколько дней — в результатах ответы делятся по дням.</p></section>'+
     '<section class="stack" style="gap:8px"><div class="row between"><h2>Вопросы · '+(sv.questions||[]).length+'</h2><button class="btn primary sm" type="button" data-act="svq-add">+ Вопрос</button></div>'+qs+'<button class="btn" type="button" data-act="svq-add" style="align-self:flex-start">+ Добавить вопрос</button></section>';
@@ -3183,7 +3183,7 @@ function cleanDraft(k, d){
   if(k==='program'){ d.days.forEach(function(day){ (day.items||[]).forEach(function(it){ ['deck','test','sim','article','desc','survey'].forEach(function(x){ if(it[x]==='' ) delete it[x]; }); if(!it.slide) delete it.slide; if(!it.slideTo || !it.slide || it.slideTo<=it.slide) delete it.slideTo; if(!it.tone) delete it.tone; if(it.url==='' && !it.material) delete it.url; }); }); }
   if(k==='decks'){ Object.keys(d.decks).forEach(function(id){ (d.decks[id].slides||[]).forEach(function(s){ s.points = (s.points||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); }); }); }
   if(k==='tests'){ Object.keys(d.tests).forEach(function(id){ var t = d.tests[id]; t.pass = Number(t.pass==null||t.pass===''?80:t.pass); t.attempts = Math.max(1, Number(t.attempts==null||t.attempts===''?3:t.attempts)); t.questions = (t.questions||[]).map(function(q){ var opts = (q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); var o = {q:String(q.q||'').trim(), options:opts, correct:Math.min(Math.max(0, Number(q.correct)||0), Math.max(0, opts.length-1))}; if(q.src && String(q.src).trim()) o.src = String(q.src).trim(); return o; }).filter(function(q){ return q.q && q.options.length >= 2; }); }); }
-  if(k==='surveys'){ Object.keys(d.surveys).forEach(function(id){ var v = d.surveys[id]; v.title = String(v.title||'').trim() || 'Опрос'; v.desc = String(v.desc||'').trim(); v.anonymous = v.anonymous !== false; v.always = !!v.always;
+  if(k==='surveys'){ Object.keys(d.surveys).forEach(function(id){ var v = d.surveys[id]; v.title = String(v.title||'').trim() || 'Опрос'; v.desc = String(v.desc||'').trim(); v.anonymous = v.anonymous !== false; v.anonOpt = !v.anonymous && !!v.anonOpt; v.always = !!v.always;
     v.questions = (v.questions||[]).map(function(q){ var o = {id:q.id||uid('q'), type:SV_TYPES[q.type]?q.type:'rating', q:String(q.q||'').trim(), required:!!q.required}; if(o.type==='choice'||o.type==='multi') o.options = (q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); return o; })
       .filter(function(q){ return q.q && ((q.type!=='choice' && q.type!=='multi') || q.options.length>=2); }); }); }
   if(k==='crit'){ d.items = d.items.map(function(x){ x.title = String(x.title||'').trim(); x.body = (x.body||[]).map(function(t){ return String(t).trim(); }).filter(Boolean); x.right = String(x.right||'').trim(); x.conseq = String(x.conseq||'').trim(); if(!x.cat) delete x.cat; return x; }).filter(function(x){ return x.title; }); d.cats = d.cats.filter(function(c){ return String(c.title||'').trim(); }); if(Number(d.fromDay) > 0) d.fromDay = Number(d.fromDay); else delete d.fromDay; }
@@ -3413,6 +3413,7 @@ var A = {
   'test-retry': function(){ var t=S.ui.test; S.ui.test = {tid:t.tid, itemId:t.itemId, idx:0, answers:{}, started:true}; render(); },
   'test-close': function(){ S.ui.test=null; render(); },
   rate: function(el){ S.form['sv-'+el.dataset.q] = Number(el.dataset.n); render(); },
+  'sv-anon': function(){ S.form['sv-anon'] = !S.form['sv-anon']; render(); },
   'sv-pick': function(el){ S.form['sv-'+el.dataset.q] = Number(el.dataset.i); render(); },
   'sv-multi': function(el){ var k = 'sv-'+el.dataset.q; var a = Array.isArray(S.form[k]) ? S.form[k].slice() : []; var i = Number(el.dataset.i); var x = a.indexOf(i); if(x>=0) a.splice(x,1); else a.push(i); a.sort(function(p,q){ return p-q; }); S.form[k] = a; render(); },
   'sv-open': function(el){ var e = surveyEntries().filter(function(x){ return x.key===el.dataset.k; })[0]; if(e && e.open) openSurvey({itemId:e.itemId, sid:e.sid}); },
@@ -3767,10 +3768,11 @@ document.addEventListener('submit', function(e){
     if(miss){ toast('Ответьте на вопрос: «'+(miss.length>60?miss.slice(0,60)+'…':miss)+'»'); return; }
     var m = me(); var doc = {survey:sv.sid||'', itemId:sv.itemId||'', groupId:m.groupId, day:it?it.day:'', answers:ans, at:Date.now()};
     if(!sv.sid){ doc.ratings = {}; SURVEY_Q.forEach(function(q){ if(ans[q[0]]!=null) doc.ratings[q[0]] = ans[q[0]]; }); doc.comment = ans.comment || ''; }
-    if(def.anonymous === false){ doc.iid = S.iid; doc.name = m.name; }
+    if(def.anonymous === false && !(def.anonOpt && S.form['sv-anon'])){ doc.iid = S.iid; doc.name = m.name; }
+    else doc.at = Math.floor(doc.at/3600000)*3600000; /* анонимный ответ: время до часа, чтобы не сопоставлять с отметкой в прогрессе */
     S.db.collection('surveys').add(doc).then(function(){
       var p = {surveys:{}}; p.surveys[svKey(sv)] = Date.now(); if(sv.itemId){ p.items = {}; p.items[sv.itemId] = {status:'done', at:Date.now()}; }
-      saveProgress(p); (def.questions||[]).forEach(function(q){ delete S.form['sv-'+q.id]; }); toast('Спасибо, ответы отправлены');
+      saveProgress(p); (def.questions||[]).forEach(function(q){ delete S.form['sv-'+q.id]; }); delete S.form['sv-anon']; toast('Спасибо, ответы отправлены');
     }, writeErr);
   }
   if(k==='profile'){
