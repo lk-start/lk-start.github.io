@@ -802,7 +802,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07l';
+var BUILD = '2026-12-07m';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2095,32 +2095,81 @@ function mrMessage(g, st){
   if((st.presentNames||[]).length){ L.push(''); st.presentNames.forEach(function(nm, i){ L.push((i+1)+'. '+nm); }); }
   return L.join('\n');
 }
+/* Вечерний отчёт для Rocket.Chat — два сообщения (лимит чата ~5000 знаков):
+   1) итоги дня: состав по последней перекличке дня, открытые группе темы дня, в 1-й день — «ОС по знакомству» из карточек стажёров;
+   2) итоги анкеты обратной связи этого дня по группе (как на экране «Результаты → Опросы»). */
+var RC_LIMIT = 5000;
+function eveLastRoll(gid, n){
+  var ds = mrDates(gid); var d = ds[n-1]; if(!d) return null;
+  var m = {}, any = false;
+  gStream(gid).forEach(function(sg){ var last = null;
+    rollsOf(sg).forEach(function(r){ if(r.startedAt && dkey(r.startedAt)===d.key && (!last || r.startedAt > last.startedAt)) last = r; });
+    if(last){ m[sg] = last; any = true; } });
+  if(!any) return d.roll;
+  var ids = Object.keys(m); return ids.length===1 ? m[ids[0]] : mergeRolls(m, gid);
+}
+function eveHead(g){ return 'ВЗ '+dirName(g.dir||'soft')+(g.start?', поток от '+ddmm(g.start):'')+(g.trainer?', тренер '+g.trainer:''); }
 function eveStats(gid, n){
   var ds = mrDates(gid); if(!n || n > ds.length) return null;
-  var day = days()[n-1]; var roll = ds[n-1].roll; var all = internsOf(gid);
-  var act = all.filter(function(i){ return !i.suspended && !isRefused(i.id); });
-  var qt = testItems().filter(function(t){ return t.dayIdx===n-1; })[0];
-  var quiz = act.map(function(i){ var r = qt ? testRec(i.id, qt.test) : null; return {id:i.id, name:i.name, r:r}; });
-  var got = quiz.filter(function(x){ return x.r; });
-  var items = day ? (day.items||[]) : [];
-  var lag = act.map(function(i){ var open = items.filter(function(it){ return isOpen(it, i.id); }); var done = open.filter(function(it){ return isDone(it, i.id); }).length; return {id:i.id, name:i.name, done:done, total:open.length}; })
-    .filter(function(x){ return x.total && x.done/x.total < 0.5; });
-  return {n:n, date:ds[n-1].key, dayTitle: day ? day.title : '', created:all.length, present:all.filter(function(i){ return rollHas(roll, i.id); }).length,
-    qt:qt, quiz:quiz, passed:got.filter(function(x){ return x.r.passed; }).length, failed:got.filter(function(x){ return !x.r.passed; }).length, none:quiz.length-got.length,
-    avg: got.length ? Math.round(got.reduce(function(a,x){ return a+x.r.best; },0)/got.length) : null, lag:lag};
+  var g = S.groups[gid]; var day = days()[n-1]; var roll = eveLastRoll(gid, n); var all = internsOf(gid);
+  var fin = all.filter(function(i){ return rollHas(roll, i.id); });
+  var topics = (day ? (day.items||[]) : []).filter(function(it){ return g.access && g.access[it.id] && it.type!=='survey' && !(it.type==='test' && it.gate); });
+  var acq = n===1 ? fin.map(function(i){ var p = prof(i.id); var age = Number(p.age);
+    var parts = [String(p.geo||'').trim(), age ? age+' '+plural(age,'год','года','лет') : '', String(p.note||'').replace(/\s*\n+\s*/g, ' ').trim()].filter(Boolean);
+    return {id:i.id, name:i.name, text:parts.join(', '), empty:!parts.length}; }) : null;
+  var resp = S.surveys.filter(function(r){ return r.groupId===gid && day && r.day===day.id; });
+  var by = {}; resp.forEach(function(r){ (by[respSid(r)] = by[respSid(r)] || []).push(r); });
+  var svs = Object.keys(by).map(function(id){ return {id:id, def: id==='__legacy' ? LEGACY_SV : svDefs()[id], resp:by[id]}; }).filter(function(x){ return x.def; });
+  var hasSv = !!(day && (day.items||[]).some(function(it){ return it.type==='survey'; }));
+  return {n:n, date:ds[n-1].key, dayTitle: day ? day.title : '', created:all.length, fin:fin.length, rollAt:roll && roll.startedAt, rollLive:!!(roll && roll.live), topics:topics, acq:acq, svs:svs, hasSv:hasSv};
 }
 function eveMessage(g, st){
-  var L = ['Итоги '+st.n+' дня стажировки'+(st.dayTitle?' («'+st.dayTitle+'»)':'')+', поток от '+ddmm(g.start)+(g.trainer?' - тренер '+g.trainer:''),
-    'Были на утренней перекличке - '+st.present+' из '+st.created];
-  if(st.qt){
-    L.push('Опросник '+st.n+'-го дня: сдали - '+st.passed+', не сдали - '+st.failed+', не проходили - '+st.none);
-    L.push('Результаты опросника:');
-    st.quiz.forEach(function(q){ L.push(q.name+' - '+(q.r ? q.r.best+'%'+(q.r.passed?'':' (не сдан)') : 'не проходил')); });
-    L.push('Средний результат по потоку - '+(st.avg==null?'нет данных':st.avg+'%'));
-  }
-  if(st.lag.length){ L.push('Отстают по темам дня:'); st.lag.forEach(function(x){ L.push(x.name+' - пройдено '+x.done+' из '+x.total); }); }
-  else L.push('Отстающих по темам дня нет');
+  var L = ['Добрый вечер', 'Итоги '+st.n+' дня стажировки, '+eveHead(g), 'Закончили день в составе '+st.fin+' человек (из '+st.created+')'];
+  if(st.topics.length){ L.push(''); L.push('Сегодня со стажёрами разобрали следующие темы:'); st.topics.forEach(function(it){ L.push(it.title); }); }
+  if(st.acq && st.acq.length){ L.push(''); L.push('ОС по знакомству'); st.acq.forEach(function(x, i){ L.push((i+1)+'. '+x.name+' - '+(x.empty ? 'данные в карточке не заполнены' : x.text)); }); }
   return L.join('\n');
+}
+function svSummaryText(sv){
+  var rs = sv.resp; var L = [(sv.def.title||'Анкета')+' · ответов: '+rs.length];
+  (sv.def.questions||[]).forEach(function(q, qi){ var sm = svQSummary(q, rs);
+    L.push(''); L.push((qi+1)+'. '+q.q);
+    if(!sm.n){ L.push('нет ответов'); return; }
+    if(sm.dist){ var nz = sm.dist.filter(function(d){ return d[1]; });
+      if(q.type==='rating' || q.type==='nps') nz = nz.slice().sort(function(a,b){ return Number(b[0])-Number(a[0]); });
+      else nz = nz.slice().sort(function(a,b){ return b[1]-a[1]; });
+      if(sm.avg!=null) L.push('Среднее: '+sm.avg.toFixed(1).replace('.', ',')+' из '+(q.type==='nps'?10:5)+(q.type==='nps' && sm.nps!=null ? ', индекс NPS: '+sm.nps : '')+' (ответов: '+sm.n+')');
+      L.push(nz.map(function(d){ return (q.type==='rating'||q.type==='nps' ? 'оценка '+d[0] : d[0])+' — '+d[1]; }).join('; '));
+      return; }
+    sm.texts.forEach(function(x){ L.push('— '+String(x.t).replace(/\s*\n+\s*/g, ' ').trim()+(x.name ? ' ('+x.name+')' : '')); });
+  });
+  return L.join('\n');
+}
+function eveSvMessage(g, st){
+  var L = ['Обратная связь стажёров · '+st.n+' день стажировки, '+eveHead(g)];
+  st.svs.forEach(function(sv){ L.push(''); L.push(svSummaryText(sv)); });
+  return L.join('\n');
+}
+function rcBox(id, title, msg, note){
+  var len = msg.length; var over = len > RC_LIMIT;
+  return '<section class="card" data-copybox aria-labelledby="'+id+'"><div class="row between"><h2 id="'+id+'">'+title+'</h2><span class="row"><span class="small num" style="color:'+(over?'var(--danger)':'var(--muted)')+'">'+len+' / '+RC_LIMIT+' знаков</span><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></span></div>'+
+    '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre>'+
+    (over ? '<span class="small" style="color:var(--danger)">Сообщение длиннее '+RC_LIMIT+' знаков — Rocket.Chat может его не принять. Отправьте его в две части.</span>' : '')+
+    (note ? '<span class="small muted">'+note+'</span>' : '')+'</section>';
+}
+function tEvening(g, gid, n, kseg, dayPick, xlBtn){
+  var st = eveStats(gid, n); var msg = eveMessage(g, st);
+  var rollNote = st.rollAt ? 'Состав — по последней перекличке дня ('+hhmm(st.rollAt)+(st.rollLive?', ещё идёт':'')+'), «из» — все стажёры группы.' : 'Перекличек в этот день не было.';
+  var miss = st.acq ? st.acq.filter(function(x){ return x.empty; }) : [];
+  var acqNote = st.acq ? ' «ОС по знакомству» собирается из карточек стажёров («Результаты → Стажёр → Данные стажёра»: гео, возраст, общая характеристика) по тем, кто был на последней перекличке.'+(miss.length ? ' <b style="color:var(--danger)">Не заполнено: '+miss.map(function(x){ return esc(x.name); }).join(', ')+'.</b>' : '') : '';
+  var box1 = rcBox('h-evm', 'Сообщение 1 · итоги дня', msg, rollNote+' Темы — открытые группе темы этого дня, без анкеты и утреннего теста.'+acqNote);
+  var answered = st.svs.reduce(function(a, sv){ return a + sv.resp.length; }, 0);
+  var box2 = st.svs.length ? rcBox('h-evs', 'Сообщение 2 · анкета обратной связи', eveSvMessage(g, st), 'Ответы этой группы за '+n+'-й день. В анонимной анкете имена не показываются.')
+    : '<section class="card" aria-labelledby="h-evs"><h2 id="h-evs">Сообщение 2 · анкета обратной связи</h2><p class="muted" style="margin:0">'+(st.hasSv ? 'Ответов на анкету этого дня пока нет — сообщение появится, когда стажёры её заполнят.' : 'В плане этого дня нет анкеты обратной связи.')+'</p></section>';
+  var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
+    '<div class="kpi"><span class="small muted">Закончили день</span><span class="v num">'+st.fin+' / '+st.created+'</span><span class="small muted">'+(st.rollAt?'перекличка '+hhmm(st.rollAt):'перекличек не было')+'</span></div>'+
+    '<div class="kpi"><span class="small muted">Тем разобрали</span><span class="v num">'+st.topics.length+'</span></div>'+
+    '<div class="kpi"><span class="small muted">Ответов в анкете ОС</span><span class="v num">'+answered+'</span></div></div>';
+  return head('Отчёты и доступы', esc(g.name)+' · итоги '+n+'-го дня · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+box1+box2;
 }
 function xlReports(gid){
   var rows = [['Поток','Тренер','Старт','День','Дата','Создано учёток','Явились на перекличку','Отсутствуют','Явка, %','Опросник дня','Средний результат, %']];
@@ -2219,17 +2268,6 @@ function tAccess2(g, gid, n, kseg, dayPick){
       '<div class="row"><button class="btn primary" type="button" data-act="acc-tpl-save">Сохранить шаблоны</button><button class="btn" type="button" data-act="acc-tpl-reset">Вернуть исходные</button></div>' : '<span class="small muted">Тексты общие для всех тренеров.</span>')+'</section>';
   return head('Отчёты и доступы', esc(g.name)+' · запрос доступов · '+n+'-й день', '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+'</div>')+top+rdsCard+crmCard+ksh+tpl;
 }
-function tEvening(g, gid, n, kseg, dayPick, xlBtn){
-  var st = eveStats(gid, n); var msg = eveMessage(g, st);
-  var msgBox = '<section class="card" data-copybox aria-labelledby="h-evm"><div class="row between"><h2 id="h-evm">Готовое сообщение · итоги дня</h2><span class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></span></div>'+
-    '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre><span class="small muted">Отправляйте в конце дня, когда опросник пройден. «Отстают» — отмечено меньше половины открытых тем дня.</span></section>';
-  var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
-    '<div class="kpi"><span class="small muted">Были на перекличке</span><span class="v num">'+st.present+' / '+st.created+'</span></div>'+
-    (st.qt ? '<div class="kpi"><span class="small muted">Опросник дня: сдали</span><span class="v num" style="color:var(--accent-ink)">'+st.passed+'</span><span class="small muted">не сдали '+st.failed+' · не проходили '+st.none+'</span></div><div class="kpi"><span class="small muted">Средний результат</span><span class="v num">'+(st.avg==null?'—':st.avg+'%')+'</span></div>' : '<div class="kpi"><span class="small muted">Опросник дня</span><span class="v num">—</span><span class="small muted">в этот день теста нет</span></div>')+
-    '<div class="kpi"><span class="small muted">Отстают по темам</span><span class="v num"'+(st.lag.length?' style="color:var(--danger)"':'')+'>'+st.lag.length+'</span></div></div>';
-  return head('Отчёты и доступы', esc(g.name)+' · итоги '+n+'-го дня · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+msgBox;
-}
-
 /* ---------- trainer: presentation ---------- */
 function tPres(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
