@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07a';
+var BUILD = '2026-12-07b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1625,6 +1625,16 @@ function curSlide(){
   if(liveMode && lv.sync && !S.ui.unsynced) return lv.slide||1;
   return S.ui.slide||1;
 }
+/* Стажёр дошёл до последнего слайда темы плана (сам листая или во время показа тренера) — тема засчитывается. */
+function presAutoDone(deckId, n){
+  if(S.role!=='intern' || !S.iid) return;
+  var due = allItems().filter(function(it){ return it.deck===deckId && it.slide && (it.type==='theory' || it.type==='meeting') && Math.max(it.slide, it.slideTo||it.slide)===n && isOpen(it) && !isDone(it); });
+  S.ui.autoDone = S.ui.autoDone || {};
+  due = due.filter(function(it){ return !S.ui.autoDone[it.id]; });
+  if(!due.length) return;
+  var p = {items:{}}; due.forEach(function(it){ S.ui.autoDone[it.id] = 1; p.items[it.id] = {status:'done', at:Date.now()}; });
+  setTimeout(function(){ saveProgress(p); }, 0);
+}
 function vPres(){
   var m = me(); var lv = liveOf(m.groupId);
   var deckId = presDeckId(); var dk = deck(deckId);
@@ -1643,6 +1653,7 @@ function vPres(){
   var key = deckId+'_'+view;
   var note = S.form['note-'+key] != null ? S.form['note-'+key] : ((P().notes && P().notes[key]) || '');
   var tps = topicsForSlide(deckId, view);
+  presAutoDone(deckId, view);
   return hd +
     slideHtml(s, view, total)+
     (tps.length ? '<div class="slidetopic"><span>Тема плана:</span>'+tps.map(function(i){ return '<span class="tpill tone-'+toneOf(i)+'">День '+(i.dayIdx+1)+' · '+esc(i.title)+'</span>'; }).join('')+'</div>' : '')+
