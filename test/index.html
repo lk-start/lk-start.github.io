@@ -297,6 +297,9 @@ body:not(.trainer) .main{padding-bottom:88px}
 .divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 
+@media (min-width:821px){
+  .side{position:sticky;top:0;align-self:flex-start;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--side-line) transparent}
+}
 @media (max-width:820px){
   .side{flex-basis:100%;padding-block:16px;gap:14px}
   .nav{flex-direction:row;overflow-x:auto;padding-bottom:4px}
@@ -799,7 +802,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07i';
+var BUILD = '2026-12-07j';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
