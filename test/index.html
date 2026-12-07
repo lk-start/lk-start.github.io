@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07c';
+var BUILD = '2026-12-07d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1523,24 +1523,41 @@ function vTests(){
   var right = t ? testPanel(t) : '<section class="card" style="flex:999 1 440px;min-width:0"><div class="empty" style="border:0"><h2>Выберите тест</h2><p style="margin:0">Тест открывается после того, как тренер откроет его в плане. Проходной балл и число попыток указаны в тесте.</p></div></section>';
   return head(tabTitle('tests'),'Опросники по итогам дней и финальный тест — с проходным баллом')+'<div class="cols">'+left+right+'</div>';
 }
+/* Разбор ответов для стажёра: где ошибся и (когда тест сдан или попытки кончились) какой ответ правильный. */
+function ansReview(tt, ans, reveal){
+  var qs = tt.questions || []; if(!qs.length || !ans) return '';
+  return '<div class="stack" style="gap:8px">'+qs.map(function(q, qi){ var a = ans[qi]; var ok = a===q.correct;
+    return '<div class="stack" style="gap:4px;padding:10px 12px;border:1px solid var(--line2);border-left:3px solid '+(ok?'var(--ok-ink)':'var(--danger)')+';border-radius:10px">'+
+      '<span class="small muted">Вопрос '+(qi+1)+'</span><b style="font-weight:600;line-height:1.4">'+esc(q.q)+'</b>'+
+      '<span class="small '+(ok?'ok-ink':'bad-ink')+'">'+(ok?'✓ ':'✗ ')+'Ваш ответ: '+(a==null?'нет ответа':esc((q.options||[])[a]||''))+'</span>'+
+      (!ok && reveal ? '<span class="small ok-ink">Правильный ответ: '+esc((q.options||[])[q.correct]||'')+'</span>' : '')+
+    '</div>'; }).join('')+
+    (reveal ? '' : '<p class="small muted" style="margin:0">Правильные ответы откроются, когда тест будет сдан или закончатся попытки. Пока — перечитайте материал по вопросам с ✗.</p>')+'</div>';
+}
 function testPanel(t){
   var tt = test(t.tid); if(!tt) return '<section class="card wide"><p>Тест не найден.</p></section>';
   var rec = P().tests && P().tests[t.tid];
   var attemptsLeft = (tt.attempts||3) - ((rec && rec.attempts)||0);
   if(t.result){
     var r = t.result;
+    var ansNow = tt.questions.map(function(q,i){ return t.answers[i]==null ? null : t.answers[i]; });
+    var revealNow = r.pct>=tt.pass || !!(rec && rec.passed) || attemptsLeft<=0;
     return '<section class="card" style="flex:999 1 440px;min-width:0" aria-live="polite"><span class="lbl">'+esc(tt.title)+'</span>'+
       '<h2 style="font-family:var(--f-display);font-size:40px" class="num">'+r.pct+'%</h2>'+
       '<span class="chip '+(r.pct>=tt.pass?'ok':'bad')+'" style="align-self:flex-start">'+(r.pct>=tt.pass?'Тест сдан':'Не сдан · нужно '+tt.pass+'%')+'</span>'+
       '<p style="margin:0">Правильных ответов: '+r.right+' из '+r.total+'.'+(r.wrong.length?' Ошибки в вопросах: '+r.wrong.join(', ')+'.':'')+'</p>'+
       '<p class="muted small" style="margin:0">Лучший результат: '+((P().tests&&P().tests[t.tid]&&P().tests[t.tid].best)||r.pct)+'%. Осталось попыток: '+Math.max(0,attemptsLeft)+'.</p>'+
-      '<div class="row">'+(attemptsLeft>0 && r.pct<100 ? '<button class="btn" type="button" data-act="test-retry">Пройти ещё раз</button>' : '')+'<button class="btn primary" type="button" data-act="test-close">Готово</button></div></section>';
+      '<div class="row">'+(attemptsLeft>0 && r.pct<100 ? '<button class="btn" type="button" data-act="test-retry">Пройти ещё раз</button>' : '')+'<button class="btn primary" type="button" data-act="test-close">Готово</button></div>'+
+      '<h3 style="margin:8px 0 0;font-size:17px">Разбор ответов</h3>'+ansReview(tt, ansNow, revealNow)+'</section>';
   }
   if(!t.started){
     return '<section class="card" style="flex:999 1 440px;min-width:0"><span class="lbl">Тест</span><h2>'+esc(tt.title)+'</h2>'+
       '<p style="margin:0" class="muted">'+tt.questions.length+' вопросов · проходной балл '+tt.pass+'% · попыток осталось '+Math.max(0,attemptsLeft)+'</p>'+
       (rec ? '<p style="margin:0">Ваш лучший результат: <b class="num">'+rec.best+'%</b>'+(rec.passed?' — тест сдан.':'.')+'</p>' : '')+
       (attemptsLeft>0 ? '<button class="btn primary" style="align-self:flex-start" type="button" data-act="test-start">Начать тест</button>' : '<p class="err" style="margin:0">Попытки закончились. Обратитесь к тренеру.</p>')+
+      (rec && rec.ans && (tt.questions||[]).length ? (function(){ var k = 'rv:'+t.tid; var op = !!S.ui.edOpen[k];
+        return '<button class="linkbtn" type="button" style="align-self:flex-start" data-act="ed-open" data-id="'+esc(k)+'" aria-expanded="'+op+'">'+(op?'Скрыть разбор':'Работа над ошибками: разбор последней попытки ('+rec.last+'%)')+'</button>'+
+          (op ? ansReview(tt, rec.ans, !!rec.passed || attemptsLeft<=0) : ''); })() : '')+
     '</section>';
   }
   var q = tt.questions[t.idx]; var sel = t.answers[t.idx];
