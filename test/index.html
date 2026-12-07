@@ -802,7 +802,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07k';
+var BUILD = '2026-12-07l';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1930,13 +1930,22 @@ function gateCard(gid){
   return '<section class="card" aria-labelledby="h-gt"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-gt">Утренний тест · '+esc(it.title||tt.title||'')+'</h2><span class="small muted">День '+(cur.day+1)+'. Пока стажёр не сдаст тест, остальной кабинет у него закрыт. «Пропустить тест» открывает кабинет без теста.</span></div><span class="num" style="font-family:var(--f-display);font-size:28px">'+done+' / '+list.length+'</span></div>'+
     '<div class="meter"><i style="width:'+(list.length?Math.round(done/list.length*100):0)+'%"></i></div>'+(list.length ? '<div>'+rowsHtml+'</div>' : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
 }
-/* После переклички: тренер правит отсутствующих, проверяет текст и подтверждает отправку отчёта */
+/* Сообщение по последней завершённой сегодня перекличке — для Rocket.Chat, чтобы HR искали отсутствующих.
+   Утренний отчёт отправляется из «Отчёты и доступы», здесь — только «после перерыва». */
+function rollMessage(g, r){
+  var byName = function(a,b){ return String(a.name||'').localeCompare(String(b.name||''), 'ru'); };
+  var ls = r.list||[]; var yes = ls.filter(function(x){ return x.at; }).sort(byName); var no = ls.filter(function(x){ return !x.at; }).sort(byName);
+  var L = ['После перерыва начали '+yes.length+' из '+ls.length,
+    'ВЗ '+dirName(g.dir||'soft')+(g.start?', поток от '+ddmm(g.start):'')+(g.trainer?', тренер '+g.trainer:''), ''];
+  L.push('Отсутствуют:'+(no.length?'':' нет')); no.forEach(function(x, i){ L.push((i+1)+'. '+x.name); });
+  L.push(''); L.push('Присутствуют:'+(yes.length?'':' нет')); yes.forEach(function(x, i){ L.push((i+1)+'. '+x.name); });
+  return L.join('\n');
+}
 function rollReportCard(gid){
-  var g = S.groups[gid]; var ds = mrDates(gid); if(!ds.length) return '';
-  var d = ds[ds.length-1]; if(d.key!==dkey(Date.now()) || d.roll.live) return '';
-  var st = mrStats(gid, d.n); var msg = mrMessage(g, st); var r = d.roll;
+  var g = S.groups[gid]; var r = rollsOf(gid)[0]; if(!g || !r || !r.startedAt || dkey(r.startedAt)!==dkey(Date.now())) return '';
+  var msg = rollMessage(g, r);
   var miss = (r.list||[]).filter(function(x){ return !x.at; });
-  return '<section class="card" data-copybox aria-labelledby="h-rr" style="border-color:var(--accent)"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-rr">Утренний отчёт · '+d.n+'-й день</h2><span class="small muted">Проверьте отсутствующих, при необходимости отметьте опоздавших и скопируйте отчёт.</span></div></div>'+
+  return '<section class="card" data-copybox aria-labelledby="h-rr" style="border-color:var(--accent)"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-rr">Перекличка · '+hhmm(r.startedAt)+(r.endedAt?'–'+hhmm(r.endedAt):'')+'</h2><span class="small muted">Сообщение для Rocket.Chat по последней перекличке. Если кто-то опоздал, отметьте его — текст обновится. Утренний отчёт — во вкладке «Отчёты и доступы».</span></div></div>'+
     (miss.length ? '<div>'+miss.map(function(x){ return '<div class="attn-row"><span><b>'+esc(x.name)+'</b> <span class="small muted">не отметился</span></span><button class="btn sm" type="button" data-act="roll-fix" data-r="'+esc(r.id)+'" data-id="'+esc(x.iid)+'">Отметить присутствующим</button></div>'; }).join('')+'</div>' : '<span class="small" style="color:var(--accent-ink)">Все на месте.</span>')+
     '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre>'+
     '<div class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></div></section>';
