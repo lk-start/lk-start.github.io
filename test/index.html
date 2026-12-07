@@ -799,7 +799,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07f';
+var BUILD = '2026-12-07g';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2451,8 +2451,18 @@ function rIntern(gid){
   var side = '<form class="card" style="display:flex" data-form="feedback" aria-labelledby="h-fbf"><h2 id="h-fbf">Обратная связь</h2><label class="field">Комментарий для стажёра<textarea id="fb-text" data-keep placeholder="Что получилось, на что обратить внимание">'+esc(f('fb-text'))+'</textarea></label><button class="btn primary" type="submit">Отправить стажёру</button>'+
     fb.map(function(e){ return '<div class="stack" style="gap:4px;padding-top:10px;border-top:1px solid var(--line2)"><span class="small muted">'+fmtTime(e.at)+'</span><p style="margin:0" class="small">'+esc(e.text)+'</p></div>'; }).join('')+
     (nk.length?'<h3 style="margin-top:8px">Заметки стажёра к слайдам</h3>'+nk.map(function(k){ var parts = k.split('_'); var dk = deck(parts[0]); return '<p class="small" style="margin:0;white-space:pre-line"><b>'+esc((dk?dk.title:'')+' · слайд '+parts[1])+':</b> '+esc(notes[k])+'</p>'; }).join(''):'')+'</form>';
+  /* Работа над ошибками: вопросы из тестов, в которых стажёр ошибся, и их статус повтора. */
+  var rvA = revAll(sel).sort(function(a,b){ return (a.e.fixed?1:0)-(b.e.fixed?1:0) || (a.e.at||0)-(b.e.at||0); });
+  var rvS = revStats(sel);
+  var revT = rvA.length ? '<section class="card"><div class="row between" style="align-items:flex-end"><h2>Работа над ошибками</h2><span class="small muted">'+rvA.length+' '+plural(rvA.length,'вопрос','вопроса','вопросов')+' · исправлено '+rvS.fixed+' · осталось '+rvS.pend+'</span></div>'+
+    '<div class="table-wrap"><table><thead><tr><th>Вопрос</th><th>Правильный ответ</th><th>Статус</th></tr></thead><tbody>'+rvA.map(function(x){ var e = x.e;
+      var tTitle = ((allItems(sel).filter(function(i){ return i.test===x.tid; })[0]||{}).title) || ((test(x.tid)||{}).title) || '';
+      var stTxt = e.fixed ? '<span class="ok-ink">Исправлен</span>'+(e.fixedAt?'<br><span class="small muted">'+esc(fmtDT(e.fixedAt))+'</span>':'')
+        : ((e.due||0) <= Date.now() ? '<span class="bad-ink">Ждёт повтора</span>' : 'Повтор '+esc(fmtTime(e.due)))+(e.st?'<br><span class="small muted">верно '+e.st+' из 2</span>':'');
+      return '<tr><td>'+esc(x.q.q)+'<br><span class="small muted">'+esc(tTitle)+(e.at?' · ошибка '+esc(fmtDT(e.at)):'')+'</span></td><td>'+esc((x.q.options||[])[x.q.correct]||'')+'</td><td>'+stTxt+'</td></tr>'; }).join('')+
+    '</tbody></table></div><span class="small muted">Вопрос считается исправленным после двух верных ответов на повторе подряд.</span></section>' : '';
   S.ui.rsel = sel;
-  return pick+info+'<div class="cols"><div class="wide stack" style="gap:20px">'+finCard(sel)+daysT+tests+svs+'</div><div class="narrow stack" style="gap:20px">'+profCard+side+phCard(sel)+'</div></div>';
+  return pick+info+'<div class="cols"><div class="wide stack" style="gap:20px">'+finCard(sel)+daysT+tests+revT+svs+'</div><div class="narrow stack" style="gap:20px">'+profCard+side+phCard(sel)+'</div></div>';
 }
 function phCard(sel){
   var st = S.ui.ph && S.ui.ph.iid===sel ? S.ui.ph : null; var body;
