@@ -463,6 +463,7 @@ html[data-theme=dark] [style*="#5E4100"]{color:var(--warn-ink)!important}
 .brk .btn.primary{background:#fff;color:#16171B;border-color:#fff}
 .ocrem{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--warn-soft);color:var(--warn-ink);margin-bottom:16px}
 .ocrem b{color:inherit}
+.todo-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px}
 
 /* ---------- светофор и карточка стажёра ---------- */
 .rk{display:inline-flex;align-items:center;gap:8px;font-weight:600}
@@ -826,7 +827,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-08b';
+var BUILD = '2026-12-08c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1332,13 +1333,15 @@ function ocReminder(){
   if(S.role!=='trainer') return '';
   var rows = groupList().filter(function(g){ return grpFinished(g.id); }).map(function(g){ return {g:g, n:ocMissing(g.id).length}; }).filter(function(x){ return x.n>0; });
   if(!rows.length) return '';
-  return rows.slice(0,3).map(function(x){ return '<div class="ocrem" role="status"><span><b>Поток «'+esc(x.g.name)+'» закончился, а у '+x.n+' '+plural(x.n,'стажёра','стажёров','стажёров')+' не проставлен итог.</b> Без итога статистика и доска почёта неполные.</span><button class="btn sm" type="button" data-act="oc-goto" data-g="'+esc(x.g.id)+'">Проставить итоги</button></div>'; }).join('');
+  /* Одна строка на все закончившиеся потоки; показывается только в «Результатах» и «Пульте» (см. viewShell). */
+  return '<div class="ocrem" role="status"><span><b>Не проставлены итоги:</b> '+rows.map(function(x){ return '«'+esc(x.g.name)+'» — '+x.n+' '+plural(x.n,'стажёр','стажёра','стажёров'); }).join(', ')+'</span><button class="btn sm" type="button" data-act="oc-goto" data-g="'+esc(rows[0].g.id)+'">Проставить</button></div>';
 }
 
 function render(){
   MRC = {};
   try{ checkNotifs(); }catch(e){}
   try{ fixStaleRuns(); }catch(e){}
+  try{ todoCheck(); }catch(e){}
   applyDir();
   var a = document.activeElement; var aid = a && a.id; var ss=null, se=null;
   try{ ss = a.selectionStart; se = a.selectionEnd; }catch(e){}
@@ -1492,7 +1495,7 @@ function viewShell(){
       themeSw()+'<div class="me"><div class="ava amber">Т</div><div class="who"><b>Тренер</b><small>Управление стажировкой</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
     var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-settings':tSettings}[S.view] || tAccess);
-    body = (/^t-(access|results|roll|morning|risk)$/.test(S.view||'t-access') ? ocReminder() : '')+(S.view==='t-pres' ? brkPickCard() : '')+bodyFn();
+    body = (/^t-(results|pult)$/.test(S.view||'t-access') ? ocReminder() : '')+(S.view==='t-pres' ? brkPickCard() : '')+bodyFn();
   }
   if(S.role==='intern' && S.view==='tests' && S.ui.rev) body = revView();
   else if(S.role==='intern' && S.view==='tests' && !S.ui.test) body = revCard()+body;
@@ -1799,15 +1802,24 @@ function curSlide(){
   if(liveMode && lv.sync && !S.ui.unsynced) return lv.slide||1;
   return S.ui.slide||1;
 }
-/* Стажёр дошёл до последнего слайда темы плана (сам листая или во время показа тренера) — тема засчитывается (теория, встреча, практика). */
+/* Тема со слайдами (открывается в «Презентации»): засчитывается, только когда стажёр дошёл до последнего слайда темы
+   (сам листая или во время показа тренера). Само открытие темы её не засчитывает (с 2026-12-08c; засчитанные раньше остаются).
+   По дороге сохраняется, до какого слайда дошёл стажёр: progress.items[id].sl. */
+function slideItem(it){ return !!(it && it.deck && deck(it.deck) && !tabHidden('pres') && it.type!=='test' && it.type!=='survey' && !it.sim); }
+function slideStart(it){ return Number(it.slide)||1; }
+function slideEnd(it){ var dk = deck(it.deck); var a = Number(it.slide)||0; return a ? Math.max(a, Number(it.slideTo)||a) : (dk ? dk.slides.length : 1); }
 function presAutoDone(deckId, n){
   if(S.role!=='intern' || !S.iid) return;
-  var due = allItems().filter(function(it){ return it.deck===deckId && it.slide && (it.type==='theory' || it.type==='meeting' || it.type==='practice') && Math.max(it.slide, it.slideTo||it.slide)===n && isOpen(it) && !isDone(it); });
-  S.ui.autoDone = S.ui.autoDone || {};
-  due = due.filter(function(it){ return !S.ui.autoDone[it.id]; });
-  if(!due.length) return;
-  var p = {items:{}}; due.forEach(function(it){ S.ui.autoDone[it.id] = 1; p.items[it.id] = {status:'done', at:Date.now()}; });
-  setTimeout(function(){ saveProgress(p); }, 0);
+  S.ui.autoDone = S.ui.autoDone || {}; S.ui.slSeen = S.ui.slSeen || {};
+  var pr = P(), p = {items:{}}, any = false;
+  allItems().forEach(function(it){
+    if(it.deck!==deckId || !slideItem(it) || !isOpen(it) || isDone(it) || S.ui.autoDone[it.id]) return;
+    var a = slideStart(it), b = slideEnd(it); if(n < a || n > b) return;
+    if(n === b){ S.ui.autoDone[it.id] = 1; p.items[it.id] = {status:'done', at:Date.now(), sl:n}; any = true; return; }
+    var old = Math.max(S.ui.slSeen[it.id]||0, Number(pr.items && pr.items[it.id] && pr.items[it.id].sl)||0);
+    if(n > old){ S.ui.slSeen[it.id] = n; p.items[it.id] = {sl:n}; any = true; }
+  });
+  if(any) setTimeout(function(){ saveProgress(p); }, 0);
 }
 function vPres(){
   var m = me(); var lv = liveOf(m.groupId);
@@ -2180,12 +2192,56 @@ function svDue(d, di){
 var svLateWas = null;
 setInterval(function(){ var l = svLate(); if(svLateWas !== null && l !== svLateWas && S.role==='intern' && (S.view==='home' || S.view==='plan' || !S.view)) render(); svLateWas = l; }, 60000);
 /* Обязательное на сегодня: опросник/ДЗ и анкета открытых дней, ещё не выполненные */
+/* Непройденные темы стажёра: открытые и не пройденные, кроме организационных, встреч, устного финала и утреннего теста.
+   Не попадают: тест без оставшихся попыток, анкета дня, которую ещё рано заполнять (svDue), слайды, которые ещё не открыты. */
+function todoList(){
+  var ds = days(), p = P(), out = [];
+  ds.forEach(function(d, di){ (d.items||[]).forEach(function(it){
+    if(!trkOk(it) || !isOpen(it) || isDone(it)) return;
+    if(it.type==='org' || it.type==='meeting' || it.oral || it.gate) return;
+    if(it.type==='test'){ var tt = it.test && test(it.test); if(!tt) return; var r = p.tests && p.tests[it.test]; if(r && (r.attempts||0) >= (tt.attempts||3)) return; }
+    if(it.type==='survey' && !svDue(d, di)) return;
+    if(slideItem(it) && slideLimit(it.deck) < slideEnd(it)) return;
+    out.push({it:it, di:di});
+  }); });
+  return out;
+}
+/* Окно «У вас остались непройденные темы»: первый вход за день и ещё раз после 17:00 МСК (если темы так и не пройдены).
+   Не показывается во время переклички, утреннего теста, теста/анкеты и показа тренера — откроется, когда стажёр освободится. */
+function todoBusy(){
+  var m = me(); if(!m || S.dormant || S.ui.modal || S.player) return true;
+  var lv = liveOf(m.groupId); if(lv.active || (lv.roll && lv.roll.active)) return true;
+  if(gatePending()) return true;
+  if(S.view==='tests' && S.ui.test) return true;
+  if(S.view==='surveys' && S.ui.survey) return true;
+  return false;
+}
+function todoCheck(){
+  if(S.role!=='intern' || !S.iid || !S.loaded.progress || !S.loaded.interns || !S.loaded.groups || !days().length || todoBusy()) return false;
+  var now = new Date(Date.now()+3*3600000), dk = now.toISOString().slice(0,10), eve = now.getUTCHours() >= 17, key = 'lk-todo-'+S.iid, st = {};
+  try{ st = JSON.parse(localStorage.getItem(key)||'{}') || {}; }catch(e){}
+  if(st.d===dk && (st.e || !eve)) return false;
+  try{ localStorage.setItem(key, JSON.stringify({d:dk, e:eve?1:0})); }catch(e){}
+  if(!todoList().length) return false;
+  S.ui.modal = {type:'todo'}; return true;
+}
+setInterval(function(){ try{ if(todoCheck()) render(); }catch(e){} }, 60000);
+function todoModal(){
+  var tl = todoList(); if(!tl.length){ S.ui.modal = null; return ''; }
+  return '<div class="modal-back" data-act="modal-close-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="h-todo"><div class="row between"><h2 id="h-todo" style="margin:0">У вас остались непройденные темы</h2><button class="btn sm" type="button" data-act="modal-close">Позже</button></div>'+
+    '<p style="margin:0;line-height:1.5">Изучите их, пока день не закончился.</p>'+
+    '<div class="stack" style="gap:8px">'+tl.slice(0,5).map(function(o){ return '<div class="todo-row"><span class="stack" style="gap:2px;min-width:0"><b>'+esc(o.it.title||'')+'</b><span class="small muted">День '+(o.di+1)+' · '+esc(TYPE[o.it.type]||'')+'</span></span><button class="btn sm primary" type="button" data-act="open-item" data-id="'+esc(o.it.id)+'">Открыть</button></div>'; }).join('')+'</div>'+
+    (tl.length>5 ? '<span class="small muted">и ещё '+(tl.length-5)+' '+plural(tl.length-5,'тема','темы','тем')+' — все видны в плане</span>' : '')+
+    (tabHidden('plan') ? '' : '<button class="btn" type="button" data-act="todo-plan" style="align-self:flex-start">Весь план</button>')+
+  '</div></div>';
+}
+/* Плашка на главной и в плане: сколько тем не пройдено, обязательные (тесты, анкеты) названы отдельно. */
 function mandBanner(){
-  var ds = days(); var out = [];
-  for(var di = ds.length-1; di >= 0; di--){ var mi = mandItems(ds[di]).filter(function(it){ return !isDone(it) && (it.type!=='survey' || svDue(ds[di], di)); }); if(mi.length){ out = mi.map(function(it){ return {it:it, di:di}; }); break; } }
-  if(!out.length) return '';
-  return '<section class="mand" aria-label="Обязательно сегодня"><div class="stack" style="gap:4px"><b style="color:var(--warn-ink)">Обязательно сегодня, до конца дня</b><span style="color:#5E4100">'+(out[0].di+1)+'-й день «'+esc(ds[out[0].di].title||'')+'»: выполните всё из списка справа.</span></div>'+
-    '<div class="row" style="gap:8px">'+out.map(function(o){ return '<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(o.it.id)+'">'+esc(mandLabel(o.it).replace(/^./, function(c){ return c.toUpperCase(); }))+' — не выполнено</button>'; }).join('')+'</div></section>';
+  if(S.role!=='intern') return '';
+  var tl = todoList(); if(!tl.length) return '';
+  var mand = tl.filter(function(o){ return o.it.type==='survey' || o.it.type==='test'; });
+  return '<section class="mand" aria-label="Непройденные темы"><div class="stack" style="gap:4px"><b style="color:var(--warn-ink)">Не пройдено: '+tl.length+' '+plural(tl.length,'тема','темы','тем')+'</b><span style="color:#5E4100">'+(mand.length ? 'Обязательно до конца дня: '+esc(mand.map(function(o){ return mandLabel(o.it); }).join(', '))+'.' : 'Изучите их, пока день не закончился.')+'</span></div>'+
+    '<button class="btn sm" type="button" data-act="todo-open">Показать</button></section>';
 }
 function xlRolls(gid){
   var g = S.groups[gid]; var rows = [['Дата','Начало','Конец','ФИО','Отметился','Время отметки']];
@@ -3497,6 +3553,7 @@ function parseVal(el){
 /* ---------- modal ---------- */
 function viewModal(){
   var m = S.ui.modal;
+  if(m.type==='todo') return todoModal();
   if(m.type==='article'){
     var a = article(m.id); if(!a) return '';
     var it = m.itemId ? itemById(m.itemId) : null;
@@ -3600,11 +3657,12 @@ function closePlayer(){ S.player = null; playerEl.innerHTML = ''; document.body.
 /* ---------- actions ---------- */
 function openItem(id){
   var it = itemById(id); if(!it || (S.role==='intern' && !isOpen(it))) return;
+  if(S.ui.modal && S.ui.modal.type==='todo') S.ui.modal = null;
   if(it.oral && it.type==='test' && S.role==='intern'){ toast('Финальное тестирование проводит тренер лично, вопросы задаются устно. Результат тренер внесёт сам.'); return; }
   if(it.type==='test' && it.test && test(it.test)){ S.view='tests'; S.ui.survey=null; var ct = S.ui.test; if(!(ct && ct.tid===it.test && ct.started && !ct.result)) S.ui.test = {tid:it.test, itemId:it.id, idx:0, answers:{}, started:false}; }
   else if(it.type==='survey'){ openSurvey({itemId:it.id, sid: it.survey && svDef(it.survey) ? it.survey : ''}); return; }
   else if(it.sim){ openPlayer(it.sim, it.id); return; }
-  else if(it.deck && deck(it.deck) && !tabHidden('pres')){ S.view='pres'; S.ui.freeDeck = it.deck; S.ui.slide = it.slide||1; S.ui.unsynced = true; if(S.role==='intern' && !isDone(it) && slideLimit(it.deck) >= (it.slide||1)){ var p={items:{}}; p.items[it.id]={status:'done', at:Date.now()}; saveProgress(p); } presencePing(); }
+  else if(it.deck && deck(it.deck) && !tabHidden('pres')){ S.view='pres'; S.ui.freeDeck = it.deck; S.ui.slide = it.slide||1; S.ui.unsynced = true; presencePing(); }
   else if(it.article && article(it.article)){ S.ui.modal = {type:'article', id:it.article, itemId:it.id}; }
   else { S.ui.modal = {type:'task', itemId:it.id}; }
   render(); window.scrollTo(0,0);
@@ -3692,6 +3750,8 @@ var A = {
   'dir-copy': function(){ var se = document.getElementById('dir-src'); var src = se ? se.value : ''; var cur = activeDir(); if(!src) return; var ps = DIR_KEYS.map(function(k){ var v = S.cAll[dirPath(k, src)]; return v ? bkSave(k, cur, 'Копирование из «'+dirName(src)+'»').then(function(){ return S.db.doc(dirPath(k, cur)).set(clone(v)); }).then(function(){ S.cAll[dirPath(k, cur)] = clone(v); }) : null; }).filter(Boolean);
     Promise.all(ps).then(function(){ S.draft = {}; S.dirty = {}; toast('Материалы направления «'+dirName(src)+'» скопированы в «'+dirName(cur)+'»'); render(); }, writeErr); },
   'modal-close': function(){ S.ui.modal=null; render(); },
+  'todo-open': function(){ S.ui.modal = {type:'todo'}; render(); },
+  'todo-plan': function(){ S.ui.modal = null; S.view = 'plan'; render(); window.scrollTo(0,0); },
   'modal-close-bg': function(el, e){ if(e.target===el){ S.ui.modal=null; render(); } },
   article: function(el){ S.ui.modal={type:'article', id:el.dataset.id}; render(); },
   'kb-cat': function(el){ S.ui.kbCat = el.dataset.c; render(); },
