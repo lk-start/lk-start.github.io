@@ -209,6 +209,9 @@ td:first-child,th:first-child{padding-left:0}
 .qbar span{flex:1;height:6px;border-radius:3px;background:var(--line2)}
 .qbar span.done{background:var(--amber)}
 .qbar span.cur{background:var(--amber)}
+.qtimer{flex:1;height:8px;border-radius:4px;background:var(--line2);overflow:hidden}
+.qtimer span{display:block;height:100%;background:var(--ok-ink);border-radius:4px;transition:width .25s linear}
+.qtimer.low span{background:var(--danger)}
 .rating{display:flex;gap:6px;flex-wrap:wrap}
 .rating label{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:600}
 .rating input{position:absolute;opacity:0;pointer-events:none}
@@ -821,7 +824,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-07s';
+var BUILD = '2026-12-08a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1333,6 +1336,7 @@ function ocReminder(){
 function render(){
   MRC = {};
   try{ checkNotifs(); }catch(e){}
+  try{ fixStaleRuns(); }catch(e){}
   applyDir();
   var a = document.activeElement; var aid = a && a.id; var ss=null, se=null;
   try{ ss = a.selectionStart; se = a.selectionEnd; }catch(e){}
@@ -1626,6 +1630,59 @@ function ansReview(tt, ans, reveal){
     '</div>'; }).join('')+
     (reveal ? '' : '<p class="small muted" style="margin:0">Правильные ответы откроются, когда тест будет сдан или закончатся попытки. Пока — перечитайте материал по вопросам с ✗.</p>')+'</div>';
 }
+/* Таймер теста: секунд на каждый вопрос (по умолчанию 30; 0 — без таймера). */
+function qSec(tt){ var v = tt && tt.qsec; if(v==='' || v==null) return 30; v = Number(v)||0; return v>0 ? Math.max(5, Math.round(v)) : 0; }
+/* Подсчёт и сохранение попытки — общий для «Завершить», конца времени и незаконченной попытки. */
+function testFinalize(tid, itemId, answers){
+  var tt = test(tid); if(!tt) return null; var right=0, wrong=[];
+  tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) right++; else wrong.push(i+1); });
+  var pct = Math.round(right/tt.questions.length*100);
+  var rec = (P().tests && P().tests[tid]) || {};
+  var best = Math.max(rec.best||0, pct); var passed = best >= tt.pass;
+  var ans = tt.questions.map(function(q,i){ return answers[i]==null ? null : answers[i]; });
+  var patch = {tests:{}, runs:{}}; patch.runs[tid] = null;
+  patch.tests[tid] = {best:best, last:pct, attempts:(rec.attempts||0)+1, passed:passed, at:Date.now(), ans:ans, hist:(rec.hist||[]).concat([{pct:pct, at:Date.now()}]).slice(-20)};
+  if(passed && itemId){ patch.items = {}; patch.items[itemId] = {status:'done', at:Date.now()}; }
+  var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) return; var k = tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:revMorning(1), st:0, fixed:false}; });
+  saveProgress(patch);
+  return {pct:pct, right:right, total:tt.questions.length, wrong:wrong};
+}
+/* Начало попытки: отмечаем её в прогрессе, чтобы обновление страницы не давало начать заново. */
+function testBegin(tid, itemId){
+  var now = Date.now();
+  S.ui.test = {tid:tid, itemId:itemId, idx:0, answers:{}, started:true, qAt:now, run:now};
+  var p = {runs:{}}; p.runs[tid] = {at:now, itemId:itemId||null, ans:[]}; saveProgress(p);
+}
+/* Попытка ещё числится открытой в прогрессе (её не закрыла другая вкладка/устройство). */
+function runAlive(t){ if(S.role!=='intern') return true; var r = (P().runs||{})[t.tid]; return !!(r && r.at===t.run); }
+function testFinishNow(){ var t = S.ui.test; if(!t || t.result) return; if(!runAlive(t)){ S.ui.test = null; return; } t.result = testFinalize(t.tid, t.itemId, t.answers); }
+/* Переход к следующему вопросу (или завершение на последнем); at — момент старта следующего вопроса. */
+function testAdvance(at){ var t = S.ui.test; var tt = t && test(t.tid); if(!tt || t.result) return;
+  if(t.idx < tt.questions.length-1){ t.idx++; t.qAt = at; } else testFinishNow(); }
+/* Незаконченная попытка (ушёл со страницы / обновил / открыл другой тест) — засчитываем с теми ответами, что успел дать. */
+var RUNFIX = false;
+function fixStaleRuns(){
+  if(RUNFIX || S.role!=='intern' || !S.iid) return; var runs = P().runs || {}; var t = S.ui.test;
+  var stale = Object.keys(runs).filter(function(tid){ var r = runs[tid]; if(!r || !test(tid)) return false; return !(t && t.started && !t.result && t.tid===tid && t.run===r.at); });
+  if(!stale.length) return; RUNFIX = true;
+  setTimeout(function(){ var msg = [];
+    stale.forEach(function(tid){ var r = (P().runs||{})[tid]; if(!r) return; var cur = S.ui.test; if(cur && cur.started && !cur.result && cur.tid===tid && cur.run===r.at) return;
+      var a = {}; (r.ans||[]).forEach(function(v,i){ if(v!=null) a[i] = v; });
+      var res = testFinalize(tid, r.itemId, a); if(res) msg.push('«'+(test(tid).title||'Тест')+'» — '+res.pct+'%'); });
+    RUNFIX = false;
+    if(msg.length) toast('Незаконченная попытка засчитана: '+msg.join(', ')+'.'); }, 0);
+}
+setInterval(function(){
+  var t = S.ui.test; if(!t || !t.started || t.result || !t.qAt || S.dormant) return;
+  if(!runAlive(t)){ S.ui.test = null; if(S.view==='tests') render(); return; }
+  var tt = test(t.tid); var sec = qSec(tt); if(!sec) return;
+  var ms = sec*1000, now = Date.now(), moved = false;
+  while(S.ui.test===t && !t.result && now >= t.qAt + ms){ moved = true; testAdvance(t.qAt + ms); }
+  if(moved){ if(S.view==='tests') render(); return; }
+  var left = t.qAt + ms - now, el = document.getElementById('tq-left'), bar = document.getElementById('tq-tbar');
+  if(el) el.textContent = Math.ceil(left/1000);
+  if(bar){ bar.style.width = Math.max(0, left/ms*100)+'%'; bar.parentNode.classList.toggle('low', left <= 10000); }
+}, 250);
 function testPanel(t){
   var tt = test(t.tid); if(!tt) return '<section class="card wide"><p>Тест не найден.</p></section>';
   var rec = P().tests && P().tests[t.tid];
@@ -1645,6 +1702,8 @@ function testPanel(t){
   if(!t.started){
     return '<section class="card" style="flex:999 1 440px;min-width:0"><span class="lbl">Тест</span><h2>'+esc(tt.title)+'</h2>'+
       '<p style="margin:0" class="muted">'+tt.questions.length+' вопросов · проходной балл '+tt.pass+'% · попыток осталось '+Math.max(0,attemptsLeft)+'</p>'+
+      (qSec(tt) ? '<p style="margin:0" class="small">⏱ На каждый вопрос — <b>'+qSec(tt)+' секунд</b>. Время вышло — тест сам переходит к следующему вопросу, вопрос без ответа считается ошибкой. Вернуться к прошлому вопросу нельзя.</p>' : '')+
+      '<p style="margin:0" class="small muted">Если закрыть или обновить страницу посреди теста, попытка засчитается с теми ответами, что вы успели дать.</p>'+
       (rec ? '<p style="margin:0">Ваш лучший результат: <b class="num">'+rec.best+'%</b>'+(rec.passed?' — тест сдан.':'.')+'</p>' : '')+
       (attemptsLeft>0 ? '<button class="btn primary" style="align-self:flex-start" type="button" data-act="test-start">Начать тест</button>' : '<p class="err" style="margin:0">Попытки закончились. Обратитесь к тренеру.</p>')+
       (rec && rec.ans && (tt.questions||[]).length ? (function(){ var k = 'rv:'+t.tid; var op = !!S.ui.edOpen[k];
@@ -1654,14 +1713,17 @@ function testPanel(t){
   }
   var q = tt.questions[t.idx]; var sel = t.answers[t.idx];
   var bar = tt.questions.map(function(_,i){ return '<span class="'+(i<t.idx?'done':(i===t.idx?'cur':''))+'"></span>'; }).join('');
+  var sec = qSec(tt), left = sec ? Math.max(0, (t.qAt||Date.now()) + sec*1000 - Date.now()) : 0;
+  var timer = sec ? '<div class="row" style="gap:10px;align-items:center"><div class="qtimer'+(left<=10000?' low':'')+'" aria-hidden="true"><span id="tq-tbar" style="width:'+(left/(sec*10))+'%"></span></div>'+
+    '<span class="small" style="font-weight:600;min-width:64px;text-align:right">⏱ <span id="tq-left" class="num">'+Math.ceil(left/1000)+'</span> сек</span></div>' : '';
   return '<section class="card" style="flex:999 1 440px;min-width:0" aria-labelledby="h-q">'+
     '<span class="small muted" style="font-weight:600">'+esc(tt.title)+' — вопрос '+(t.idx+1)+' из '+tt.questions.length+'</span>'+
-    '<div class="qbar" aria-hidden="true">'+bar+'</div>'+
+    '<div class="qbar" aria-hidden="true">'+bar+'</div>'+timer+
     '<h2 id="h-q" style="font-size:20px;line-height:1.4">'+esc(q.q)+'</h2>'+
     '<fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px"><legend class="small muted" style="margin-bottom:10px">Выберите один вариант</legend>'+
     q.options.map(function(o,i){ return '<label class="q-opt'+(sel===i?' sel':'')+'"><input type="radio" name="tq" id="tq-'+t.idx+'-'+i+'" data-act="answer" data-i="'+i+'"'+(sel===i?' checked':'')+'>'+esc(o)+'</label>'; }).join('')+
     '</fieldset>'+
-    '<div class="row between"><button class="btn" type="button" data-act="test-prev"'+(t.idx===0?' disabled':'')+'>Назад</button>'+
+    '<div class="row between">'+(sec ? '<span></span>' : '<button class="btn" type="button" data-act="test-prev"'+(t.idx===0?' disabled':'')+'>Назад</button>')+
     (t.idx < tt.questions.length-1 ? '<button class="btn primary" type="button" data-act="test-next"'+(sel==null?' disabled':'')+'>Далее</button>' : '<button class="btn primary" type="button" data-act="test-finish"'+(sel==null?' disabled':'')+'>Завершить тест</button>')+'</div>'+
   '</section>';
 }
@@ -3061,9 +3123,10 @@ function stTests(){
       '<label class="field" style="flex:2 1 280px">Название теста'+inp('tt-'+cur+'-t','tests',base+'.title','Например, Тест по итогам дня 1')+'</label>'+
       '<label class="field" style="flex:0 1 150px">Проходной балл, %<input id="tt-'+cur+'-p" class="input" type="number" min="0" max="100"'+bind('tests',base+'.pass',' data-fmt="num"')+' value="'+esc(t.pass==null?80:t.pass)+'"></label>'+
       '<label class="field" style="flex:0 1 150px">Попыток<input id="tt-'+cur+'-a" class="input" type="number" min="1" max="20"'+bind('tests',base+'.attempts',' data-fmt="num"')+' value="'+esc(t.attempts==null?3:t.attempts)+'"></label>'+
+      (t.oral ? '' : '<label class="field" style="flex:0 1 170px">Секунд на вопрос<input id="tt-'+cur+'-s" class="input" type="number" min="0" max="600" title="0 — без таймера"'+bind('tests',base+'.qsec',' data-fmt="num"')+' value="'+esc(t.qsec==null||t.qsec===''?30:t.qsec)+'"></label>')+
       (tconf ? '<button class="btn sm danger" type="button" data-act="test-del-yes">Удалить тест</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm danger" type="button" data-act="confirm" data-c="test:'+esc(cur)+'">Удалить тест</button>')+
     '</div><label class="check"><input type="checkbox" id="tt-'+cur+'-or"'+bind('tests',base+'.oral',' data-fmt="bool" data-rerender="1"')+(t.oral?' checked':'')+'>Устный финал: открытые вопросы с эталонным ответом. Вопросы и ответы видит только тренер — стажёру они не загружаются вовсе</label>'+
-    (t.oral ? '<p class="hint">Тренер задаёт вопросы вслух в «Результаты → карточка стажёра» и отмечает «Верно / Неверно». В плане у темы с этим тестом должна стоять галочка «Устный финал».</p>' : '<p class="hint">Чтобы тест появился у стажёров, привяжите его к теме плана: «План стажировки → ⋯ → Тест» и откройте эту тему в доступах.</p>')+'</section>'+
+    (t.oral ? '<p class="hint">Тренер задаёт вопросы вслух в «Результаты → карточка стажёра» и отмечает «Верно / Неверно». В плане у темы с этим тестом должна стоять галочка «Устный финал».</p>' : '<p class="hint">Чтобы тест появился у стажёров, привяжите его к теме плана: «План стажировки → ⋯ → Тест» и откройте эту тему в доступах. «Секунд на вопрос»: по умолчанию 30, время вышло — тест переходит к следующему вопросу; 0 — без таймера.</p>')+'</section>'+
     '<section class="stack" style="gap:8px"><div class="row between"><h2>Вопросы · '+(t.questions||[]).length+'</h2><button class="btn primary sm" type="button" data-act="q-add">+ Вопрос</button></div>'+qs+'<button class="btn" type="button" data-act="q-add" style="align-self:flex-start">+ Добавить вопрос</button></section>';
 }
 
@@ -3530,7 +3593,7 @@ function closePlayer(){ S.player = null; playerEl.innerHTML = ''; document.body.
 function openItem(id){
   var it = itemById(id); if(!it || (S.role==='intern' && !isOpen(it))) return;
   if(it.oral && it.type==='test' && S.role==='intern'){ toast('Финальное тестирование проводит тренер лично, вопросы задаются устно. Результат тренер внесёт сам.'); return; }
-  if(it.type==='test' && it.test && test(it.test)){ S.view='tests'; S.ui.survey=null; S.ui.test = {tid:it.test, itemId:it.id, idx:0, answers:{}, started:false}; }
+  if(it.type==='test' && it.test && test(it.test)){ S.view='tests'; S.ui.survey=null; var ct = S.ui.test; if(!(ct && ct.tid===it.test && ct.started && !ct.result)) S.ui.test = {tid:it.test, itemId:it.id, idx:0, answers:{}, started:false}; }
   else if(it.type==='survey'){ openSurvey({itemId:it.id, sid: it.survey && svDef(it.survey) ? it.survey : ''}); return; }
   else if(it.sim){ openPlayer(it.sim, it.id); return; }
   else if(it.deck && deck(it.deck) && !tabHidden('pres')){ S.view='pres'; S.ui.freeDeck = it.deck; S.ui.slide = it.slide||1; S.ui.unsynced = true; if(S.role==='intern' && !isDone(it) && slideLimit(it.deck) >= (it.slide||1)){ var p={items:{}}; p.items[it.id]={status:'done', at:Date.now()}; saveProgress(p); } presencePing(); }
@@ -3647,24 +3710,14 @@ var A = {
     saveProfile(iid, {fin:fin, finQ:c.ans||null, finOk:c.ans?c.ok:null}).then(function(){ render(); }); },
   'gate-skip': function(el){ var iid = el.dataset.id, itId = el.dataset.it; var m = S.interns[iid]; if(!m) return; var gs = {}; gs[itId] = el.dataset.on==='1'; /* false, а не delete: update сливает объекты */
     S.db.doc('interns/'+iid).update({gateSkip:gs}).then(function(){ toast(el.dataset.on==='1' ? 'Тест пропущен: кабинет у стажёра открыт' : 'Тест снова обязателен'); }, writeErr); },
-  'test-start': function(){ S.ui.test.started = true; S.ui.test.idx=0; S.ui.test.answers={}; render(); },
-  answer: function(el){ S.ui.test.answers[S.ui.test.idx] = Number(el.dataset.i); render(); },
-  'test-next': function(){ S.ui.test.idx++; render(); },
-  'test-prev': function(){ S.ui.test.idx = Math.max(0, S.ui.test.idx-1); render(); },
-  'test-finish': function(){
-    var t = S.ui.test; var tt = test(t.tid); var right=0, wrong=[];
-    tt.questions.forEach(function(q,i){ if(t.answers[i]===q.correct) right++; else wrong.push(i+1); });
-    var pct = Math.round(right/tt.questions.length*100);
-    var rec = (P().tests && P().tests[t.tid]) || {};
-    var best = Math.max(rec.best||0, pct); var passed = best >= tt.pass;
-    var ans = tt.questions.map(function(q,i){ return t.answers[i]==null ? null : t.answers[i]; });
-    var patch = {tests:{}}; patch.tests[t.tid] = {best:best, last:pct, attempts:(rec.attempts||0)+1, passed:passed, at:Date.now(), ans:ans, hist:(rec.hist||[]).concat([{pct:pct, at:Date.now()}]).slice(-20)};
-    if(passed){ patch.items = {}; patch.items[t.itemId] = {status:'done', at:Date.now()}; }
-    var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(t.answers[i]===q.correct) return; var k = t.tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:revMorning(1), st:0, fixed:false}; });
-    saveProgress(patch);
-    t.result = {pct:pct, right:right, total:tt.questions.length, wrong:wrong}; render();
-  },
-  'test-retry': function(){ var t=S.ui.test; S.ui.test = {tid:t.tid, itemId:t.itemId, idx:0, answers:{}, started:true}; render(); },
+  'test-start': function(){ var t = S.ui.test; if(!t) return; testBegin(t.tid, t.itemId); render(); },
+  answer: function(el){ var t = S.ui.test; if(!t || !t.started || t.result) return; t.answers[t.idx] = Number(el.dataset.i);
+    var tt = test(t.tid); if(tt){ var p = {runs:{}}; p.runs[t.tid] = {ans: tt.questions.map(function(q,i){ return t.answers[i]==null ? null : t.answers[i]; })}; saveProgress(p); }
+    render(); },
+  'test-next': function(){ testAdvance(Date.now()); render(); },
+  'test-prev': function(){ var t = S.ui.test; if(qSec(test(t.tid))) return; t.idx = Math.max(0, t.idx-1); render(); },
+  'test-finish': function(){ testFinishNow(); render(); },
+  'test-retry': function(){ var t=S.ui.test; testBegin(t.tid, t.itemId); render(); },
   'test-close': function(){ S.ui.test=null; render(); },
   rate: function(el){ S.form['sv-'+el.dataset.q] = Number(el.dataset.n); render(); },
   'sv-anon': function(){ S.form['sv-anon'] = !S.form['sv-anon']; render(); },
