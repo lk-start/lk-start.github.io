@@ -827,7 +827,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-08c';
+var BUILD = '2026-12-08d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1299,12 +1299,14 @@ function themeSw(){ var t = themeGet(); var b = function(k, l){ return '<button 
 function brkOf(gid){ var b = gid && liveOf(gid).brk; return (b && b.until && b.until > Date.now()) ? b : null; }
 function mmss(ms){ var t = Math.max(0, Math.ceil(ms/1000)); var m = Math.floor(t/60), sec = t%60; return m+':'+(sec<10?'0':'')+sec; }
 function mskHM(ts){ try{ return new Date(ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:TZ}); }catch(e){ return ''; } }
+/* Время Казахстана: с 01.03.2024 вся страна в UTC+5. Считаем вручную — в старых браузерах база часовых поясов может быть устаревшей. */
+function kzHM(ts){ var d = new Date(Number(ts) + 5*3600000); var h = d.getUTCHours(), m = d.getUTCMinutes(); return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
 function brkOverlay(){
   var gid = S.role==='intern' ? (me()||{}).groupId : curGid(); var b = brkOf(gid); if(!b) return '';
   if(S.role==='trainer' && (S.view!=='t-pres' || S.ui.brkHide)) return '';
   return '<div class="brk" role="dialog" aria-modal="true" aria-label="Перерыв"><div class="brk-in"><span class="lbl">ПЕРЕРЫВ'+(b.label?' · '+esc(b.label):'')+'</span>'+
     '<b class="brk-t" id="brk-left" data-until="'+b.until+'">'+mmss(b.until-Date.now())+'</b>'+
-    '<span style="font-size:18px">Вернёмся в '+mskHM(b.until)+' по МСК</span>'+
+    '<span style="font-size:18px">Вернёмся в '+kzHM(b.until)+' по времени Казахстана</span><span class="small" style="opacity:.7">'+mskHM(b.until)+' по МСК</span>'+
     (S.role==='trainer' ? '<div class="row" style="gap:10px;justify-content:center;margin-top:8px"><button class="btn" type="button" data-act="brk-add">+5 минут</button><button class="btn primary" type="button" data-act="brk-stop">Закончить перерыв</button><button class="btn" type="button" data-act="brk-hide">Свернуть</button></div>' : '')+
   '</div></div>';
 }
@@ -1316,9 +1318,9 @@ setInterval(function(){
 }, 1000);
 function brkPickCard(){
   if(!S.ui.brkPick) return '';
-  var opts = [5,10,15,20,30];
+  var opts = [5,10,15,20,30,60];
   return '<section class="card" style="margin-bottom:16px" aria-label="Перерыв"><div class="row between"><b>Перерыв для группы</b><button class="linkbtn" type="button" data-act="brk-cancel">Отмена</button></div>'+
-    '<div class="row" style="gap:8px">'+opts.map(function(m){ return '<button class="btn" type="button" data-act="brk-start" data-m="'+m+'">'+m+' минут</button>'; }).join('')+'</div>'+
+    '<div class="row" style="gap:8px">'+opts.map(function(m){ return '<button class="btn" type="button" data-act="brk-start" data-m="'+m+'">'+(m===60?'60 минут · обед':m+' минут')+'</button>'; }).join('')+'</div>'+
     '<span class="small muted">У стажёров на весь экран появится таймер обратного отсчёта.</span></section>';
 }
 
