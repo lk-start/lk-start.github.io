@@ -732,6 +732,13 @@ function isDone(it, iid){
 function gateList(iid){ var out = []; var ds = days(iid); ds.forEach(function(d, di){ (d.items||[]).forEach(function(it){ if(it.gate && !it.oral && it.type==='test' && it.test && test(it.test) && trkOk(it, iid)) out.push({it:it, day:di, mat: di>0 ? ds[di-1].id : null}); }); }); return out; }
 function gateAbsent(g, iid){ var m = S.interns[iid||S.iid]; return !!(g.mat && m && m.absent && m.absent[g.mat]); }
 function gateTried(r){ return !!r && ((r.attempts||0) - (r.abd||0)) > 0; } /* хотя бы одна попытка доведена до конца */
+/* Попытки теста: attempts = 0 — без ограничений (тест нужно сдать хотя бы раз), пусто — 3. */
+function attMax(tt){ var a = tt && tt.attempts; if(a===0 || a==='0') return Infinity; return Number(a)||3; }
+function attUnl(tt){ return attMax(tt)===Infinity; }
+function attLeft(tt, r){ return attMax(tt) - ((r && r.attempts)||0); }
+function attOut(tt, r){ return !!r && !r.passed && attLeft(tt, r) <= 0; }
+/* Тест не сдан и требует внимания: при безлимитных попытках — сразу после неудачи, иначе — когда попытки кончились. */
+function testFailed(tt, r){ return !!r && !r.passed && (attUnl(tt) || attOut(tt, r)); }
 function gateDone(it, iid){ var r = P(iid).tests && P(iid).tests[it.test]; if(gateTried(r)) return true; var m = S.interns[iid||S.iid]; return !!(m && m.gateSkip && m.gateSkip[it.id]); }
 function gatePending(iid){ return gateList(iid).filter(function(x){ return isOpen(x.it, iid) && !gateAbsent(x, iid) && !gateDone(x.it, iid); })[0] || null; }
 /* Стажёр не видит переклички, поэтому тренерский кабинет записывает пропущенные дни в interns/<id>.absent (после переклички и правок посещаемости) */
@@ -827,7 +834,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-08d';
+var BUILD = '2026-12-08e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1517,7 +1524,7 @@ function statusChip(it){
     if(it.oral) return '<span class="chip">Проводит тренер</span>';
     var r = P().tests && P().tests[it.test];
     if(r && r.passed) return '<span class="chip ok num">'+r.best+'%</span>';
-    if(r) return '<span class="chip bad num">'+r.best+'% · не сдан</span>';
+    if(r) return '<span class="chip bad num">'+r.best+'% · не сдан'+(attOut(test(it.test), r) ? '' : ' · обязательно пройти')+'</span>';
     return '<span class="chip">Не начат</span>';
   }
   if(isDone(it)) return '<span class="chip ok">Пройдено</span>';
@@ -1635,7 +1642,7 @@ function ansReview(tt, ans, reveal){
       '<span class="small '+(ok?'ok-ink':'bad-ink')+'">'+(ok?'✓ ':'✗ ')+'Ваш ответ: '+(a==null?'нет ответа':esc((q.options||[])[a]||''))+'</span>'+
       (!ok && reveal ? '<span class="small ok-ink">Правильный ответ: '+esc((q.options||[])[q.correct]||'')+'</span>' : '')+
     '</div>'; }).join('')+
-    (reveal ? '' : '<p class="small muted" style="margin:0">Правильные ответы откроются, когда тест будет сдан или закончатся попытки. Пока — перечитайте материал по вопросам с ✗.</p>')+'</div>';
+    (reveal ? '' : '<p class="small muted" style="margin:0">Правильные ответы откроются, когда тест будет сдан'+(attUnl(tt)?'':' или закончатся попытки')+'. Пока — перечитайте материал по вопросам с ✗.</p>')+'</div>';
 }
 /* Таймер теста: секунд на каждый вопрос (по умолчанию 30; 0 — без таймера). */
 function qSec(tt){ var v = tt && tt.qsec; if(v==='' || v==null) return 30; v = Number(v)||0; return v>0 ? Math.max(5, Math.round(v)) : 0; }
@@ -1694,7 +1701,7 @@ setInterval(function(){
 function testPanel(t){
   var tt = test(t.tid); if(!tt) return '<section class="card wide"><p>Тест не найден.</p></section>';
   var rec = P().tests && P().tests[t.tid];
-  var attemptsLeft = (tt.attempts||3) - ((rec && rec.attempts)||0);
+  var attemptsLeft = attLeft(tt, rec), unl = attUnl(tt), nAtt = (rec && rec.attempts)||0, mustPass = !!rec && !rec.passed && attemptsLeft>0;
   if(t.result){
     var r = t.result;
     var ansNow = tt.questions.map(function(q,i){ return t.answers[i]==null ? null : t.answers[i]; });
@@ -1703,13 +1710,15 @@ function testPanel(t){
       '<h2 style="font-family:var(--f-display);font-size:40px" class="num">'+r.pct+'%</h2>'+
       '<span class="chip '+(r.pct>=tt.pass?'ok':'bad')+'" style="align-self:flex-start">'+(r.pct>=tt.pass?'Тест сдан':'Не сдан · нужно '+tt.pass+'%')+'</span>'+
       '<p style="margin:0">Правильных ответов: '+r.right+' из '+r.total+'.'+(r.wrong.length?' Ошибки в вопросах: '+r.wrong.join(', ')+'.':'')+'</p>'+
-      '<p class="muted small" style="margin:0">Лучший результат: '+((P().tests&&P().tests[t.tid]&&P().tests[t.tid].best)||r.pct)+'%. Осталось попыток: '+Math.max(0,attemptsLeft)+'.</p>'+
+      '<p class="muted small" style="margin:0">Лучший результат: '+((P().tests&&P().tests[t.tid]&&P().tests[t.tid].best)||r.pct)+'%. '+(unl ? 'Попыток: '+nAtt : 'Осталось попыток: '+Math.max(0,attemptsLeft))+'.</p>'+
+      (mustPass ? '<p class="err" style="margin:0">Тест не сдан — его обязательно нужно сдать. Перечитайте материал по вопросам с ✗ и пройдите ещё раз.</p>' : '')+
       '<div class="row">'+(attemptsLeft>0 && r.pct<100 ? '<button class="btn" type="button" data-act="test-retry">Пройти ещё раз</button>' : '')+'<button class="btn primary" type="button" data-act="test-close">Готово</button></div>'+
       '<h3 style="margin:8px 0 0;font-size:17px">Разбор ответов</h3>'+ansReview(tt, ansNow, revealNow)+'</section>';
   }
   if(!t.started){
     return '<section class="card" style="flex:999 1 440px;min-width:0"><span class="lbl">Тест</span><h2>'+esc(tt.title)+'</h2>'+
-      '<p style="margin:0" class="muted">'+tt.questions.length+' вопросов · проходной балл '+tt.pass+'% · попыток осталось '+Math.max(0,attemptsLeft)+'</p>'+
+      '<p style="margin:0" class="muted">'+tt.questions.length+' вопросов · проходной балл '+tt.pass+'% · '+(unl ? (nAtt ? 'попыток: '+nAtt : 'попытки без ограничений') : 'попыток осталось '+Math.max(0,attemptsLeft))+'</p>'+
+      (mustPass ? '<p class="err" style="margin:0">Тест не сдан — обязательно пройдите его ещё раз'+(unl ? ', попытки без ограничений' : '')+'.</p>' : '')+
       (qSec(tt) ? '<p style="margin:0" class="small">⏱ На каждый вопрос — <b>'+qSec(tt)+' секунд</b>. Время вышло — тест сам переходит к следующему вопросу, вопрос без ответа считается ошибкой. Вернуться к прошлому вопросу нельзя.</p>' : '')+
       '<p style="margin:0" class="small muted">Если закрыть или обновить страницу посреди теста, попытка засчитается с теми ответами, что вы успели дать.</p>'+
       (rec ? '<p style="margin:0">Ваш лучший результат: <b class="num">'+rec.best+'%</b>'+(rec.passed?' — тест сдан.':'.')+'</p>' : '')+
@@ -1960,7 +1969,7 @@ function attnList(gid){
   return internsOf(gid).map(function(i){ var why = [];
     if(!i.suspended && !isRefused(i.id)){
       if(today && (today.roll.list||[]).some(function(x){ return x.iid===i.id; }) && !rollHas(today.roll, i.id)) why.push(['bad', today.roll.live ? 'ещё не отметился на перекличке' : 'не был на сегодняшней перекличке']);
-      ti.forEach(function(t){ var r = testRec(i.id, t.test); var tt = test(t.test)||{}; if(r && !r.passed && (r.attempts||0) >= (tt.attempts||3)) why.push(['bad', 'не сдал «'+t.title+'» — попытки исчерпаны']); });
+      ti.forEach(function(t){ var r = testRec(i.id, t.test); var tt = test(t.test)||{}; if(testFailed(tt, r)) why.push(['bad', 'не сдал «'+t.title+'» — '+(attUnl(tt) ? 'обязательно пройти · попыток: '+(r.attempts||0) : 'попытки исчерпаны')]); });
       var seen = P(i.id).seen; if(!seen || Date.now()-seen > 86400000) why.push(['warn', seen ? 'не заходил в кабинет '+ago(seen) : 'ни разу не входил в кабинет']);
       if(simTestActive(i.id)) why.push(['warn', 'не завершил тест в симуляторе']);
     }
@@ -2195,13 +2204,13 @@ var svLateWas = null;
 setInterval(function(){ var l = svLate(); if(svLateWas !== null && l !== svLateWas && S.role==='intern' && (S.view==='home' || S.view==='plan' || !S.view)) render(); svLateWas = l; }, 60000);
 /* Обязательное на сегодня: опросник/ДЗ и анкета открытых дней, ещё не выполненные */
 /* Непройденные темы стажёра: открытые и не пройденные, кроме организационных, встреч, устного финала и утреннего теста.
-   Не попадают: тест без оставшихся попыток, анкета дня, которую ещё рано заполнять (svDue), слайды, которые ещё не открыты. */
+   Не попадают: тест без оставшихся попыток, утренний тест, который ещё ни разу не проходили (его держит блокировка), анкета дня, которую ещё рано заполнять (svDue), слайды, которые ещё не открыты. */
 function todoList(){
   var ds = days(), p = P(), out = [];
   ds.forEach(function(d, di){ (d.items||[]).forEach(function(it){
     if(!trkOk(it) || !isOpen(it) || isDone(it)) return;
-    if(it.type==='org' || it.type==='meeting' || it.oral || it.gate) return;
-    if(it.type==='test'){ var tt = it.test && test(it.test); if(!tt) return; var r = p.tests && p.tests[it.test]; if(r && (r.attempts||0) >= (tt.attempts||3)) return; }
+    if(it.type==='org' || it.type==='meeting' || it.oral) return;
+    if(it.type==='test'){ var tt = it.test && test(it.test); if(!tt) return; var r = p.tests && p.tests[it.test]; if(attOut(tt, r)) return; if(it.gate && !r) return; }
     if(it.type==='survey' && !svDue(d, di)) return;
     if(slideItem(it) && slideLimit(it.deck) < slideEnd(it)) return;
     out.push({it:it, di:di});
@@ -2232,7 +2241,7 @@ function todoModal(){
   var tl = todoList(); if(!tl.length){ S.ui.modal = null; return ''; }
   return '<div class="modal-back" data-act="modal-close-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="h-todo"><div class="row between"><h2 id="h-todo" style="margin:0">У вас остались непройденные темы</h2><button class="btn sm" type="button" data-act="modal-close">Позже</button></div>'+
     '<p style="margin:0;line-height:1.5">Изучите их, пока день не закончился.</p>'+
-    '<div class="stack" style="gap:8px">'+tl.slice(0,5).map(function(o){ return '<div class="todo-row"><span class="stack" style="gap:2px;min-width:0"><b>'+esc(o.it.title||'')+'</b><span class="small muted">День '+(o.di+1)+' · '+esc(TYPE[o.it.type]||'')+'</span></span><button class="btn sm primary" type="button" data-act="open-item" data-id="'+esc(o.it.id)+'">Открыть</button></div>'; }).join('')+'</div>'+
+    '<div class="stack" style="gap:8px">'+tl.slice(0,5).map(function(o){ return '<div class="todo-row"><span class="stack" style="gap:2px;min-width:0"><b>'+esc(o.it.title||'')+'</b><span class="small muted">День '+(o.di+1)+' · '+esc(TYPE[o.it.type]||'')+'</span>'+(function(){ var r = o.it.type==='test' && (P().tests||{})[o.it.test]; return r && !r.passed ? '<span class="small bad-ink">Не сдан ('+(r.best||0)+'%, попыток: '+(r.attempts||0)+') — обязательно пройти</span>' : ''; })()+'</span><button class="btn sm primary" type="button" data-act="open-item" data-id="'+esc(o.it.id)+'">Открыть</button></div>'; }).join('')+'</div>'+
     (tl.length>5 ? '<span class="small muted">и ещё '+(tl.length-5)+' '+plural(tl.length-5,'тема','темы','тем')+' — все видны в плане</span>' : '')+
     (tabHidden('plan') ? '' : '<button class="btn" type="button" data-act="todo-plan" style="align-self:flex-start">Весь план</button>')+
   '</div></div>';
@@ -2242,7 +2251,7 @@ function mandBanner(){
   if(S.role!=='intern') return '';
   var tl = todoList(); if(!tl.length) return '';
   var mand = tl.filter(function(o){ return o.it.type==='survey' || o.it.type==='test'; });
-  return '<section class="mand" aria-label="Непройденные темы"><div class="stack" style="gap:4px"><b style="color:var(--warn-ink)">Не пройдено: '+tl.length+' '+plural(tl.length,'тема','темы','тем')+'</b><span style="color:#5E4100">'+(mand.length ? 'Обязательно до конца дня: '+esc(mand.map(function(o){ return mandLabel(o.it); }).join(', '))+'.' : 'Изучите их, пока день не закончился.')+'</span></div>'+
+  return '<section class="mand" aria-label="Непройденные темы"><div class="stack" style="gap:4px"><b style="color:var(--warn-ink)">Не пройдено: '+tl.length+' '+plural(tl.length,'тема','темы','тем')+'</b><span style="color:#5E4100">'+(mand.length ? 'Обязательно до конца дня: '+esc(mand.map(function(o){ var r = o.it.type==='test' && (P().tests||{})[o.it.test]; return r && !r.passed ? 'пересдать тест «'+(o.it.title||'')+'»' : mandLabel(o.it); }).join(', '))+'.' : 'Изучите их, пока день не закончился.')+'</span></div>'+
     '<button class="btn sm" type="button" data-act="todo-open">Показать</button></section>';
 }
 function xlRolls(gid){
@@ -2615,7 +2624,7 @@ function internStatus(iid){
   var passed = rs.filter(function(r){ return r && r.passed; }).length; var started = rs.filter(Boolean).length;
   if(!ti.length) return {key:'none', label:'Тестов нет'};
   if(passed===ti.length) return {key:'ok', label:'Все тесты сданы'};
-  var failed = rs.filter(function(r, k){ return r && !r.passed && (r.attempts||0) >= ((test(ti[k].test)||{}).attempts||3); }).length;
+  var failed = rs.filter(function(r, k){ return testFailed(test(ti[k].test)||{}, r); }).length;
   if(failed) return {key:'bad', label:'Не сдан тест'};
   if(!started) return {key:'', label:'Тесты не начаты'};
   return {key:'warn', label:'Сдано '+passed+' из '+ti.length};
@@ -2741,7 +2750,7 @@ function rIntern(gid){
   var daysT = '<section class="card"><h2>По дням</h2><div class="table-wrap"><table><thead><tr><th>День</th><th>Тема дня</th><th>Присутствие</th><th>Темы</th><th>Тест</th><th>Статус</th></tr></thead><tbody>'+days(sel).map(function(d,di){ var s3 = dayState(d, sel); var dn = (d.items||[]).filter(function(x){ return isDone(x, sel); }).length; var t = (d.items||[]).filter(function(x){ return x.type==='test'&&x.test; })[0]; var r = t && testRec(sel, t.test);
       return '<tr><td><b>'+(di+1)+'</b></td><td>'+esc(d.title)+'</td><td>'+attBtn(sel, d, di)+'</td><td class="num">'+dn+' / '+(d.items||[]).length+'</td>'+(r?pctCell(r):'<td class="muted">—</td>')+'<td>'+(s3==='done'?'<span class="chip ok">Пройден</span>':(s3==='cur'?'<span class="chip warn">Открыт</span>':'Закрыт'))+'</td></tr>'; }).join('')+'</tbody></table></div></section>';
   var tests = ti.length ? '<section class="card"><h2>Тесты</h2>'+ti.map(function(i){ var tt = test(i.test); var r = testRec(sel, i.test);
-      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+' · проходной '+tt.pass+'% · попыток '+(r?r.attempts:0)+' из '+(tt.attempts||3)+(r&&r.hist&&r.hist.length?' · по попыткам: '+r.hist.map(function(h){ return h.pct+'%'; }).join(' → '):'')+'</span></div>'+(r?'<span class="chip '+(r.passed?'ok':'bad')+'">'+r.best+'%'+(r.passed?' · сдан':' · не сдан')+'</span>':'<span class="chip">Не начат</span>')+'</div>';
+      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+' · проходной '+tt.pass+'% · попыток '+(r?r.attempts:0)+(attUnl(tt) ? '' : ' из '+attMax(tt))+(r&&r.hist&&r.hist.length?' · по попыткам: '+r.hist.map(function(h){ return h.pct+'%'; }).join(' → '):'')+'</span></div>'+(r?'<span class="chip '+(r.passed?'ok':'bad')+'">'+r.best+'%'+(r.passed?' · сдан':' · не сдан')+'</span>':'<span class="chip">Не начат</span>')+'</div>';
       if(!r || !r.ans) return '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)">'+hd+(r?'<p class="small muted" style="margin:0">Ответы по вопросам сохраняются с этой версии кабинета — у ранних попыток их нет.</p>':'')+'</div>';
       var open = !!S.ui.edOpen['ra:'+i.test];
       return '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)">'+hd+'<button class="linkbtn small" type="button" style="align-self:flex-start" data-act="ed-open" data-id="ra:'+esc(i.test)+'" aria-expanded="'+open+'">'+(open?'Скрыть ответы':'Ответы последней попытки ('+r.last+'%)')+'</button>'+
@@ -3188,7 +3197,7 @@ function stTests(){
     '<section class="card"><div class="row" style="align-items:flex-end">'+
       '<label class="field" style="flex:2 1 280px">Название теста'+inp('tt-'+cur+'-t','tests',base+'.title','Например, Тест по итогам дня 1')+'</label>'+
       '<label class="field" style="flex:0 1 150px">Проходной балл, %<input id="tt-'+cur+'-p" class="input" type="number" min="0" max="100"'+bind('tests',base+'.pass',' data-fmt="num"')+' value="'+esc(t.pass==null?80:t.pass)+'"></label>'+
-      '<label class="field" style="flex:0 1 150px">Попыток<input id="tt-'+cur+'-a" class="input" type="number" min="1" max="20"'+bind('tests',base+'.attempts',' data-fmt="num"')+' value="'+esc(t.attempts==null?3:t.attempts)+'"></label>'+
+      '<label class="field" style="flex:0 1 190px">Попыток (0 — без ограничений)<input id="tt-'+cur+'-a" class="input" type="number" min="0" max="20"'+bind('tests',base+'.attempts',' data-fmt="num"')+' value="'+esc(t.attempts==null?3:t.attempts)+'"></label>'+
       (t.oral ? '' : '<label class="field" style="flex:0 1 170px">Секунд на вопрос<input id="tt-'+cur+'-s" class="input" type="number" min="0" max="600" title="0 — без таймера"'+bind('tests',base+'.qsec',' data-fmt="num"')+' value="'+esc(t.qsec==null||t.qsec===''?30:t.qsec)+'"></label>')+
       (tconf ? '<button class="btn sm danger" type="button" data-act="test-del-yes">Удалить тест</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm danger" type="button" data-act="confirm" data-c="test:'+esc(cur)+'">Удалить тест</button>')+
     '</div><label class="check"><input type="checkbox" id="tt-'+cur+'-or"'+bind('tests',base+'.oral',' data-fmt="bool" data-rerender="1"')+(t.oral?' checked':'')+'>Устный финал: открытые вопросы с эталонным ответом. Вопросы и ответы видит только тренер — стажёру они не загружаются вовсе</label>'+
@@ -3532,7 +3541,7 @@ function importRun(){
 function cleanDraft(k, d){
   if(k==='program'){ d.days.forEach(function(day){ (day.items||[]).forEach(function(it){ ['deck','test','sim','article','desc','survey'].forEach(function(x){ if(it[x]==='' ) delete it[x]; }); if(!it.slide) delete it.slide; if(!it.slideTo || !it.slide || it.slideTo<=it.slide) delete it.slideTo; if(!it.tone) delete it.tone; if(it.url==='' && !it.material) delete it.url; }); }); }
   if(k==='decks'){ Object.keys(d.decks).forEach(function(id){ (d.decks[id].slides||[]).forEach(function(s){ s.points = (s.points||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); }); }); }
-  if(k==='tests'){ Object.keys(d.tests).forEach(function(id){ var t = d.tests[id]; t.pass = Number(t.pass==null||t.pass===''?80:t.pass); t.attempts = Math.max(1, Number(t.attempts==null||t.attempts===''?3:t.attempts)); if(t.oral){ t.oral = true; delete t.qn; t.questions = (t.questions||[]).map(function(q){ var o = {q:String(q.q||'').trim(), answer:String(q.answer!=null ? q.answer : ((q.options||[])[q.correct]||'')).trim()}; if(q.src && String(q.src).trim()) o.src = String(q.src).trim(); return o; }).filter(function(q){ return q.q && q.answer; }); return; } delete t.oral; delete t.qn;
+  if(k==='tests'){ Object.keys(d.tests).forEach(function(id){ var t = d.tests[id]; t.pass = Number(t.pass==null||t.pass===''?80:t.pass); t.attempts = (t.attempts==null||t.attempts==='') ? 3 : Math.max(0, Math.round(Number(t.attempts))||0); /* 0 — без ограничений */ if(t.oral){ t.oral = true; delete t.qn; t.questions = (t.questions||[]).map(function(q){ var o = {q:String(q.q||'').trim(), answer:String(q.answer!=null ? q.answer : ((q.options||[])[q.correct]||'')).trim()}; if(q.src && String(q.src).trim()) o.src = String(q.src).trim(); return o; }).filter(function(q){ return q.q && q.answer; }); return; } delete t.oral; delete t.qn;
       t.questions = (t.questions||[]).map(function(q){ var opts =(q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); var o = {q:String(q.q||'').trim(), options:opts, correct:Math.min(Math.max(0, Number(q.correct)||0), Math.max(0, opts.length-1))}; if(q.src && String(q.src).trim()) o.src = String(q.src).trim(); return o; }).filter(function(q){ return q.q && q.options.length >= 2; }); }); }
   if(k==='surveys'){ Object.keys(d.surveys).forEach(function(id){ var v = d.surveys[id]; v.title = String(v.title||'').trim() || 'Опрос'; v.desc = String(v.desc||'').trim(); v.anonymous = v.anonymous !== false; v.anonOpt = !v.anonymous && !!v.anonOpt; v.always = !!v.always;
     v.questions = (v.questions||[]).map(function(q){ var o = {id:q.id||uid('q'), type:SV_TYPES[q.type]?q.type:'rating', q:String(q.q||'').trim(), required:!!q.required}; if(o.type==='choice'||o.type==='multi') o.options = (q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); return o; })
