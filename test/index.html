@@ -724,12 +724,14 @@ function isDone(it, iid){
   if(it.type==='test' && it.test){ var r = p.tests && p.tests[it.test]; return !!(r && r.passed); }
   return !!(p.items && p.items[it.id] && p.items[it.id].status==='done');
 }
-/* Утренний тест (it.gate): пока стажёр не сдал его хотя бы раз (с любым результатом), остальной кабинет закрыт.
+/* Утренний тест (it.gate): пока стажёр не прошёл его до конца хотя бы раз (с любым результатом), остальной кабинет закрыт.
+   Брошенная попытка (обновил страницу / ушёл с теста) засчитывается, но кабинет не открывает (tests[tid].abd).
    Тест в день N — по материалу дня N-1. Стажёр, которого не было на дне N-1, этот тест не сдаёт (interns/<id>.absent[dayId]).
    Блокирует самый ранний открытый и не сданный тест из обязательных; тренер может пропустить его стажёру (interns/<id>.gateSkip). */
 function gateList(iid){ var out = []; var ds = days(iid); ds.forEach(function(d, di){ (d.items||[]).forEach(function(it){ if(it.gate && !it.oral && it.type==='test' && it.test && test(it.test) && trkOk(it, iid)) out.push({it:it, day:di, mat: di>0 ? ds[di-1].id : null}); }); }); return out; }
 function gateAbsent(g, iid){ var m = S.interns[iid||S.iid]; return !!(g.mat && m && m.absent && m.absent[g.mat]); }
-function gateDone(it, iid){ var r = P(iid).tests && P(iid).tests[it.test]; if(r && r.attempts) return true; var m = S.interns[iid||S.iid]; return !!(m && m.gateSkip && m.gateSkip[it.id]); }
+function gateTried(r){ return !!r && ((r.attempts||0) - (r.abd||0)) > 0; } /* хотя бы одна попытка доведена до конца */
+function gateDone(it, iid){ var r = P(iid).tests && P(iid).tests[it.test]; if(gateTried(r)) return true; var m = S.interns[iid||S.iid]; return !!(m && m.gateSkip && m.gateSkip[it.id]); }
 function gatePending(iid){ return gateList(iid).filter(function(x){ return isOpen(x.it, iid) && !gateAbsent(x, iid) && !gateDone(x.it, iid); })[0] || null; }
 /* Стажёр не видит переклички, поэтому тренерский кабинет записывает пропущенные дни в interns/<id>.absent (после переклички и правок посещаемости) */
 function syncAbsent(gid){ if(S.role!=='trainer' || !gid || !S.groups[gid]) return; MRC = {}; var ds = days();
@@ -824,7 +826,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-08a';
+var BUILD = '2026-12-08b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1633,7 +1635,7 @@ function ansReview(tt, ans, reveal){
 /* Таймер теста: секунд на каждый вопрос (по умолчанию 30; 0 — без таймера). */
 function qSec(tt){ var v = tt && tt.qsec; if(v==='' || v==null) return 30; v = Number(v)||0; return v>0 ? Math.max(5, Math.round(v)) : 0; }
 /* Подсчёт и сохранение попытки — общий для «Завершить», конца времени и незаконченной попытки. */
-function testFinalize(tid, itemId, answers){
+function testFinalize(tid, itemId, answers, abandoned){
   var tt = test(tid); if(!tt) return null; var right=0, wrong=[];
   tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) right++; else wrong.push(i+1); });
   var pct = Math.round(right/tt.questions.length*100);
@@ -1642,6 +1644,7 @@ function testFinalize(tid, itemId, answers){
   var ans = tt.questions.map(function(q,i){ return answers[i]==null ? null : answers[i]; });
   var patch = {tests:{}, runs:{}}; patch.runs[tid] = null;
   patch.tests[tid] = {best:best, last:pct, attempts:(rec.attempts||0)+1, passed:passed, at:Date.now(), ans:ans, hist:(rec.hist||[]).concat([{pct:pct, at:Date.now()}]).slice(-20)};
+  if(abandoned) patch.tests[tid].abd = (rec.abd||0)+1; /* брошенные попытки: считаются, но утренний тест не открывают */
   if(passed && itemId){ patch.items = {}; patch.items[itemId] = {status:'done', at:Date.now()}; }
   var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) return; var k = tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:revMorning(1), st:0, fixed:false}; });
   saveProgress(patch);
@@ -1668,7 +1671,7 @@ function fixStaleRuns(){
   setTimeout(function(){ var msg = [];
     stale.forEach(function(tid){ var r = (P().runs||{})[tid]; if(!r) return; var cur = S.ui.test; if(cur && cur.started && !cur.result && cur.tid===tid && cur.run===r.at) return;
       var a = {}; (r.ans||[]).forEach(function(v,i){ if(v!=null) a[i] = v; });
-      var res = testFinalize(tid, r.itemId, a); if(res) msg.push('«'+(test(tid).title||'Тест')+'» — '+res.pct+'%'); });
+      var res = testFinalize(tid, r.itemId, a, true); if(res) msg.push('«'+(test(tid).title||'Тест')+'» — '+res.pct+'%'); });
     RUNFIX = false;
     if(msg.length) toast('Незаконченная попытка засчитана: '+msg.join(', ')+'.'); }, 0);
 }
@@ -2073,11 +2076,16 @@ function gateCard(gid){
   var rowsHtml = list.map(function(i){ var r = P(i.id).tests && P(i.id).tests[it.test]; var sk = i.gateSkip && i.gateSkip[it.id];
     var pe = gatePending(i.id);
     var st = (pe && pe.it.id!==it.id) ? '<span class="small muted">сначала сдаёт «'+esc(pe.it.title||'')+'» (день '+(pe.day+1)+')</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(pe.it.id)+'" data-on="1">Пропустить тот тест</button>' :
-      (!(r && r.attempts) && gateAbsent(cur, i.id)) ? '<span class="small muted">пропустил(а) '+cur.day+'-й день — тест не обязателен</span>' : (r && r.attempts) ? '<span class="chip '+(r.passed?'ok':'bad')+'">'+r.last+'%'+(r.passed?'':' · ниже '+(tt.pass||0)+'%')+'</span>' : (sk ? '<span class="chip">пропущен тренером</span> <button class="linkbtn small" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="0">Вернуть</button>' : '<span class="small muted">ещё не сдал</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="1">Пропустить тест</button>');
+      (!gateTried(r) && gateAbsent(cur, i.id)) ? '<span class="small muted">пропустил(а) '+cur.day+'-й день — тест не обязателен</span>' : gateTried(r) ? '<span class="chip '+(r.passed?'ok':'bad')+'">'+r.last+'%'+(r.passed?'':' · ниже '+(tt.pass||0)+'%')+'</span>' : (sk ? '<span class="chip">пропущен тренером</span> <button class="linkbtn small" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="0">Вернуть</button>' : '<span class="small muted">'+(r && r.abd ? 'бросил тест, проходит заново' : 'ещё не сдал')+'</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="1">Пропустить тест</button>');
     return '<div class="rollrow"><b>'+esc(i.name)+'</b><span class="row" style="gap:8px">'+st+'</span></div>'; }).join('');
   var done = list.filter(function(i){ return gateDone(it, i.id) || gateAbsent(cur, i.id); }).length;
-  return '<section class="card" aria-labelledby="h-gt"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-gt">Утренний тест · '+esc(it.title||tt.title||'')+'</h2><span class="small muted">День '+(cur.day+1)+'. Пока стажёр не сдаст тест, остальной кабинет у него закрыт. «Пропустить тест» открывает кабинет без теста.</span></div><span class="num" style="font-family:var(--f-display);font-size:28px">'+done+' / '+list.length+'</span></div>'+
-    '<div class="meter"><i style="width:'+(list.length?Math.round(done/list.length*100):0)+'%"></i></div>'+(list.length ? '<div>'+rowsHtml+'</div>' : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
+  var low = list.filter(function(i){ var r = P(i.id).tests && P(i.id).tests[it.test]; return gateTried(r) && !r.passed; }).length;
+  var op = !!S.ui.edOpen['gt:'+gid];
+  var sum = [list.length-done ? 'ещё не прошли: '+(list.length-done) : 'прошли все', low ? 'ниже проходного: '+low : ''].filter(Boolean).join(' · ');
+  return '<section class="card" aria-labelledby="h-gt"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-gt">Утренний тест · '+esc(it.title||tt.title||'')+'</h2><span class="small muted">День '+(cur.day+1)+' · '+esc(sum)+'</span></div><span class="num" style="font-family:var(--f-display);font-size:28px">'+done+' / '+list.length+'</span></div>'+
+    '<div class="meter"><i style="width:'+(list.length?Math.round(done/list.length*100):0)+'%"></i></div>'+
+    (list.length ? '<button class="linkbtn" type="button" style="align-self:flex-start" data-act="ed-open" data-id="gt:'+esc(gid)+'" aria-expanded="'+op+'">'+(op?'Скрыть список ▴':'Показать по стажёрам ▾')+'</button>'+
+      (op ? '<p class="small muted" style="margin:0">Пока стажёр не пройдёт тест до конца, остальной кабинет у него закрыт. «Пропустить тест» открывает кабинет без теста.</p><div>'+rowsHtml+'</div>' : '') : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
 }
 /* Сообщение по последней завершённой сегодня перекличке — для Rocket.Chat, чтобы HR искали отсутствующих.
    Утренний отчёт отправляется из «Отчёты и доступы», здесь — только «после перерыва». */
