@@ -839,7 +839,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11h';
+var BUILD = '2026-12-11i';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1055,6 +1055,37 @@ function tPoints(){
   return head('Баллы', esc(g.name)+' · тренер, тренажёры и Доска почёта', groupPicker(false))+
     '<section class="card" aria-labelledby="h-pts"><div class="stack" style="gap:4px"><h2 id="h-pts">Начислить балл</h2><span class="small muted">Напишите, за что (можно пусто), и нажмите «+1» у стажёра. Список — по алфавиту. Ошибочный балл удаляется в карточке стажёра — нажмите на имя.</span></div><div class="row">'+why+'</div>'+tbl+
     '<span class="small muted">Итого = баллы от тренера + 1 за каждый выполненный тренажёр + 1 за 100% плана (пройдены все темы и тесты, устный финал не в счёт) + Доска почёта (1 место +'+PTS_HONOR[0]+', 2 место +'+PTS_HONOR[1]+'). Стажёр видит свои баллы и комментарии к ним в «Мой прогресс», чужие — нет. По сумме баллов считаются места в финальном отчёте.</span></section>'+honorPtsCard(gid);
+}
+/* Тренер: быстрый доступ к тренажёрам — открыть тренажёр и сводка по выбранной группе (кто выполнил цель, где ошибаются) */
+function tSims(){
+  var gid = curGid(); var g = gid ? S.groups[gid] : null; var gt = gid ? gTrack(gid) : null;
+  var items = allItems('*').filter(function(i){ return i.type==='sim' && i.sim; });
+  if(!items.length) return head('Тренажёры','')+'<div class="empty"><b>В плане стажировки нет тренажёров</b><span class="muted">Добавьте тренажёр в разделе «Настройка → Тренажёры» и поставьте его темой в план.</span></div>';
+  var ins = g ? internsOf(gid).filter(function(i){ return !rankOut(i); }) : [];
+  var cards = items.map(function(it){
+    var sm = S.sims[it.sim]; var ready = simReady(it.sim);
+    var mine = !it.track || !gt || it.track===gt;
+    var btn = ready ? '<button class="btn primary" type="button" data-act="open-item" data-id="'+esc(it.id)+'">Открыть тренажёр</button>' : '<button class="btn" type="button" disabled>Тренажёр не загружен</button>';
+    var top = '<div class="row between" style="gap:10px"><div class="stack" style="gap:2px;min-width:0"><b style="font-size:17px">'+esc(it.title)+'</b><span class="small muted">День '+(it.dayIdx+1)+(it.track?' · '+esc(trackName(it.track)):'')+' · цель: '+esc(simGoalLine(it))+' (+1 балл)</span></div>'+btn+'</div>'+
+      ((sm && sm.desc) ? '<p class="small muted" style="margin:0">'+esc(sm.desc)+'</p>' : '');
+    if(!g) return '<section class="card">'+top+'</section>';
+    if(!mine) return '<section class="card">'+top+'<p class="small muted" style="margin:0">Тренажёр для подгруппы '+esc(trackName(it.track))+'. Чтобы увидеть результаты, выберите её группу вверху.</p></section>';
+    var done = 0, cats = {};
+    var rows = ins.map(function(i){
+      var s = simSum(i.id, it.id); var dn = isDone(it, i.id); if(dn) done++;
+      simLog(i.id, it.id).forEach(function(e){ if(e.sk) return; var c = cats[e.cat||'—'] = cats[e.cat||'—'] || {n:0, bad:0}; c.n++; if(!e.ok) c.bad++; });
+      var st = dn ? '<span class="chip ok">Цель выполнена</span>' : (s.n ? (simGoal(it) ? simLeftChip(simGoalLeft(i.id, it)) : '<span class="chip warn">В процессе</span>') : '<span class="chip">Не начат</span>');
+      return '<tr><td><button class="linkbtn" type="button" data-act="pts-card" data-id="'+esc(i.id)+'"><b>'+esc(i.name)+'</b></button></td><td>'+st+'</td><td class="num">'+s.n+'</td><td class="num">'+s.ok+'</td><td class="small muted">'+(s.n?esc(fmtDT(s.last)):'—')+'</td></tr>'; }).join('');
+    var weak = Object.keys(cats).filter(function(k){ return cats[k].bad; }).sort(function(a,b){ return (cats[b].bad/cats[b].n - cats[a].bad/cats[a].n) || (cats[b].bad - cats[a].bad); }).slice(0, 5)
+      .map(function(k){ var c = cats[k]; return '<span class="chip warn">'+esc(k)+' · ошибок '+c.bad+' из '+c.n+'</span>'; }).join('');
+    return '<section class="card">'+top+
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip'+(ins.length && done===ins.length?' ok':'')+'">Цель выполнили: '+done+' из '+ins.length+'</span></div>'+
+      (weak ? '<div class="stack" style="gap:6px"><span class="small muted">Где чаще ошибаются</span><div class="row" style="gap:6px;flex-wrap:wrap">'+weak+'</div></div>' : '')+
+      (ins.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Статус</th><th>Примеров</th><th>Верно</th><th>Последний пример</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">В группе пока нет стажёров.</p>')+
+      '</section>'; }).join('');
+  return head('Тренажёры', (g ? esc(g.name)+' · ' : '')+'открыть тренажёр и посмотреть результаты группы', g ? groupPicker(false) : '')+
+    '<p class="small muted" style="margin:0 0 4px">Когда тренажёр открывает тренер, его ответы нигде не сохраняются. Нажмите на имя стажёра — откроется его карточка с разбором ошибок.</p>'+
+    '<div class="stack" style="gap:16px">'+cards+'</div>';
 }
 /* Блок баллов в карточке стажёра (Результаты → Стажёр) */
 function ptsCard(sel){
@@ -1507,10 +1538,10 @@ function viewShell(){
     var anyDirty = Object.keys(S.dirty).some(function(k){ return S.dirty[k]; });
     side = '<nav class="side" aria-label="Разделы тренера">'+
       '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+dirPicker()+
-      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+navItem('t-morning','Отчёты и доступы')+navItem('t-results','Результаты')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null)+'</div>'+
+      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+navItem('t-morning','Отчёты и доступы')+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null)+'</div>'+
       themeSw()+'<div class="me"><div class="ava amber">Т</div><div class="who"><b>Тренер</b><small>Управление стажировкой</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
-    var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-settings':tSettings}[S.view] || tAccess);
+    var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-sims':tSims, 't-settings':tSettings}[S.view] || tAccess);
     body = (/^t-(results|pult)$/.test(S.view||'t-access') ? ocReminder() : '')+(S.view==='t-pres' ? brkPickCard() : '')+bodyFn();
   }
   if(S.role==='intern' && S.view==='tests' && S.ui.rev) body = revView();
