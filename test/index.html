@@ -834,7 +834,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11a';
+var BUILD = '2026-12-11b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2618,7 +2618,7 @@ function finCard(iid){
     '<span class="num" style="font-family:var(--f-display);font-size:24px">'+numRu(c.ok)+' / '+c.ans+(c.ans?' · '+Math.round(c.ok/c.ans*100)+'%':'')+'</span></div>';
   if(S.ui.finOpen!==iid) return '<section class="card" aria-labelledby="h-fin">'+hd+'<div class="row"><button class="btn primary" type="button" data-act="fin-open" data-id="'+esc(iid)+'">'+(c.ans?'Продолжить':'Начать')+' тестирование</button>'+(c.ans?'<span class="small muted">Отвечено '+c.ans+' из '+qs.length+(fr.at?' · '+esc(fmtDT(fr.at)):'')+'</span>':'')+'</div></section>';
   var rows = qs.map(function(q, i){ var v = mk[i]; var right = q.answer!=null ? q.answer : (q.options||[])[q.correct];
-    return '<div class="rollrow" style="align-items:flex-start;gap:12px'+(v===1||v===0.5?';background:var(--accent-soft, transparent)':'')+'"><div class="stack" style="gap:4px;min-width:0;flex:1"><b>'+(i+1)+'. '+esc(q.q)+'</b><span class="small" style="white-space:pre-line"><span class="muted">Правильный ответ:</span> '+esc(right==null||right===''?'—':right)+'</span>'+(q.src?'<span class="small muted">'+esc(q.src)+'</span>':'')+'</div>'+
+    return '<div class="rollrow" style="align-items:flex-start;gap:12px;border-radius:10px;padding-left:10px;padding-right:10px'+(v===1?';background:var(--ok-soft)':(v===0.5?';background:var(--warn-soft)':(v===0?';background:var(--danger-soft)':'')))+'"><div class="stack" style="gap:4px;min-width:0;flex:1"><b>'+(i+1)+'. '+esc(q.q)+'</b><span class="small" style="white-space:pre-line"><span class="muted">Правильный ответ:</span> '+esc(right==null||right===''?'—':right)+'</span>'+(q.src?'<span class="small muted">'+esc(q.src)+'</span>':'')+'</div>'+
       '<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm'+(v===1?' primary':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="1" aria-pressed="'+(v===1)+'">✓ Верно</button><button class="btn sm'+(v===0.5?' primary':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="0.5" aria-pressed="'+(v===0.5)+'" title="Ответ неполный — 0,5 балла" aria-label="Частично, 0,5 балла">½</button><button class="btn sm'+(v===0?' danger':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="0" aria-pressed="'+(v===0)+'">✕ Неверно</button></span></div>'; }).join('');
   return '<section class="card" aria-labelledby="h-fin">'+hd+'<div class="meter"><i style="width:'+(qs.length?Math.round(c.ans/qs.length*100):0)+'%"></i></div><div>'+rows+'</div>'+
     '<div class="row"><button class="btn" type="button" data-act="fin-close">Свернуть</button><span class="small muted">Каждая отметка сохраняется сразу. Повторное нажатие снимает отметку. «½» — ответ неполный, 0,5 балла. В итог стажировки попадает: задано '+c.ans+', правильных '+numRu(c.ok)+'.</span></div></section>';
