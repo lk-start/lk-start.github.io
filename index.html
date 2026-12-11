@@ -723,7 +723,10 @@ function isOpen(it, iid){
 function isDone(it, iid){
   var p = P(iid);
   if(it.type==='test' && it.test){ var r = p.tests && p.tests[it.test]; return !!(r && r.passed); }
-  return !!(p.items && p.items[it.id] && p.items[it.id].status==='done');
+  if(p.items && p.items[it.id] && p.items[it.id].status==='done') return true;
+  /* Тренажёр с целью «каждый тариф хотя бы раз верно» засчитывается и по уже решённым примерам */
+  if(it.type==='sim' && SIM_GOALS[it.sim]){ var lf = simGoalLeft(iid, it); return !lf.length; }
+  return false;
 }
 /* Утренний тест (it.gate): пока стажёр не прошёл его до конца хотя бы раз (с любым результатом), остальной кабинет закрыт.
    Брошенная попытка (обновил страницу / ушёл с теста) засчитывается, но кабинет не открывает (tests[tid].abd).
@@ -834,7 +837,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11b';
+var BUILD = '2026-12-11c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2791,7 +2794,8 @@ function rIntern(gid){
   /* Тренажёры: сколько примеров решено, где ошибки. Данные приходят из тренажёров, которые умеют их передавать. */
   var smI = simItems(sel);
   var simT = smI.length ? '<section class="card"><h2>Тренажёры</h2>'+smI.map(function(i){ var s = simSum(sel, i.id); var dn = isDone(i, sel); var done = ((P(sel).items||{})[i.id])||{};
-      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+(s.n?' · последний пример '+esc(fmtDT(s.last)):'')+'</span></div>'+(dn?'<span class="chip ok">Выполнено'+(done.auto==='sim'?' · цель '+SIM_GOAL+' подряд':'')+'</span>':(s.n?'<span class="chip warn">В процессе</span>':'<span class="chip">Не начат</span>'))+'</div>';
+      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+(s.n?' · последний пример '+esc(fmtDT(s.last)):'')+'</span></div>'+(dn?'<span class="chip ok">Выполнено'+(done.auto==='sim'?' · цель '+SIM_GOAL+' подряд':(SIM_GOALS[i.sim] && done.status!=='done'?' · все тарифы верно':(done.auto==='sim-tar'?' · все тарифы верно':'')))+'</span>':(s.n?'<span class="chip warn">В процессе</span>':'<span class="chip">Не начат</span>'))+'</div>'+
+        (SIM_GOALS[i.sim] ? (function(){ var lf = simGoalLeft(sel, i); return '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="small muted">Тарифы:</span>'+SIM_GOALS[i.sim].map(function(t){ var ok = lf.indexOf(t)<0; return '<span class="chip'+(ok?' ok':'')+'">'+(ok?'✓ ':'')+esc(t)+'</span>'; }).join('')+'</div>'; })() : '');
       if(!s.n) return '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)">'+hd+'<p class="small muted" style="margin:0">Результатов пока нет'+(dn?' — тема отмечена вручную':'')+'.</p></div>';
       var cats = Object.keys(s.cats).sort();
       var open = !!S.ui.edOpen['sm:'+i.id]; var wr = s.wrong.slice(-30).reverse();
@@ -2803,7 +2807,7 @@ function rIntern(gid){
         (open && wr.length ? '<div class="table-wrap"><table><thead><tr><th>Когда</th><th>Пример</th><th>Где ошибся</th></tr></thead><tbody>'+wr.map(function(e){
           var ws = (e.w||[]).map(function(x){ return esc(x.l)+': <span class="bad-ink">'+esc(x.a||'—')+'</span> → верно '+esc(x.r); }).join('<br>');
           return '<tr><td class="small" style="white-space:nowrap">'+esc(fmtDT(e.at))+'</td><td><span class="small muted">'+esc(e.cat||'')+'</span>'+(e.q?'<br>'+esc(e.q):'')+'</td><td class="small">'+(ws || (e.sh?'смотрел решение до проверки':'—'))+(ws && e.sh?'<br><span class="muted">смотрел решение до проверки</span>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>' : '')+
-        '</div>'; }).join('')+'<span class="small muted">Тема отмечается выполненной сама, когда стажёр решает '+SIM_GOAL+' примеров подряд без ошибок и без подсказки.</span></section>' : '';
+        '</div>'; }).join('')+'<span class="small muted">«Посчитай займ» отмечается выполненным сам, когда стажёр верно и без подсказки решает хотя бы один пример по каждому тарифу: Голд, Платиновый, Премиальный. За выполненный тренажёр +1 балл.</span></section>' : '';
   S.ui.rsel = sel;
   return pick+info+'<div class="cols"><div class="wide stack" style="gap:20px">'+finCard(sel)+daysT+tests+simT+revT+svs+'</div><div class="narrow stack" style="gap:20px">'+profCard+ptsCard(sel)+side+phCard(sel)+'</div></div>';
 }
@@ -3630,13 +3634,20 @@ function openPlayer(simId, itemId){
   S.player = {simId:simId, itemId:itemId};
   var it = itemId ? itemById(itemId) : null;
   playerEl.innerHTML = '<div class="player" role="dialog" aria-modal="true" aria-label="Тренажёр: '+esc(sim.title)+'"><div class="player-bar"><b>'+esc(sim.title)+'</b>'+
-    (it && S.role==='intern' ? '<span class="small" style="opacity:.8">Результаты примеров видит тренер</span><span id="pl-done-slot">'+(isDone(it)?'<span class="chip ok">Выполнено</span>':'<button class="btn amber" type="button" data-act="pl-done">Отметить выполненным</button>')+'</span>' : '')+
+    (it && S.role==='intern' ? '<span class="small" style="opacity:.8">Результаты примеров видит тренер</span><span id="pl-done-slot">'+(isDone(it)?'<span class="chip ok">Выполнено</span>':SIM_GOALS[it.sim]?simLeftChip(simGoalLeft(null, it)):'<button class="btn amber" type="button" data-act="pl-done">Отметить выполненным</button>')+'</span>' : '')+
     '<button class="btn" type="button" data-act="pl-close">Закрыть тренажёр</button></div><iframe class="player-frame" title="'+esc(sim.title)+'"></iframe></div>';
   playerEl.querySelector('iframe').srcdoc = sim.html;
   document.body.style.overflow = 'hidden';
 }
 /* Результаты из тренажёра: тренажёр шлёт каждый пример через postMessage, кабинет сохраняет его в прогресс стажёра (progress.sims[itemId].log). */
 var SIM_LOG_MAX = 200, SIM_GOAL = 5;
+/* Цель «Посчитай займ»: хотя бы один пример по каждому тарифу решён верно и без подсказки. Тариф берём из категории примера «В срок · Голд». */
+var SIM_GOALS = {'calc-zaim': ['Голд', 'Платиновый', 'Премиальный']};
+function simTariffOf(cat){ var s = String(cat||''), k = s.lastIndexOf(' · '); return k<0 ? s : s.slice(k+3); }
+function simGoalLeft(iid, it, extra){ var need = SIM_GOALS[it.sim] || []; var lg = (((P(iid).sims||{})[it.id])||{}).log || {}; var got = {};
+  Object.keys(lg).map(function(k){ return lg[k]; }).concat(extra ? [extra] : []).forEach(function(e){ if(e && e.ok && !e.sh && !e.sk) got[simTariffOf(e.cat)] = 1; });
+  return need.filter(function(t){ return !got[t]; }); }
+function simGoalTxt(it){ return SIM_GOALS[it.sim] ? 'по одному верному примеру на каждый тариф' : SIM_GOAL+' подряд'; }
 function simCut(s, n){ s = s==null ? '' : String(s); return s.length > n ? s.slice(0, n) : s; }
 function simRecord(itemId, d){
   var it = itemById(itemId); if(!it) return;
@@ -3646,11 +3657,13 @@ function simRecord(itemId, d){
   if(d.sk) e.sk = true; if(d.sh) e.sh = true;
   if(full && !e.ok){ e.q = simCut(d.q, 240); e.w = (Array.isArray(d.w) ? d.w : []).slice(0, 8).map(function(x){ return {l:simCut(x && x.l, 60), a:simCut(x && x.a, 20), r:simCut(x && x.r, 20)}; }); }
   var p = {sims:{}}; p.sims[itemId] = {log:{}}; p.sims[itemId].log[e.at.toString(36)+Math.random().toString(36).slice(2,5)] = e;
-  if(e.ok && Number(d.streak) >= SIM_GOAL && !isDone(it)){
-    p.items = {}; p.items[itemId] = {status:'done', at:e.at, auto:'sim'};
-    var slot = document.getElementById('pl-done-slot'); if(slot) slot.innerHTML = '<span class="chip ok">Выполнено</span>';
-    toast('Цель тренажёра достигнута — тема отмечена выполненной');
-  }
+  var goal = SIM_GOALS[it.sim], slot = document.getElementById('pl-done-slot');
+  var left = goal ? simGoalLeft(null, it, e) : null;
+  if(!isDone(it) && (goal ? !left.length : (e.ok && Number(d.streak) >= SIM_GOAL))){
+    p.items = {}; p.items[itemId] = {status:'done', at:e.at, auto:goal ? 'sim-tar' : 'sim'};
+    if(slot) slot.innerHTML = '<span class="chip ok">Выполнено</span>';
+    toast(goal ? 'Все тарифы решены верно — тема выполнена, +1 балл' : 'Цель тренажёра достигнута — тема отмечена выполненной');
+  } else if(goal && left.length && slot) slot.innerHTML = simLeftChip(left);
   saveProgress(p);
 }
 window.addEventListener('message', function(ev){
@@ -3666,6 +3679,7 @@ function simSum(iid, itemId){
   l.forEach(function(e){ if(e.ok){ s.ok++; s.run++; if(s.run>s.best) s.best = s.run; } else { s.run = 0; if(!e.sk) s.wrong.push(e); }
     var c = s.cats[e.cat||'—'] = s.cats[e.cat||'—'] || {n:0, ok:0}; c.n++; if(e.ok) c.ok++; });
   return s; }
+function simLeftChip(left){ return '<span class="chip warn">Осталось решить верно: '+esc(left.join(', '))+'</span>'; }
 function simItems(iid){ return allItems(iid).filter(function(i){ return i.type==='sim' && i.sim; }); }
 function closePlayer(){ S.player = null; playerEl.innerHTML = ''; document.body.style.overflow = ''; if(document.fullscreenElement && document.exitFullscreen){ try{ document.exitFullscreen(); }catch(e){} } }
 
