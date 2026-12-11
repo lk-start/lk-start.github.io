@@ -839,7 +839,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11g';
+var BUILD = '2026-12-11h';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -944,7 +944,7 @@ function vQuest(){
     var node = '<button type="button" class="qn '+cls+'" data-act="q-day" data-i="'+i+'" aria-expanded="'+(i===sel)+'"><span class="dot">'+(st==='done'?'✓':(i+1))+'</span><span class="stack" style="gap:0"><b>'+esc(d.title||('День '+(i+1)))+'</b><span class="small muted">'+(st==='locked'?'откроет тренер':(st==='done'?'пройден':dn+' из '+items.length+' шагов'))+'</span></span></button>';
     if(i!==sel || st==='locked') return node;
     return node+'<section class="card qcur"><div class="stack" style="gap:8px">'+items.map(function(it){ var o = isOpen(it), dd = isDone(it); var mand = (it.type==='survey'||it.type==='test');
-      return '<div class="row between" style="gap:10px;flex-wrap:nowrap"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0"><span class="chip'+(dd?' ok':(mand&&o?' warn':''))+'">'+(dd?'✓':(o?'•':'—'))+'</span><span style="min-width:0">'+esc(it.title||'')+(mand&&o&&!dd?' <b style="color:var(--warn-ink)">· обязательно</b>':'')+'</span></span>'+(o?'<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(it.id)+'">'+(dd?'Открыть':'Начать')+'</button>':'<span class="small muted">закрыто</span>')+'</div>'; }).join('')+'</div></section>'; }).join('');
+      return '<div class="row between" style="gap:10px;flex-wrap:nowrap"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0"><span class="chip'+(dd?' ok':(mand&&o?' warn':''))+'">'+(dd?'✓':(o?'•':'—'))+'</span><span style="min-width:0">'+esc(it.title||'')+(mand&&o&&!dd?' <b style="color:var(--warn-ink)">· обязательно</b>':'')+(it.type==='sim' && !dd ? ' <b style="color:var(--warn-ink)">· +1 балл за цель</b>' : '')+'</span></span>'+(o?'<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(it.id)+'">'+(dd?'Открыть':'Начать')+'</button>':'<span class="small muted">закрыто</span>')+'</div>'; }).join('')+'</div></section>'; }).join('');
   return head('Мой путь', 'Пройдено '+done+' из '+ds.length+' дней', '<div class="row" style="gap:8px"><button class="btn sm primary" type="button" aria-pressed="true">Карта</button><button class="btn sm" type="button" data-act="plan-mode" data-m="list">Списком</button></div>')+
     '<div class="meter" style="max-width:720px;margin:0 auto 18px"><i style="width:'+Math.round(done/Math.max(1,ds.length)*100)+'%"></i></div>'+
     '<div class="qmap">'+nodes+'<div class="qend"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V9l3 2V7l4 3 4-3v4l3-2v12"/></svg><span class="stack" style="gap:0"><b>Финальная аттестация</b><span class="small muted">в конце пути — итоги стажировки и сертификат</span></span></div></div>';
