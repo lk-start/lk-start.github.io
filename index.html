@@ -837,7 +837,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11c';
+var BUILD = '2026-12-11e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -977,7 +977,7 @@ function honorText(gid){ var g = S.groups[gid]||{}, rows = honorRows(gid); if(!r
   var dn = rows.slice(2).filter(function(x){ return x.dyn.k==='dn'; }).map(function(x){ return x.i.name; });
   return 'Доска почёта · '+(g.name||'')+(g.trainer?' ('+g.trainer+')':'')+'\n'+
     '1 место — '+rows[0].i.name+' · итог '+rows[0].tot+(rows[1]?'\n2 место — '+rows[1].i.name+' · итог '+rows[1].tot:'')+(rows.length>2?'\n3 место — остальные '+(rows.length-2)+' чел.':'')+
-    '\nЛучшая аттестация — '+bestFin.i.name+' · '+bestFin.fin+'%'+(bestHw && bestHw.hw!=null?'\nЛучший по ДЗ — '+bestHw.i.name+' · '+bestHw.hw+'%':'')+
+    '\nЛучшая аттестация — '+bestFin.i.name+' · '+bestFin.fin+'%'+(bestHw && bestHw.hw!=null?'\nЛучший по утренним тестам — '+bestHw.i.name+' · '+bestHw.hw+'%':'')+
     (dn.length?'\nПроседают: '+dn.join(', '):'')+'\nУчтены только сдавшие финальное тестирование: '+rows.length+'.'; }
 function tHonor(){
   var gl = groupList(); var gid = S.ui.hGid && S.groups[S.ui.hGid] ? S.ui.hGid : curGid(); var g = gid ? S.groups[gid] : null;
@@ -994,13 +994,13 @@ function tHonor(){
     p('p1','m1',rows[0].i.name,'<span style="color:var(--side-muted)">итог '+rows[0].tot+' · финал '+rows[0].fin+'%</span><span class="small" style="color:#C7F0D5">'+esc(rows[0].dyn.t)+'</span>')+
     (rest.length?p('p3','m3','Все остальные — '+rest.length+' '+plural(rest.length,'человек','человека','человек'),'<span class="muted">итог от '+rest[rest.length-1].tot+' до '+rest[0].tot+'</span>'):'<div></div>')+'</section>';
   var bestFin = rows.slice().sort(function(a,b){ return b.fin-a.fin; })[0], bestHw = rows.slice().sort(function(a,b){ return (b.hw||0)-(a.hw||0); })[0];
-  var tbl = rest.length ? '<section class="card" style="padding:0;overflow-x:auto;flex:999 1 520px;min-width:0"><h2 style="font-size:17px;padding:18px 20px 0">3-е место · по убыванию итога</h2><table style="width:100%;border-collapse:collapse;min-width:560px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Стажёр</th><th scope="col" style="text-align:left;padding:10px">Итог</th><th scope="col" style="text-align:left;padding:10px">Финал</th><th scope="col" style="text-align:left;padding:10px">ДЗ</th><th scope="col" style="text-align:left;padding:10px">Явка</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
+  var tbl = rest.length ? '<section class="card" style="padding:0;overflow-x:auto;flex:999 1 520px;min-width:0"><h2 style="font-size:17px;padding:18px 20px 0">3-е место · по убыванию итога</h2><table style="width:100%;border-collapse:collapse;min-width:560px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Стажёр</th><th scope="col" style="text-align:left;padding:10px">Итог</th><th scope="col" style="text-align:left;padding:10px">Финал</th><th scope="col" style="text-align:left;padding:10px">Утренние тесты</th><th scope="col" style="text-align:left;padding:10px">Явка</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
     rest.map(function(x){ return '<tr style="border-top:1px solid var(--line2)'+(x.dyn.k==='dn'?';background:var(--danger-soft)':'')+'"><td style="padding:11px 20px"><button class="linkbtn" type="button" data-act="card-open" data-id="'+esc(x.i.id)+'">'+esc(x.i.name)+'</button></td><td style="padding:11px" class="num"><b>'+x.tot+'</b></td><td style="padding:11px" class="num">'+x.fin+'%</td><td style="padding:11px" class="num">'+(x.hw==null?'—':x.hw+'%')+'</td><td style="padding:11px" class="num">'+(x.at==null?'—':x.at+'%')+'</td><td style="padding:11px 20px" class="small dyn-'+x.dyn.k+'">'+esc(x.dyn.t)+'</td></tr>'; }).join('')+'</tbody></table></section>' : '';
   var cup = cupOf(gid);
   var side = '<div class="stack" style="flex:1 1 280px;max-width:380px;gap:16px"><section class="card"><h2 style="font-size:17px">Номинации</h2>'+
       '<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучшая аттестация</span><b>'+esc(bestFin.i.name)+' · '+bestFin.fin+'%</b></div>'+
-      (bestHw.hw!=null?'<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучший по домашним заданиям</span><b>'+esc(bestHw.i.name)+' · '+bestHw.hw+'%</b></div>':'')+
-      '<span class="small muted">Итог = финал 50% + ДЗ 30% + явка 20%</span></section>'+
+      (bestHw.hw!=null?'<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучший по утренним тестам</span><b>'+esc(bestHw.i.name)+' · '+bestHw.hw+'%</b></div>':'')+
+      '<span class="small muted">Итог = финал 50% + утренние тесты 30% (лучшая попытка) + явка 20%</span></section>'+
     (cup?'<section class="card pdark cup"><h2 style="font-size:17px;color:#fff">Кубок потоков '+esc(fmtDay0(g.start))+'</h2>'+cup.map(function(c, k){ return '<div class="row between"><span>'+(k===0?'<b>':'')+esc(c.g.name)+(k===0?'</b>':'')+'</span><b>'+c.pts+' очков</b></div><div class="bar"><i style="width:'+c.pts+'%;'+(k?'background:#C8A96A':'')+'"></i></div>'; }).join('')+'<span class="small muted">Очки = явка + ДЗ + средний балл тестов</span></section>':'')+'</div>';
   return top+pod+'<div class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap">'+tbl+side+'</div>';
 }
@@ -1277,8 +1277,8 @@ function revAll(iid){ var rv = P(iid).rev || {}; var out = [];
   return out; }
 /* Повтор ошибок назначается на 9:00 МСК через addDays дней (не ночью). */
 function revMorning(addDays){ var m = new Date(Date.now() + 3*3600000); return Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate() + addDays, 6); }
-function revStats(iid){ var a = revAll(iid); var pend = a.filter(function(x){ return !x.e.fixed; }); var due = pend.filter(function(x){ return (x.e.due||0) <= Date.now(); });
-  var next = pend.filter(function(x){ return (x.e.due||0) > Date.now(); }).map(function(x){ return x.e.due; }).sort()[0] || null;
+function revStats(iid){ var a = revAll(iid); var pend = a.filter(function(x){ return !x.e.fixed; }); var due = pend; /* повтор доступен сразу, без ожидания до утра */
+  var next = null;
   return {total:a.length, fixed:a.length-pend.length, pend:pend.length, due:due, next:next}; }
 function revCard(){
   if(S.role!=='intern' || S.ui.rev) return ''; var st = revStats(); if(!st.pend) return '';
@@ -1663,7 +1663,7 @@ function testFinalize(tid, itemId, answers, abandoned){
   patch.tests[tid] = {best:best, last:pct, attempts:(rec.attempts||0)+1, passed:passed, at:Date.now(), ans:ans, hist:(rec.hist||[]).concat([{pct:pct, at:Date.now()}]).slice(-20)};
   if(abandoned) patch.tests[tid].abd = (rec.abd||0)+1; /* брошенные попытки: считаются, но утренний тест не открывают */
   if(passed && itemId){ patch.items = {}; patch.items[itemId] = {status:'done', at:Date.now()}; }
-  var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) return; var k = tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:revMorning(1), st:0, fixed:false}; });
+  var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) return; var k = tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:Date.now(), st:0, fixed:false}; });
   saveProgress(patch);
   return {pct:pct, right:right, total:tt.questions.length, wrong:wrong};
 }
@@ -2788,7 +2788,7 @@ function rIntern(gid){
     '<div class="table-wrap"><table><thead><tr><th>Вопрос</th><th>Правильный ответ</th><th>Статус</th></tr></thead><tbody>'+rvA.map(function(x){ var e = x.e;
       var tTitle = ((allItems(sel).filter(function(i){ return i.test===x.tid; })[0]||{}).title) || ((test(x.tid)||{}).title) || '';
       var stTxt = e.fixed ? '<span class="ok-ink">Исправлен</span>'+(e.fixedAt?'<br><span class="small muted">'+esc(fmtDT(e.fixedAt))+'</span>':'')
-        : ((e.due||0) <= Date.now() ? '<span class="bad-ink">Ждёт повтора</span>' : 'Повтор '+esc(fmtTime(e.due)))+(e.st?'<br><span class="small muted">верно '+e.st+' из 2</span>':'');
+        : '<span class="bad-ink">Ждёт повтора</span>'+(e.st?'<br><span class="small muted">верно '+e.st+' из 2</span>':'');
       return '<tr><td>'+esc(x.q.q)+'<br><span class="small muted">'+esc(tTitle)+(e.at?' · ошибка '+esc(fmtDT(e.at)):'')+'</span></td><td>'+esc((x.q.options||[])[x.q.correct]||'')+'</td><td>'+stTxt+'</td></tr>'; }).join('')+
     '</tbody></table></div><span class="small muted">Вопрос считается исправленным после двух верных ответов на повторе подряд.</span></section>' : '';
   /* Тренажёры: сколько примеров решено, где ошибки. Данные приходят из тренажёров, которые умеют их передавать. */
@@ -3727,7 +3727,7 @@ var A = {
   'rev-start': function(){ var st = revStats(); if(!st.due.length) return; S.view='tests'; S.ui.test=null; S.ui.rev = {list:st.due.slice(0,10), idx:0, pick:null, checked:false, res:{}}; render(); window.scrollTo(0,0); },
   'rev-pick': function(el){ if(!S.ui.rev || S.ui.rev.checked) return; S.ui.rev.pick = Number(el.dataset.i); render(); },
   'rev-check': function(){ var r = S.ui.rev; if(!r || r.pick==null) return; var x = r.list[r.idx]; var ok = r.pick===x.q.correct; r.checked = true; r.res[x.k] = ok;
-    var e = x.e, ne; if(ok){ var st = (e.st||0)+1; ne = st>=2 ? {st:st, fixed:true, fixedAt:Date.now()} : {st:st, due:revMorning(2)}; } else ne = {st:0, due:revMorning(1)};
+    var e = x.e, ne; if(ok){ var st = (e.st||0)+1; ne = st>=2 ? {st:st, fixed:true, fixedAt:Date.now()} : {st:st, due:Date.now()}; } else ne = {st:0, due:Date.now()};
     var patch = {rev:{}}; patch.rev[x.k] = ne; saveProgress(patch); render(); },
   'rev-next': function(){ var r = S.ui.rev; if(!r) return; r.idx++; r.pick=null; r.checked=false; render(); window.scrollTo(0,0); },
   'rev-close': function(){ S.ui.rev = null; render(); },
