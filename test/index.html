@@ -837,7 +837,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11d';
+var BUILD = '2026-12-11e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1277,8 +1277,8 @@ function revAll(iid){ var rv = P(iid).rev || {}; var out = [];
   return out; }
 /* Повтор ошибок назначается на 9:00 МСК через addDays дней (не ночью). */
 function revMorning(addDays){ var m = new Date(Date.now() + 3*3600000); return Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate() + addDays, 6); }
-function revStats(iid){ var a = revAll(iid); var pend = a.filter(function(x){ return !x.e.fixed; }); var due = pend.filter(function(x){ return (x.e.due||0) <= Date.now(); });
-  var next = pend.filter(function(x){ return (x.e.due||0) > Date.now(); }).map(function(x){ return x.e.due; }).sort()[0] || null;
+function revStats(iid){ var a = revAll(iid); var pend = a.filter(function(x){ return !x.e.fixed; }); var due = pend; /* повтор доступен сразу, без ожидания до утра */
+  var next = null;
   return {total:a.length, fixed:a.length-pend.length, pend:pend.length, due:due, next:next}; }
 function revCard(){
   if(S.role!=='intern' || S.ui.rev) return ''; var st = revStats(); if(!st.pend) return '';
@@ -1663,7 +1663,7 @@ function testFinalize(tid, itemId, answers, abandoned){
   patch.tests[tid] = {best:best, last:pct, attempts:(rec.attempts||0)+1, passed:passed, at:Date.now(), ans:ans, hist:(rec.hist||[]).concat([{pct:pct, at:Date.now()}]).slice(-20)};
   if(abandoned) patch.tests[tid].abd = (rec.abd||0)+1; /* брошенные попытки: считаются, но утренний тест не открывают */
   if(passed && itemId){ patch.items = {}; patch.items[itemId] = {status:'done', at:Date.now()}; }
-  var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) return; var k = tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:revMorning(1), st:0, fixed:false}; });
+  var rv0 = P().rev || {}; tt.questions.forEach(function(q,i){ if(answers[i]===q.correct) return; var k = tid+'~'+i; var e = rv0[k]; if(e && !e.fixed) return; patch.rev = patch.rev || {}; patch.rev[k] = {q:String(q.q).slice(0,120), at:Date.now(), due:Date.now(), st:0, fixed:false}; });
   saveProgress(patch);
   return {pct:pct, right:right, total:tt.questions.length, wrong:wrong};
 }
@@ -2788,7 +2788,7 @@ function rIntern(gid){
     '<div class="table-wrap"><table><thead><tr><th>Вопрос</th><th>Правильный ответ</th><th>Статус</th></tr></thead><tbody>'+rvA.map(function(x){ var e = x.e;
       var tTitle = ((allItems(sel).filter(function(i){ return i.test===x.tid; })[0]||{}).title) || ((test(x.tid)||{}).title) || '';
       var stTxt = e.fixed ? '<span class="ok-ink">Исправлен</span>'+(e.fixedAt?'<br><span class="small muted">'+esc(fmtDT(e.fixedAt))+'</span>':'')
-        : ((e.due||0) <= Date.now() ? '<span class="bad-ink">Ждёт повтора</span>' : 'Повтор '+esc(fmtTime(e.due)))+(e.st?'<br><span class="small muted">верно '+e.st+' из 2</span>':'');
+        : '<span class="bad-ink">Ждёт повтора</span>'+(e.st?'<br><span class="small muted">верно '+e.st+' из 2</span>':'');
       return '<tr><td>'+esc(x.q.q)+'<br><span class="small muted">'+esc(tTitle)+(e.at?' · ошибка '+esc(fmtDT(e.at)):'')+'</span></td><td>'+esc((x.q.options||[])[x.q.correct]||'')+'</td><td>'+stTxt+'</td></tr>'; }).join('')+
     '</tbody></table></div><span class="small muted">Вопрос считается исправленным после двух верных ответов на повторе подряд.</span></section>' : '';
   /* Тренажёры: сколько примеров решено, где ошибки. Данные приходят из тренажёров, которые умеют их передавать. */
@@ -3727,7 +3727,7 @@ var A = {
   'rev-start': function(){ var st = revStats(); if(!st.due.length) return; S.view='tests'; S.ui.test=null; S.ui.rev = {list:st.due.slice(0,10), idx:0, pick:null, checked:false, res:{}}; render(); window.scrollTo(0,0); },
   'rev-pick': function(el){ if(!S.ui.rev || S.ui.rev.checked) return; S.ui.rev.pick = Number(el.dataset.i); render(); },
   'rev-check': function(){ var r = S.ui.rev; if(!r || r.pick==null) return; var x = r.list[r.idx]; var ok = r.pick===x.q.correct; r.checked = true; r.res[x.k] = ok;
-    var e = x.e, ne; if(ok){ var st = (e.st||0)+1; ne = st>=2 ? {st:st, fixed:true, fixedAt:Date.now()} : {st:st, due:revMorning(2)}; } else ne = {st:0, due:revMorning(1)};
+    var e = x.e, ne; if(ok){ var st = (e.st||0)+1; ne = st>=2 ? {st:st, fixed:true, fixedAt:Date.now()} : {st:st, due:Date.now()}; } else ne = {st:0, due:Date.now()};
     var patch = {rev:{}}; patch.rev[x.k] = ne; saveProgress(patch); render(); },
   'rev-next': function(){ var r = S.ui.rev; if(!r) return; r.idx++; r.pick=null; r.checked=false; render(); window.scrollTo(0,0); },
   'rev-close': function(){ S.ui.rev = null; render(); },
