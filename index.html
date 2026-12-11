@@ -80,6 +80,8 @@ h3{font-size:16px;font-weight:600}
 .chip.ok{background:var(--ok-soft);color:var(--ok-ink)}
 .chip.warn{background:var(--warn-soft);color:var(--warn-ink)}
 .chip.bad{background:var(--danger-soft);color:var(--danger)}
+.sim-bonus{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;background:var(--warn-soft);color:var(--warn-ink)}
+.sim-bonus.ok{background:var(--ok-soft);color:var(--ok-ink)}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover{border-color:var(--muted)}
@@ -725,7 +727,7 @@ function isDone(it, iid){
   if(it.type==='test' && it.test){ var r = p.tests && p.tests[it.test]; return !!(r && r.passed); }
   if(p.items && p.items[it.id] && p.items[it.id].status==='done') return true;
   /* Тренажёр с целью «каждый тариф хотя бы раз верно» засчитывается и по уже решённым примерам */
-  if(it.type==='sim' && SIM_GOALS[it.sim]){ var lf = simGoalLeft(iid, it); return !lf.length; }
+  if(it.type==='sim' && simGoal(it)){ var lf = simGoalLeft(iid, it); return !lf.length; }
   return false;
 }
 /* Утренний тест (it.gate): пока стажёр не прошёл его до конца хотя бы раз (с любым результатом), остальной кабинет закрыт.
@@ -837,7 +839,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11e';
+var BUILD = '2026-12-11i';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -942,7 +944,7 @@ function vQuest(){
     var node = '<button type="button" class="qn '+cls+'" data-act="q-day" data-i="'+i+'" aria-expanded="'+(i===sel)+'"><span class="dot">'+(st==='done'?'✓':(i+1))+'</span><span class="stack" style="gap:0"><b>'+esc(d.title||('День '+(i+1)))+'</b><span class="small muted">'+(st==='locked'?'откроет тренер':(st==='done'?'пройден':dn+' из '+items.length+' шагов'))+'</span></span></button>';
     if(i!==sel || st==='locked') return node;
     return node+'<section class="card qcur"><div class="stack" style="gap:8px">'+items.map(function(it){ var o = isOpen(it), dd = isDone(it); var mand = (it.type==='survey'||it.type==='test');
-      return '<div class="row between" style="gap:10px;flex-wrap:nowrap"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0"><span class="chip'+(dd?' ok':(mand&&o?' warn':''))+'">'+(dd?'✓':(o?'•':'—'))+'</span><span style="min-width:0">'+esc(it.title||'')+(mand&&o&&!dd?' <b style="color:var(--warn-ink)">· обязательно</b>':'')+'</span></span>'+(o?'<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(it.id)+'">'+(dd?'Открыть':'Начать')+'</button>':'<span class="small muted">закрыто</span>')+'</div>'; }).join('')+'</div></section>'; }).join('');
+      return '<div class="row between" style="gap:10px;flex-wrap:nowrap"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0"><span class="chip'+(dd?' ok':(mand&&o?' warn':''))+'">'+(dd?'✓':(o?'•':'—'))+'</span><span style="min-width:0">'+esc(it.title||'')+(mand&&o&&!dd?' <b style="color:var(--warn-ink)">· обязательно</b>':'')+(it.type==='sim' && !dd ? ' <b style="color:var(--warn-ink)">· +1 балл за цель</b>' : '')+'</span></span>'+(o?'<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(it.id)+'">'+(dd?'Открыть':'Начать')+'</button>':'<span class="small muted">закрыто</span>')+'</div>'; }).join('')+'</div></section>'; }).join('');
   return head('Мой путь', 'Пройдено '+done+' из '+ds.length+' дней', '<div class="row" style="gap:8px"><button class="btn sm primary" type="button" aria-pressed="true">Карта</button><button class="btn sm" type="button" data-act="plan-mode" data-m="list">Списком</button></div>')+
     '<div class="meter" style="max-width:720px;margin:0 auto 18px"><i style="width:'+Math.round(done/Math.max(1,ds.length)*100)+'%"></i></div>'+
     '<div class="qmap">'+nodes+'<div class="qend"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V9l3 2V7l4 3 4-3v4l3-2v12"/></svg><span class="stack" style="gap:0"><b>Финальная аттестация</b><span class="small muted">в конце пути — итоги стажировки и сертификат</span></span></div></div>';
@@ -1053,6 +1055,37 @@ function tPoints(){
   return head('Баллы', esc(g.name)+' · тренер, тренажёры и Доска почёта', groupPicker(false))+
     '<section class="card" aria-labelledby="h-pts"><div class="stack" style="gap:4px"><h2 id="h-pts">Начислить балл</h2><span class="small muted">Напишите, за что (можно пусто), и нажмите «+1» у стажёра. Список — по алфавиту. Ошибочный балл удаляется в карточке стажёра — нажмите на имя.</span></div><div class="row">'+why+'</div>'+tbl+
     '<span class="small muted">Итого = баллы от тренера + 1 за каждый выполненный тренажёр + 1 за 100% плана (пройдены все темы и тесты, устный финал не в счёт) + Доска почёта (1 место +'+PTS_HONOR[0]+', 2 место +'+PTS_HONOR[1]+'). Стажёр видит свои баллы и комментарии к ним в «Мой прогресс», чужие — нет. По сумме баллов считаются места в финальном отчёте.</span></section>'+honorPtsCard(gid);
+}
+/* Тренер: быстрый доступ к тренажёрам — открыть тренажёр и сводка по выбранной группе (кто выполнил цель, где ошибаются) */
+function tSims(){
+  var gid = curGid(); var g = gid ? S.groups[gid] : null; var gt = gid ? gTrack(gid) : null;
+  var items = allItems('*').filter(function(i){ return i.type==='sim' && i.sim; });
+  if(!items.length) return head('Тренажёры','')+'<div class="empty"><b>В плане стажировки нет тренажёров</b><span class="muted">Добавьте тренажёр в разделе «Настройка → Тренажёры» и поставьте его темой в план.</span></div>';
+  var ins = g ? internsOf(gid).filter(function(i){ return !rankOut(i); }) : [];
+  var cards = items.map(function(it){
+    var sm = S.sims[it.sim]; var ready = simReady(it.sim);
+    var mine = !it.track || !gt || it.track===gt;
+    var btn = ready ? '<button class="btn primary" type="button" data-act="open-item" data-id="'+esc(it.id)+'">Открыть тренажёр</button>' : '<button class="btn" type="button" disabled>Тренажёр не загружен</button>';
+    var top = '<div class="row between" style="gap:10px"><div class="stack" style="gap:2px;min-width:0"><b style="font-size:17px">'+esc(it.title)+'</b><span class="small muted">День '+(it.dayIdx+1)+(it.track?' · '+esc(trackName(it.track)):'')+' · цель: '+esc(simGoalLine(it))+' (+1 балл)</span></div>'+btn+'</div>'+
+      ((sm && sm.desc) ? '<p class="small muted" style="margin:0">'+esc(sm.desc)+'</p>' : '');
+    if(!g) return '<section class="card">'+top+'</section>';
+    if(!mine) return '<section class="card">'+top+'<p class="small muted" style="margin:0">Тренажёр для подгруппы '+esc(trackName(it.track))+'. Чтобы увидеть результаты, выберите её группу вверху.</p></section>';
+    var done = 0, cats = {};
+    var rows = ins.map(function(i){
+      var s = simSum(i.id, it.id); var dn = isDone(it, i.id); if(dn) done++;
+      simLog(i.id, it.id).forEach(function(e){ if(e.sk) return; var c = cats[e.cat||'—'] = cats[e.cat||'—'] || {n:0, bad:0}; c.n++; if(!e.ok) c.bad++; });
+      var st = dn ? '<span class="chip ok">Цель выполнена</span>' : (s.n ? (simGoal(it) ? simLeftChip(simGoalLeft(i.id, it)) : '<span class="chip warn">В процессе</span>') : '<span class="chip">Не начат</span>');
+      return '<tr><td><button class="linkbtn" type="button" data-act="pts-card" data-id="'+esc(i.id)+'"><b>'+esc(i.name)+'</b></button></td><td>'+st+'</td><td class="num">'+s.n+'</td><td class="num">'+s.ok+'</td><td class="small muted">'+(s.n?esc(fmtDT(s.last)):'—')+'</td></tr>'; }).join('');
+    var weak = Object.keys(cats).filter(function(k){ return cats[k].bad; }).sort(function(a,b){ return (cats[b].bad/cats[b].n - cats[a].bad/cats[a].n) || (cats[b].bad - cats[a].bad); }).slice(0, 5)
+      .map(function(k){ var c = cats[k]; return '<span class="chip warn">'+esc(k)+' · ошибок '+c.bad+' из '+c.n+'</span>'; }).join('');
+    return '<section class="card">'+top+
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip'+(ins.length && done===ins.length?' ok':'')+'">Цель выполнили: '+done+' из '+ins.length+'</span></div>'+
+      (weak ? '<div class="stack" style="gap:6px"><span class="small muted">Где чаще ошибаются</span><div class="row" style="gap:6px;flex-wrap:wrap">'+weak+'</div></div>' : '')+
+      (ins.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Статус</th><th>Примеров</th><th>Верно</th><th>Последний пример</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">В группе пока нет стажёров.</p>')+
+      '</section>'; }).join('');
+  return head('Тренажёры', (g ? esc(g.name)+' · ' : '')+'открыть тренажёр и посмотреть результаты группы', g ? groupPicker(false) : '')+
+    '<p class="small muted" style="margin:0 0 4px">Когда тренажёр открывает тренер, его ответы нигде не сохраняются. Нажмите на имя стажёра — откроется его карточка с разбором ошибок.</p>'+
+    '<div class="stack" style="gap:16px">'+cards+'</div>';
 }
 /* Блок баллов в карточке стажёра (Результаты → Стажёр) */
 function ptsCard(sel){
@@ -1505,10 +1538,10 @@ function viewShell(){
     var anyDirty = Object.keys(S.dirty).some(function(k){ return S.dirty[k]; });
     side = '<nav class="side" aria-label="Разделы тренера">'+
       '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+dirPicker()+
-      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+navItem('t-morning','Отчёты и доступы')+navItem('t-results','Результаты')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null)+'</div>'+
+      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+navItem('t-morning','Отчёты и доступы')+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null)+'</div>'+
       themeSw()+'<div class="me"><div class="ava amber">Т</div><div class="who"><b>Тренер</b><small>Управление стажировкой</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
-    var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-settings':tSettings}[S.view] || tAccess);
+    var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-sims':tSims, 't-settings':tSettings}[S.view] || tAccess);
     body = (/^t-(results|pult)$/.test(S.view||'t-access') ? ocReminder() : '')+(S.view==='t-pres' ? brkPickCard() : '')+bodyFn();
   }
   if(S.role==='intern' && S.view==='tests' && S.ui.rev) body = revView();
@@ -1546,7 +1579,7 @@ function matLine(it, open){
 function itemRow(it){
   var open = isOpen(it);
   return '<div class="li tone-'+toneOf(it)+(open?'':' locked')+'"><span class="type"><span class="tpill">'+esc(TYPE[it.type]||'')+'</span></span>'+
-    '<span class="ttl"><b>'+esc(it.title)+'</b>'+matLine(it, open)+'</span>'+
+    '<span class="ttl"><b>'+esc(it.title)+'</b>'+matLine(it, open)+(it.type==='sim' && !isDone(it) ? '<span class="small" style="color:var(--warn-ink);font-weight:600">+1 балл за выполнение цели тренажёра</span>' : '')+'</span>'+
     statusChip(it)+
     (open ? '<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(it.id)+'">Открыть</button>' : '<span class="small muted" style="min-width:86px;text-align:right">Откроет тренер</span>')+
   '</div>';
@@ -1620,7 +1653,7 @@ function vSims(){
       if(!o) btn = '<button class="btn" type="button" disabled style="margin-top:auto">Откроется в день '+(it.dayIdx+1)+'</button>';
       else if(it.sim && !simReady(it.sim)) btn = '<button class="btn" type="button" disabled style="margin-top:auto">Тренажёр ещё загружается тренером</button>';
       else btn = '<button class="btn '+(dn?'':'primary')+'" type="button" data-act="open-item" data-id="'+esc(it.id)+'" style="margin-top:auto">'+(dn?'Пройти ещё раз':'Открыть тренажёр')+'</button>';
-      return '<article class="card'+(o?'':' dashed')+'"><div class="row between"><span class="lbl">День '+(it.dayIdx+1)+'</span>'+statusChip(it)+'</div><h2>'+esc(it.title)+'</h2><p class="muted" style="margin:0">'+esc(desc)+'</p>'+btn+'</article>';
+      return '<article class="card'+(o?'':' dashed')+'"><div class="row between"><span class="lbl">День '+(it.dayIdx+1)+'</span>'+statusChip(it)+'</div><h2>'+esc(it.title)+'</h2><p class="muted" style="margin:0">'+esc(desc)+'</p>'+(o ? simBonus(it, dn) : '')+btn+'</article>';
     }).join('')+'</div>' : noContent());
 }
 
@@ -2794,8 +2827,8 @@ function rIntern(gid){
   /* Тренажёры: сколько примеров решено, где ошибки. Данные приходят из тренажёров, которые умеют их передавать. */
   var smI = simItems(sel);
   var simT = smI.length ? '<section class="card"><h2>Тренажёры</h2>'+smI.map(function(i){ var s = simSum(sel, i.id); var dn = isDone(i, sel); var done = ((P(sel).items||{})[i.id])||{};
-      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+(s.n?' · последний пример '+esc(fmtDT(s.last)):'')+'</span></div>'+(dn?'<span class="chip ok">Выполнено'+(done.auto==='sim'?' · цель '+SIM_GOAL+' подряд':(SIM_GOALS[i.sim] && done.status!=='done'?' · все тарифы верно':(done.auto==='sim-tar'?' · все тарифы верно':'')))+'</span>':(s.n?'<span class="chip warn">В процессе</span>':'<span class="chip">Не начат</span>'))+'</div>'+
-        (SIM_GOALS[i.sim] ? (function(){ var lf = simGoalLeft(sel, i); return '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="small muted">Тарифы:</span>'+SIM_GOALS[i.sim].map(function(t){ var ok = lf.indexOf(t)<0; return '<span class="chip'+(ok?' ok':'')+'">'+(ok?'✓ ':'')+esc(t)+'</span>'; }).join('')+'</div>'; })() : '');
+      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+(s.n?' · последний пример '+esc(fmtDT(s.last)):'')+'</span></div>'+(dn?'<span class="chip ok">Выполнено'+(done.auto==='sim'?' · цель '+SIM_GOAL+' подряд':(simGoal(i) && done.status!=='done'?' · '+simUnit(i).all.toLowerCase()+' верно':(done.auto==='sim-tar'?' · '+simUnit(i).all.toLowerCase()+' верно':'')))+'</span>':(s.n?'<span class="chip warn">В процессе</span>':'<span class="chip">Не начат</span>'))+'</div>'+
+        (simGoal(i) ? (function(){ var lf = simGoalLeft(sel, i); return '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="small muted">'+simUnit(i).lbl+':</span>'+simGoal(i).map(function(t){ var ok = lf.indexOf(t)<0; return '<span class="chip'+(ok?' ok':'')+'">'+(ok?'✓ ':'')+esc(t)+'</span>'; }).join('')+'</div>'; })() : '');
       if(!s.n) return '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)">'+hd+'<p class="small muted" style="margin:0">Результатов пока нет'+(dn?' — тема отмечена вручную':'')+'.</p></div>';
       var cats = Object.keys(s.cats).sort();
       var open = !!S.ui.edOpen['sm:'+i.id]; var wr = s.wrong.slice(-30).reverse();
@@ -3634,20 +3667,32 @@ function openPlayer(simId, itemId){
   S.player = {simId:simId, itemId:itemId};
   var it = itemId ? itemById(itemId) : null;
   playerEl.innerHTML = '<div class="player" role="dialog" aria-modal="true" aria-label="Тренажёр: '+esc(sim.title)+'"><div class="player-bar"><b>'+esc(sim.title)+'</b>'+
-    (it && S.role==='intern' ? '<span class="small" style="opacity:.8">Результаты примеров видит тренер</span><span id="pl-done-slot">'+(isDone(it)?'<span class="chip ok">Выполнено</span>':SIM_GOALS[it.sim]?simLeftChip(simGoalLeft(null, it)):'<button class="btn amber" type="button" data-act="pl-done">Отметить выполненным</button>')+'</span>' : '')+
+    (it && S.role==='intern' ? (isDone(it) ? '' : '<span class="chip" style="background:var(--amber);color:#16171B">+1 балл за цель</span>')+'<span class="small" style="opacity:.8">Результаты примеров видит тренер</span><span id="pl-done-slot">'+(isDone(it)?'<span class="chip ok">Выполнено</span>':simGoal(it)?simLeftChip(simGoalLeft(null, it)):'<button class="btn amber" type="button" data-act="pl-done">Отметить выполненным</button>')+'</span>' : '')+
     '<button class="btn" type="button" data-act="pl-close">Закрыть тренажёр</button></div><iframe class="player-frame" title="'+esc(sim.title)+'"></iframe></div>';
-  playerEl.querySelector('iframe').srcdoc = sim.html;
+  var plFr = playerEl.querySelector('iframe');
+  /* Тренажёру с разделением на Софт/БП сообщаем подгруппу темы, чтобы он сразу открыл нужное направление */
+  if(it && it.track) plFr.onload = function(){ try{ plFr.contentWindow.postMessage({lkInit:1, dir:it.track}, '*'); }catch(e){} };
+  plFr.srcdoc = sim.html;
   document.body.style.overflow = 'hidden';
 }
 /* Результаты из тренажёра: тренажёр шлёт каждый пример через postMessage, кабинет сохраняет его в прогресс стажёра (progress.sims[itemId].log). */
 var SIM_LOG_MAX = 200, SIM_GOAL = 5;
 /* Цель «Посчитай займ»: хотя бы один пример по каждому тарифу решён верно и без подсказки. Тариф берём из категории примера «В срок · Голд». */
-var SIM_GOALS = {'calc-zaim': ['Голд', 'Платиновый', 'Премиальный']};
+var SIM_GOALS = {'calc-zaim': ['Голд', 'Платиновый', 'Премиальный'],
+  /* «Лояльные условия»: у Софт и у БП свой набор заданий; направление берём из подгруппы темы (it.track). Задание — из категории примера «Софт · Скидка». */
+  'loyal': function(it){ return it.track==='bp' ? ['Скидка', 'Перекредитация'] : ['Что предложить', 'Скидка', 'Перекредитация', 'ФК', 'РР']; }};
+var SIM_UNITS = {'calc-zaim': {each:'каждый тариф', all:'Все тарифы', lbl:'Тарифы'}, 'loyal': {each:'каждое задание', all:'Все задания', lbl:'Задания'}};
+function simGoal(it){ var g = it && SIM_GOALS[it.sim]; return typeof g==='function' ? g(it) : g; }
+function simUnit(it){ return SIM_UNITS[it.sim] || SIM_UNITS['calc-zaim']; }
 function simTariffOf(cat){ var s = String(cat||''), k = s.lastIndexOf(' · '); return k<0 ? s : s.slice(k+3); }
-function simGoalLeft(iid, it, extra){ var need = SIM_GOALS[it.sim] || []; var lg = (((P(iid).sims||{})[it.id])||{}).log || {}; var got = {};
+function simGoalLeft(iid, it, extra){ var need = simGoal(it) || []; var lg = (((P(iid).sims||{})[it.id])||{}).log || {}; var got = {};
   Object.keys(lg).map(function(k){ return lg[k]; }).concat(extra ? [extra] : []).forEach(function(e){ if(e && e.ok && !e.sh && !e.sk) got[simTariffOf(e.cat)] = 1; });
   return need.filter(function(t){ return !got[t]; }); }
-function simGoalTxt(it){ return SIM_GOALS[it.sim] ? 'по одному верному примеру на каждый тариф' : SIM_GOAL+' подряд'; }
+function simGoalTxt(it){ return simGoal(it) ? 'по одному верному примеру на '+simUnit(it).each : SIM_GOAL+' подряд'; }
+/* Пометка о балле: за достигнутую цель тренажёра стажёр получает +1 балл (ptsSims). Показываем в карточке тренажёра и в шапке плеера. */
+function simGoalLine(it){ return simGoal(it) ? 'решить верно и без подсказки хотя бы один пример на '+simUnit(it).each : 'решить верно '+SIM_GOAL+' примеров подряд'; }
+function simBonus(it, done){ return done ? '<div class="sim-bonus ok">Цель выполнена — +1 балл начислен</div>'
+  : '<div class="sim-bonus"><b>+1 балл</b> за выполнение цели: '+esc(simGoalLine(it))+'</div>'; }
 function simCut(s, n){ s = s==null ? '' : String(s); return s.length > n ? s.slice(0, n) : s; }
 function simRecord(itemId, d){
   var it = itemById(itemId); if(!it) return;
@@ -3657,12 +3702,12 @@ function simRecord(itemId, d){
   if(d.sk) e.sk = true; if(d.sh) e.sh = true;
   if(full && !e.ok){ e.q = simCut(d.q, 240); e.w = (Array.isArray(d.w) ? d.w : []).slice(0, 8).map(function(x){ return {l:simCut(x && x.l, 60), a:simCut(x && x.a, 20), r:simCut(x && x.r, 20)}; }); }
   var p = {sims:{}}; p.sims[itemId] = {log:{}}; p.sims[itemId].log[e.at.toString(36)+Math.random().toString(36).slice(2,5)] = e;
-  var goal = SIM_GOALS[it.sim], slot = document.getElementById('pl-done-slot');
+  var goal = simGoal(it), slot = document.getElementById('pl-done-slot');
   var left = goal ? simGoalLeft(null, it, e) : null;
   if(!isDone(it) && (goal ? !left.length : (e.ok && Number(d.streak) >= SIM_GOAL))){
     p.items = {}; p.items[itemId] = {status:'done', at:e.at, auto:goal ? 'sim-tar' : 'sim'};
     if(slot) slot.innerHTML = '<span class="chip ok">Выполнено</span>';
-    toast(goal ? 'Все тарифы решены верно — тема выполнена, +1 балл' : 'Цель тренажёра достигнута — тема отмечена выполненной');
+    toast(goal ? simUnit(it).all+' решены верно — тема выполнена, +1 балл' : 'Цель тренажёра достигнута — тема отмечена выполненной');
   } else if(goal && left.length && slot) slot.innerHTML = simLeftChip(left);
   saveProgress(p);
 }
