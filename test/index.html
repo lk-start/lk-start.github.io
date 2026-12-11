@@ -837,7 +837,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11c';
+var BUILD = '2026-12-11d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -977,7 +977,7 @@ function honorText(gid){ var g = S.groups[gid]||{}, rows = honorRows(gid); if(!r
   var dn = rows.slice(2).filter(function(x){ return x.dyn.k==='dn'; }).map(function(x){ return x.i.name; });
   return 'Доска почёта · '+(g.name||'')+(g.trainer?' ('+g.trainer+')':'')+'\n'+
     '1 место — '+rows[0].i.name+' · итог '+rows[0].tot+(rows[1]?'\n2 место — '+rows[1].i.name+' · итог '+rows[1].tot:'')+(rows.length>2?'\n3 место — остальные '+(rows.length-2)+' чел.':'')+
-    '\nЛучшая аттестация — '+bestFin.i.name+' · '+bestFin.fin+'%'+(bestHw && bestHw.hw!=null?'\nЛучший по ДЗ — '+bestHw.i.name+' · '+bestHw.hw+'%':'')+
+    '\nЛучшая аттестация — '+bestFin.i.name+' · '+bestFin.fin+'%'+(bestHw && bestHw.hw!=null?'\nЛучший по утренним тестам — '+bestHw.i.name+' · '+bestHw.hw+'%':'')+
     (dn.length?'\nПроседают: '+dn.join(', '):'')+'\nУчтены только сдавшие финальное тестирование: '+rows.length+'.'; }
 function tHonor(){
   var gl = groupList(); var gid = S.ui.hGid && S.groups[S.ui.hGid] ? S.ui.hGid : curGid(); var g = gid ? S.groups[gid] : null;
@@ -994,13 +994,13 @@ function tHonor(){
     p('p1','m1',rows[0].i.name,'<span style="color:var(--side-muted)">итог '+rows[0].tot+' · финал '+rows[0].fin+'%</span><span class="small" style="color:#C7F0D5">'+esc(rows[0].dyn.t)+'</span>')+
     (rest.length?p('p3','m3','Все остальные — '+rest.length+' '+plural(rest.length,'человек','человека','человек'),'<span class="muted">итог от '+rest[rest.length-1].tot+' до '+rest[0].tot+'</span>'):'<div></div>')+'</section>';
   var bestFin = rows.slice().sort(function(a,b){ return b.fin-a.fin; })[0], bestHw = rows.slice().sort(function(a,b){ return (b.hw||0)-(a.hw||0); })[0];
-  var tbl = rest.length ? '<section class="card" style="padding:0;overflow-x:auto;flex:999 1 520px;min-width:0"><h2 style="font-size:17px;padding:18px 20px 0">3-е место · по убыванию итога</h2><table style="width:100%;border-collapse:collapse;min-width:560px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Стажёр</th><th scope="col" style="text-align:left;padding:10px">Итог</th><th scope="col" style="text-align:left;padding:10px">Финал</th><th scope="col" style="text-align:left;padding:10px">ДЗ</th><th scope="col" style="text-align:left;padding:10px">Явка</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
+  var tbl = rest.length ? '<section class="card" style="padding:0;overflow-x:auto;flex:999 1 520px;min-width:0"><h2 style="font-size:17px;padding:18px 20px 0">3-е место · по убыванию итога</h2><table style="width:100%;border-collapse:collapse;min-width:560px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Стажёр</th><th scope="col" style="text-align:left;padding:10px">Итог</th><th scope="col" style="text-align:left;padding:10px">Финал</th><th scope="col" style="text-align:left;padding:10px">Утренние тесты</th><th scope="col" style="text-align:left;padding:10px">Явка</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
     rest.map(function(x){ return '<tr style="border-top:1px solid var(--line2)'+(x.dyn.k==='dn'?';background:var(--danger-soft)':'')+'"><td style="padding:11px 20px"><button class="linkbtn" type="button" data-act="card-open" data-id="'+esc(x.i.id)+'">'+esc(x.i.name)+'</button></td><td style="padding:11px" class="num"><b>'+x.tot+'</b></td><td style="padding:11px" class="num">'+x.fin+'%</td><td style="padding:11px" class="num">'+(x.hw==null?'—':x.hw+'%')+'</td><td style="padding:11px" class="num">'+(x.at==null?'—':x.at+'%')+'</td><td style="padding:11px 20px" class="small dyn-'+x.dyn.k+'">'+esc(x.dyn.t)+'</td></tr>'; }).join('')+'</tbody></table></section>' : '';
   var cup = cupOf(gid);
   var side = '<div class="stack" style="flex:1 1 280px;max-width:380px;gap:16px"><section class="card"><h2 style="font-size:17px">Номинации</h2>'+
       '<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучшая аттестация</span><b>'+esc(bestFin.i.name)+' · '+bestFin.fin+'%</b></div>'+
-      (bestHw.hw!=null?'<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучший по домашним заданиям</span><b>'+esc(bestHw.i.name)+' · '+bestHw.hw+'%</b></div>':'')+
-      '<span class="small muted">Итог = финал 50% + ДЗ 30% + явка 20%</span></section>'+
+      (bestHw.hw!=null?'<div class="stack" style="gap:2px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)"><span class="small muted">Лучший по утренним тестам</span><b>'+esc(bestHw.i.name)+' · '+bestHw.hw+'%</b></div>':'')+
+      '<span class="small muted">Итог = финал 50% + утренние тесты 30% (лучшая попытка) + явка 20%</span></section>'+
     (cup?'<section class="card pdark cup"><h2 style="font-size:17px;color:#fff">Кубок потоков '+esc(fmtDay0(g.start))+'</h2>'+cup.map(function(c, k){ return '<div class="row between"><span>'+(k===0?'<b>':'')+esc(c.g.name)+(k===0?'</b>':'')+'</span><b>'+c.pts+' очков</b></div><div class="bar"><i style="width:'+c.pts+'%;'+(k?'background:#C8A96A':'')+'"></i></div>'; }).join('')+'<span class="small muted">Очки = явка + ДЗ + средний балл тестов</span></section>':'')+'</div>';
   return top+pod+'<div class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap">'+tbl+side+'</div>';
 }
