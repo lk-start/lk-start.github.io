@@ -397,6 +397,13 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .subnav button.on{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
 .savebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--amber-soft);color:var(--amber-ink);border-radius:14px;padding:10px 14px;font-weight:600;box-shadow:var(--shadow)}
 .ed{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
+/* поле прямо в карточке (колонкой) — по высоте содержимого, без растяжения */
+.card > .field, .stack > .field, .ed > .field{flex:0 0 auto !important}
+.tm2c-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.tm2c-plan{border:2px solid var(--amber);position:sticky;top:16px}
+.tm2c-plan ol{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.4}
+.tm2c-plan li::marker{font-weight:800;color:var(--amber)}
+@media (max-width:1100px){ .tm2c-grid{grid-template-columns:1fr} .tm2c-plan{position:static} }
 .ed.open{border-color:var(--accent)}
 .ed-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ed-row .n{width:26px;flex-shrink:0;font-size:13px;color:var(--muted);text-align:right}
@@ -839,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-12a';
+var BUILD = '2026-12-13a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4434,9 +4441,10 @@ function tmWd(s){ return (tmD(s).getUTCDay()+6)%7; }
 function tmMon(s){ return tmAdd(s, -tmWd(s)); }
 function tmDM(s){ if(!s) return ''; var p = String(s).split('-'); return p[2]+'.'+p[1]; }
 function tmDMY(s){ if(!s) return ''; var p = String(s).split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
-function tmCurWeek(){ var t = tmToday(); return tmWd(t)>=5 ? tmAdd(tmMon(t), 7) : tmMon(t); }
+/* неделя — полные 7 дней, пн–вс: в субботу и воскресенье тоже работают */
+function tmCurWeek(){ return tmMon(tmToday()); }
 function tmWeek(){ return S.ui.tmWeek || tmCurWeek(); }
-function tmWeekDays(mon){ return [0,1,2,3,4].map(function(i){ return tmAdd(mon, i); }); }
+function tmWeekDays(mon){ return [0,1,2,3,4,5,6].map(function(i){ return tmAdd(mon, i); }); }
 function tmWkId(d, mon){ return (d||tmDept())+'-'+(mon||tmWeek()); }
 function tmWk(d, mon){ return TM.wk[tmWkId(d, mon)] || null; }
 function tmHm(m){ m = Math.round(m); return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
@@ -4467,7 +4475,7 @@ function tmEmpOpts(d, filt){ return tmEmpsOf(d).filter(function(e){ return !filt
 function tmEmpLink(id){ return '<button type="button" class="linkbtn" data-act="tm-card" data-id="'+esc(id)+'">'+esc(tmEName(id))+'</button>'; }
 function tmSub(key, list, cur){ return '<div class="subnav" role="tablist">'+list.map(function(x){ return '<button type="button" role="tab" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'" data-act="tm-sub" data-k="'+key+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'; }
 function tmWeekPick(){ var w = tmWeek(); var days = tmWeekDays(w);
-  return '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-wk" data-d="-7" aria-label="Предыдущая неделя">←</button><b>Неделя '+tmDM(days[0])+'–'+tmDM(days[4])+'.'+w.slice(0,4)+'</b><button class="btn sm" type="button" data-act="tm-wk" data-d="7" aria-label="Следующая неделя">→</button>'+(w!==tmCurWeek()?'<button class="btn sm" type="button" data-act="tm-wk" data-d="0">Текущая</button>':'')+'</div>'; }
+  return '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-wk" data-d="-7" aria-label="Предыдущая неделя">←</button><b>Неделя '+tmDM(days[0])+'–'+tmDM(days[6])+'.'+days[6].slice(0,4)+'</b><button class="btn sm" type="button" data-act="tm-wk" data-d="7" aria-label="Следующая неделя">→</button>'+(w!==tmCurWeek()?'<button class="btn sm" type="button" data-act="tm-wk" data-d="0">Текущая</button>':'')+'</div>'; }
 function tmHead(title, sub, right){ return '<div class="row between" style="align-items:flex-end;gap:12px;flex-wrap:wrap"><div class="stack" style="gap:4px"><h1 style="margin:0">'+esc(title)+'</h1>'+(sub?'<p class="muted" style="margin:0">'+sub+'</p>':'')+'</div>'+(right||'')+'</div>'; }
 
 /* ---------- оценка устного теста: 0 / ½ / 1 за вопрос, проходной — tmMain().pass ---------- */
@@ -4561,18 +4569,31 @@ function tmSetGen(){ var m = tmMain(); var n = m.norms;
       lines('ts-pvz', m.projects.vz, 'Проекты ВЗ')+lines('ts-pkc', m.projects.kc, 'Проекты КЦ')+lines('ts-br', m.brands, 'Бренды')+lines('ts-cat', m.cats, 'Категории сотрудников', 6)+lines('ts-st', m.statuses, 'Статусы сотрудников', 5)+
       lines('ts-dec', m.adDecisions, 'Решения по адаптации')+lines('ts-call', m.calls, 'Оценки контрольного звонка')+lines('ts-rec', m.rec, '2С: записали?')+lines('ts-prev', m.prevDone, '2С: прошлое ДЗ')+lines('ts-res', m.res, '2С: итог')+
     '</div><div class="row"><button class="btn primary" type="button" data-act="tm-set-gen">Сохранить правила и списки</button></div></section>'; }
+/* пароли ответственных: хранятся в отдельной таблице, читает только администратор (sql/10_team_creds.sql) */
+function tmCredsLoad(force){ if(!tmAdmin() || (S.ui.tmCredLoad && !force)) return; S.ui.tmCredLoad = true;
+  sb.rpc('admin_team_creds').then(function(r){ if(r.error){ S.ui.tmCredErr = /could not find|PGRST202|does not exist/i.test(r.error.message||'') ? 'на сервере ещё не запущен sql/10_team_creds.sql' : r.error.message; S.ui.tmCredMap = null; }
+    else { var m = {}; (r.data||[]).forEach(function(x){ m[x.login] = x.pw; }); S.ui.tmCredMap = m; S.ui.tmCredErr = ''; } render(); }); }
+function tmCredSave(login, pw){ return sb.rpc('admin_save_cred', {new_login:login, new_pw:pw}).then(function(r){ if(r.error) return r.error.message || 'ошибка'; (S.ui.tmCredMap = S.ui.tmCredMap || {})[login] = pw; return ''; }, function(e){ return (e && e.message) || 'ошибка'; }); }
 function tmSetPeople(){ var d = tmDept(); var ps = tmPeople().filter(function(p){ return p.dept===d; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); });
-  var ed = S.ui.tmPEd; var cr = S.ui.tmCreds;
+  var ed = S.ui.tmPEd; var cr = S.ui.tmCreds; tmCredsLoad(); var cm = S.ui.tmCredMap || {}; var shown = S.ui.tmPwShow || {};
+  var acc = function(p){ if(!p.login) return '<span class="muted">нет входа</span>'; var pw = cm[p.login];
+    var out = '<div class="stack" style="gap:4px"><code>'+esc(p.login)+'</code>';
+    if(pw) out += '<span class="row" style="gap:6px;flex-wrap:wrap;align-items:center">'+(shown[p.id] ? '<code>'+esc(pw)+'</code>' : '<span class="muted">••••••</span>')+
+      '<button class="btn sm" type="button" data-act="tm-pw-show" data-id="'+esc(p.id)+'">'+(shown[p.id]?'Скрыть':'Показать')+'</button><button class="btn sm" type="button" data-act="tm-pw-copy" data-id="'+esc(p.id)+'">Скопировать вход</button></span>';
+    else if(S.ui.tmCredMap) out += '<span class="small muted">пароль не сохранён на сайте</span>';
+    out += (S.ui.confirm==='tpw:'+p.id ? '<span class="row" style="gap:6px"><button class="btn sm danger" type="button" data-act="tm-pw-new" data-id="'+esc(p.id)+'">Да, сменить пароль</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button></span>' : (S.ui.tmCredMap ? '<button class="linkbtn small" type="button" data-act="confirm" data-c="tpw:'+esc(p.id)+'" style="align-self:flex-start">Новый пароль</button>' : ''));
+    return out+'</div>'; };
   var row = function(p){ var on = ed===p.id; var k = 'tp-'+p.id+'-';
-    if(!on) return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' '+tmChip('не работает'):'')+'</td><td>'+esc(TM_ROLES[p.role]||'')+'</td><td>'+esc(p.prio||'')+'</td><td>'+esc(p.projects||'')+'</td><td>'+(p.login?'<code>'+esc(p.login)+'</code>':'<span class="muted">нет входа</span>')+'</td><td><button class="btn sm" type="button" data-act="tm-p-ed" data-id="'+esc(p.id)+'">Изменить</button></td></tr>';
+    if(!on) return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' '+tmChip('не работает'):'')+'</td><td>'+esc(TM_ROLES[p.role]||'')+'</td><td>'+esc(p.prio||'')+'</td><td>'+esc(p.projects||'')+'</td><td>'+acc(p)+'</td><td><button class="btn sm" type="button" data-act="tm-p-ed" data-id="'+esc(p.id)+'">Изменить</button></td></tr>';
     return '<tr><td colspan="6"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('ФИО', tmInp(k+'name', p.name), 220)+tmFld('Роль', tmSel(k+'role', [['trainer','Тренер'],['sv','СВ'],['ruk','Рук']], p.role), 110)+tmFld('Приоритет', tmSel(k+'prio', ['1','2','3'], String(p.prio||'')), 90)+
       tmFld('Проекты', tmInp(k+'projects', p.projects, 'Софт / Софт+'), 160)+tmFld('Логин на сайте', tmInp(k+'login', p.login, 'если вход уже есть'), 150)+tmFld('Работает', tmSel(k+'active', [['1','да'],['0','нет']], p.active===false?'0':'1'), 90)+
       '<button class="btn primary sm" type="button" data-act="tm-p-save" data-id="'+esc(p.id)+'">Сохранить</button><button class="btn sm" type="button" data-act="tm-p-cancel">Отмена</button>'+
       (p.login ? '' : '<button class="btn sm amber" type="button" data-act="tm-p-acc" data-id="'+esc(p.id)+'">Создать вход</button>')+
       (S.ui.confirm==='tp:'+p.id ? '<button class="btn sm danger" type="button" data-act="tm-p-del" data-id="'+esc(p.id)+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tp:'+esc(p.id)+'">Удалить</button>')+'</div></td></tr>'; };
-  return (cr ? '<section class="card" style="border-color:var(--amber)" data-copybox><h2>Вход создан: '+esc(cr.name)+'</h2><p style="margin:0">Передайте данные лично. Пароль больше нигде не показывается.</p><pre style="margin:0"><code>Сайт: '+esc(location.origin+location.pathname)+'\nЛогин: '+esc(cr.login)+'\nПароль: '+esc(cr.pw)+'</code></pre><div class="row"><button class="btn primary sm" type="button" data-act="tm-creds-copy">Скопировать</button><button class="btn sm" type="button" data-act="tm-creds-close">Готово</button></div></section>' : '')+
+  return (cr ? '<section class="card" style="border-color:var(--amber)" data-copybox><h2>'+(cr.reset?'Новый пароль: ':'Вход создан: ')+esc(cr.name)+'</h2><p style="margin:0">Передайте данные лично. Пароль сохранён: его всегда можно посмотреть здесь, в столбце «Вход» (видит только администратор).</p>'+(cr.saveErr?'<p class="small bad-ink" style="margin:0">Пароль не сохранился на сайте: '+esc(cr.saveErr)+'. Запишите его сейчас.</p>':'')+'<pre style="margin:0"><code>Сайт: '+esc(location.origin+location.pathname)+'\nЛогин: '+esc(cr.login)+'\nПароль: '+esc(cr.pw)+'</code></pre><div class="row"><button class="btn primary sm" type="button" data-act="tm-creds-copy">Скопировать</button><button class="btn sm" type="button" data-act="tm-creds-close">Готово</button></div></section>' : '')+
     '<section class="card"><div class="row between"><h2>Ответственные · '+esc(tmDeptName(d))+'</h2><button class="btn sm primary" type="button" data-act="tm-p-add">Добавить</button></div>'+
-    '<p class="hint" style="margin:0">Приоритет при назначении на адаптацию: 1 — тренер, 2 — СВ, 3 — руководитель. «Логин» связывает человека с его входом на сайт: тогда журнал 2С и трекер сами подставляют его имя. Тренерам стажировки (у кого вход уже есть) просто впишите их логин. Остальным — «Создать вход»: они увидят только «Сопровождение» и без настройки.</p>'+
+    '<p class="hint" style="margin:0">Приоритет при назначении на адаптацию: 1 — тренер, 2 — СВ, 3 — руководитель. «Логин» связывает человека с его входом на сайт: тогда журнал 2С и трекер сами подставляют его имя. Тренерам стажировки (у кого вход уже есть) просто впишите их логин. Остальным — «Создать вход»: они увидят только «Сопровождение» и без настройки. Пароли, выданные здесь, хранятся и видны только администратору; если человек забыл пароль, которого здесь нет, — «Новый пароль».</p>'+
+    (S.ui.tmCredErr ? '<p class="small bad-ink" style="margin:0">Пароли не загрузились: '+esc(S.ui.tmCredErr)+'</p>' : '')+
     (ps.length ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Роль</th><th>Приор.</th><th>Проекты</th><th>Вход</th><th></th></tr></thead><tbody>'+ps.map(row).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Пока никого. Добавьте вручную или загрузите таблицы в «Загрузке данных».</p>')+'</section>'; }
 function tmSetTests(){ var ts = tmTests(); var ids = Object.keys(ts).sort(function(a,b){ return String(ts[a].title).localeCompare(String(ts[b].title),'ru'); });
   var cur = S.ui.tmTEd && ts[S.ui.tmTEd] ? S.ui.tmTEd : ids[0]; var t = cur ? ts[cur] : null;
@@ -4670,8 +4691,14 @@ var TMA2 = {
     S.ui.busy = true; render();
     signUpIntern(login, pw).then(function(newId){ return sb.rpc('admin_set_team_role', {target:newId, new_role:role, new_name:name}).then(function(r){ if(r.error) throw r.error; }); })
       .then(function(){ var ps = clone(tmMain().people||[]); ps.forEach(function(x){ if(x.id===id){ x.login = login; x.name = name; x.role = role; } }); return tmSaveMain({people:ps}); })
-      .then(function(){ S.ui.busy = false; S.ui.tmCreds = {name:name, login:login, pw:pw}; S.ui.tmPEd = null; render(); },
+      .then(function(){ return tmCredSave(login, pw); })
+      .then(function(err){ S.ui.busy = false; S.ui.tmCreds = {name:name, login:login, pw:pw, saveErr:err||''}; S.ui.tmPEd = null; render(); },
         function(e){ S.ui.busy = false; toast((e && e.message) || 'Не удалось создать вход'); render(); }); },
+  'tm-pw-show': function(el){ var s = S.ui.tmPwShow = S.ui.tmPwShow || {}; s[el.dataset.id] = !s[el.dataset.id]; render(); },
+  'tm-pw-copy': function(el){ var p = tmPerson(el.dataset.id); var pw = p && (S.ui.tmCredMap||{})[p.login]; if(pw) copy('Сайт: '+location.origin+location.pathname+'\nЛогин: '+p.login+'\nПароль: '+pw, el); },
+  'tm-pw-new': function(el){ var p = tmPerson(el.dataset.id); S.ui.confirm = null; if(!p || !p.login) return; var pw = genPw(); S.ui.busy = true; render();
+    sb.rpc('admin_team_password', {target_login:p.login, new_pw:pw}).then(function(r){ S.ui.busy = false; if(r.error){ toast('Не удалось сменить пароль: '+r.error.message); render(); return; }
+      (S.ui.tmCredMap = S.ui.tmCredMap || {})[p.login] = pw; S.ui.tmCreds = {name:p.name, login:p.login, pw:pw, reset:true}; render(); }); },
   'tm-creds-copy': function(el){ var c = S.ui.tmCreds; if(c) copy('Сайт: '+location.origin+location.pathname+'\nЛогин: '+c.login+'\nПароль: '+c.pw, el); },
   'tm-creds-close': function(){ S.ui.tmCreds = null; render(); },
   'tm-t-pick': function(el){ S.ui.tmTEd = el.dataset.id; tmClr('tq-'); render(); },
@@ -4874,15 +4901,15 @@ function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd]
   var card = emp ? '<div class="ed" style="gap:6px;background:var(--line2)"><b>Перед 2С: '+esc(tmEName(emp))+'</b>'+(prev ? '<span class="small">Прошлая 2С '+tmDMY(prev.date)+' · '+esc(tmPName(prev.by))+'</span><span class="small"><b>Ошибка:</b> '+esc(prev.err||'—')+'</span><span class="small"><b>ДЗ:</b> '+esc(prev.hw||'—')+'</span>' : '<span class="small">Это первая 2С сотрудника.</span>')+
     (!own ? '<span class="small bad-ink">Сотрудник не из вашей группы на этой неделе (ответственный: '+esc(tmPName(wk[emp].resp))+').</span>' : '')+'<button type="button" class="linkbtn small" data-act="tm-card" data-id="'+esc(emp)+'" style="align-self:flex-start">Вся история сотрудника</button></div>' : '';
   var rec = f(k+'rec', ed ? ed.rec : '');
-  return '<section class="card">'+(ed?'<h2>Изменить запись</h2>':'')+'<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Дата', '<input id="'+k+'date" class="input" data-keep type="date" data-act-change="tm-rr" value="'+esc(date)+'">', 140)+
+  return '<div class="tm2c-grid"><section class="card">'+(ed?'<h2>Изменить запись</h2>':'')+'<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Дата', '<input id="'+k+'date" class="input" data-keep type="date" data-act-change="tm-rr" value="'+esc(date)+'">', 140)+
     (adm || !me ? tmFld('Проводит 2С', tmSel(k+'by', tmPeopleOpts(d), by, '—', ' data-act-change="tm-rr"'), 220) : '<div class="stack" style="gap:2px"><span class="small muted">Проводит</span><b>'+esc(me.name)+'</b></div>')+
     tmFld('Сотрудник', tmSel(k+'emp', empOpts, emp, 'выберите', ' data-act-change="tm-rr"'), 260)+'</div>'+card+
     '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Записали 2С?', tmSel(k+'rec', m.rec, rec, '—', ' data-act-change="tm-rr"'), 170)+(/тех/i.test(rec) ? tmFld('Тех. причина', tmInp(k+'tech', ed ? ed.tech : '', 'что случилось'), 240) : '')+
     tmFld('Прошлое ДЗ выполнено?', tmSel(k+'prev', m.prevDone, f(k+'prev', ed ? ed.prevDone : (prev ? '' : 'Первая 2С')), '—'), 170)+tmFld('Итог (по желанию)', tmSel(k+'res', m.res, ed ? ed.res : '', '—'), 190)+'</div>'+
     tmFld('Главная ошибка', tmTa(k+'err', ed ? ed.err : '', 'например: не предлагает пролонгацию после отказа, сразу уходит в скидку', 2), 400)+
     tmFld('ДЗ: что, сколько, срок', tmTa(k+'hw', ed ? ed.hw : '', 'например: 10 диалогов с пролонгацией до конца завтрашней смены', 2), 400)+
-    '<div class="row"><button class="btn primary" type="button" data-act="tm-2c-save">'+(ed?'Сохранить изменения':'Записать 2С')+'</button>'+(ed?'<button class="btn" type="button" data-act="tm-2c-cancel">Отмена</button>':'')+'</div>'+
-    '<details><summary class="small" style="cursor:pointer">План 2С — что проговариваем на записи</summary><ol class="small" start="0" style="margin:6px 0 0;padding-left:22px"><li>Включить запись и убедиться, что идёт.</li><li>Проверить ДЗ с прошлой 2С, проговорить результат.</li><li>Контакт и показатели: план и факт.</li><li>Цель 2С: 1–2 показателя или зоны.</li><li>Материалы и инструменты: алгоритмы, памятки, доступы.</li><li>Наблюдение и услуги: пролонгация, заморозка, мотивация, визуализация.</li><li>Разбор по чек-листу: что получилось → что не так → как надо → что изменить.</li><li>Контроль применения на следующих сделках.</li><li>Итог и ДЗ: что, сколько, срок.</li></ol></details></section>'+
+    '<div class="row"><button class="btn primary" type="button" data-act="tm-2c-save">'+(ed?'Сохранить изменения':'Записать 2С')+'</button>'+(ed?'<button class="btn" type="button" data-act="tm-2c-cancel">Отмена</button>':'')+'</div></section>'+
+    '<section class="card tm2c-plan"><h2 style="margin:0">План 2С — пройти на записи</h2><p class="small muted" style="margin:0">Каждый пункт проговариваем вслух: по записи проверяют, что план пройден.</p><ol start="0"><li><b>Включить запись</b> и убедиться, что идёт.</li><li>Проверить <b>ДЗ с прошлой 2С</b>, проговорить результат.</li><li>Контакт и показатели: <b>план и факт</b>.</li><li><b>Цель 2С</b>: 1–2 показателя или зоны.</li><li>Материалы и инструменты: алгоритмы, памятки, доступы.</li><li>Наблюдение и услуги: пролонгация, заморозка, мотивация, визуализация.</li><li><b>Разбор по чек-листу</b>: что получилось → что не так → как надо → что изменить.</li><li>Контроль применения на следующих сделках.</li><li><b>Итог и ДЗ</b>: что, сколько, срок.</li></ol></section></div>'+
     tm2cMine(d, me); }
 function tm2cMine(d, me){ if(!me) return ''; var t = tmToday(); var l = Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ return c.by===me.id && c.date===t; });
   var w = tmWk(d, tmMon(t)) || {}; var plan = (w.sched||[]).filter(function(s){ return s.resp===me.id && s.date===t; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); });
@@ -4962,10 +4989,10 @@ function tmNormView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
     var ppl = Object.keys(w.rows||{}).filter(function(k){ return w.rows[k].resp===p.id; }); var st = ppl.map(function(k){ return w.rows[k].start; }).filter(function(v){ return v!=null; }), cu = ppl.map(function(k){ return w.rows[k].cur; }).filter(function(v){ return v!=null; });
     var avg = function(a){ return a.length ? a.reduce(function(s,x){ return s+x; },0)/a.length : null; }; var sa = avg(st), ca = avg(cu);
     return '<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+(((w.intern||{})[p.id])?' · ведёт стажировку':'')+'</div></td><td>'+tmH(norm)+'</td><td>'+(adH?tmH(adH)+' <span class="small muted">('+ad+')</span>':'—')+'</td><td>'+meet+'</td><td>'+tmH(c2)+'</td><td class="'+(pct!=null && pct<100?'bad-ink':'ok-ink')+'"><b>'+tmPct(pct)+'</b></td><td>'+ppl.length+'</td><td>'+tmPct(sa)+' → '+tmPct(ca)+'</td>'+
-      per.map(function(x){ var low = x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join('')+'</tr>'; }).join('');
+      per.map(function(x, i){ var low = i<5 && x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join('')+'</tr>'; }).join('');
   return tmHead('Контроль норм · '+tmDeptName(d), 'Норма 2С в неделю: тренер '+tmFmtSum(m.norms.trainer)+' ч (ведёт стажировку — '+tmFmtSum(m.norms.trainerIntern)+' ч), СВ '+tmFmtSum(m.norms.sv)+' ч, руководитель '+tmFmtSum(m.norms.ruk)+' ч. % нормы = (стажёры адаптации + 2С) / норма.', tmWeekPick())+
     '<section class="card"><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Норма</th><th>Стажёры</th><th>Встреч в плане</th><th>2С, ч</th><th>% нормы</th><th>Людей</th><th>Старт → текущий</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+' '+tmDM(dt)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p class="hint" style="margin:0">Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — день прошёл и часов меньше нормы на день.</p></section>'; }
+    '<p class="hint" style="margin:0">Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — будний день прошёл и часов меньше нормы на день (норма недели / 5). Суббота и воскресенье идут в норму недели, но красным не отмечаются.</p></section>'; }
 
 /* ---------- Сводка ---------- */
 function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon = tmMon(t); var w = tmWk(d, mon) || {}; var m = tmMain();
