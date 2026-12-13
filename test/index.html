@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-13e';
+var BUILD = '2026-12-13f';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1249,7 +1249,7 @@ function riskOf(iid){
   if(over.length){ sig++; rs.push('не сдано: '+over.slice(0,3).map(function(o){ return mandLabel(o.it)+' (день '+(o.di+1)+')'; }).join(', ')+(over.length>3?' и ещё '+(over.length-3):'')); }
   var fin = grpFinished(gid);
   if(!fin && md.length){ if(!p.seen){ sig++; rs.push('ещё ни разу не заходил в кабинет'); }
-    else if(Date.now()-p.seen > DAYMS){ sig++; rs.push('не заходил '+Math.floor((Date.now()-p.seen)/DAYMS)+' дн.'); } }
+    else if(workGap(p.seen) >= 1){ var wg = workGap(p.seen); sig++; rs.push('не заходил '+wg+' раб. '+(wg===1?'день':(wg<5?'дня':'дней'))); } }
   var done = tests.filter(function(t){ return t.r; }).sort(function(a,b){ return (a.r.at||0)-(b.r.at||0); });
   if(done.length>=2){ var a1 = done[done.length-2].r.best||0, a2 = done[done.length-1].r.best||0; if(a1 - a2 >= 15){ sig++; rs.push('баллы падают '+a1+'% → '+a2+'%'); } }
   var lvl = (sig>=2 || missed.length>=2) ? 2 : sig;
@@ -2017,7 +2017,7 @@ function attnList(gid){
     if(!i.suspended && !isRefused(i.id)){
       if(today && (today.roll.list||[]).some(function(x){ return x.iid===i.id; }) && !rollHas(today.roll, i.id)) why.push(['bad', today.roll.live ? 'ещё не отметился на перекличке' : 'не был на сегодняшней перекличке']);
       ti.forEach(function(t){ var r = testRec(i.id, t.test); var tt = test(t.test)||{}; if(testFailed(tt, r)) why.push(['bad', 'не сдал «'+t.title+'» — '+(attUnl(tt) ? 'обязательно пройти · попыток: '+(r.attempts||0) : 'попытки исчерпаны')]); });
-      var seen = P(i.id).seen; if(!seen || Date.now()-seen > 86400000) why.push(['warn', seen ? 'не заходил в кабинет '+ago(seen) : 'ни разу не входил в кабинет']);
+      var seen = P(i.id).seen; if(!seen || workGap(seen) >= 1) why.push(['warn', seen ? 'не заходил в кабинет с '+fmtDay(seen)+' (пропущено рабочих дней: '+workGap(seen)+')' : 'ни разу не входил в кабинет']);
       if(simTestActive(i.id)) why.push(['warn', 'не завершил тест в симуляторе']);
     }
     if(ocNeeds(i.id)) why.push(['warn', 'не указан итог стажировки']);
@@ -2313,6 +2313,8 @@ function xlRolls(gid){
 /* День стажировки = порядковый номер даты, в которую у группы была перекличка (выходные не считаются).
    «Утренняя перекличка» дня — самая ранняя перекличка в эту дату (идущая сейчас тоже учитывается). */
 function dkey(ts){ var d = mskD(ts); function z(n){ return (n<10?'0':'')+n; } return d.getUTCFullYear()+'-'+z(d.getUTCMonth()+1)+'-'+z(d.getUTCDate()); }
+/* сколько рабочих дней (пн–пт) прошло между последним входом и сегодня, не считая оба дня: суббота и воскресенье — не учебные */
+function workGap(ts){ if(!ts) return 0; var t = dkey(Date.now()); var d = new Date(dkey(ts)+'T12:00:00Z'); var n = 0; for(var i=0; i<370; i++){ d.setUTCDate(d.getUTCDate()+1); var k = d.toISOString().slice(0,10); if(k >= t) break; var wd = d.getUTCDay(); if(wd>=1 && wd<=5) n++; } return n; }
 function ddmm(s){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||'')); return m ? m[3]+'.'+m[2] : String(s||''); }
 var MRC = {};
 /* Одна активная вкладка стажёра: новая вкладка «забирает» кабинет, старая засыпает (меньше путаницы и нагрузки) */
