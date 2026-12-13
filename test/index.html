@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14k';
+var BUILD = '2026-12-14l';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5400,7 +5400,7 @@ function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDa
 /* ---------- смены ответственных и правила ---------- */
 function plRespView(){ var d = tmDept(); var ppl = tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }); var th = plThr();
   var tr = ppl.map(function(p){ var c = plRespCfg(p) || {}; var k = 'pr-'+p.id+'-';
-    return '<tr><td><b>'+esc(p.name)+'</b><br><span class="small muted">'+esc(TM_ROLES[p.role]||'')+(p.projects&&p.projects.length?' · '+esc(p.projects.join(', ')):'')+'</span></td>'+
+    return '<tr><td><b>'+esc(p.name)+'</b><br><span class="small muted">'+esc(TM_ROLES[p.role]||'')+(plProj(p.projects).length?' · '+esc(plProj(p.projects).join(', ')):'')+'</span></td>'+
       '<td><input id="'+k+'from" class="input" data-keep type="time" style="min-width:100px" value="'+esc(f(k+'from', c.from||''))+'" aria-label="Смена с"></td><td><input id="'+k+'to" class="input" data-keep type="time" style="min-width:100px" value="'+esc(f(k+'to', c.to||''))+'" aria-label="Смена по"></td>'+
       '<td style="min-width:210px">'+tmSel(k+'mode', PL_LMODE, c.mode||'unknown')+'<div style="margin-top:6px">'+tmInp(k+'lunch', c.lunch||'', 'время обеда, напр. 13:00-13:45')+'</div></td>'+
       '<td>'+(plRotOn(p.id, tmWeek()).length || Object.keys(TM.rot).some(function(r){ var x = TM.rot[r]; return x.trainer===p.id && x.start && x.start<=tmAdd(tmWeek(), 4) && (x.end||x.start)>=tmWeek(); }) ? '<span class="small">из «Ротаций»</span>' : '<input id="'+k+'rot" class="input" data-keep type="number" min="0" max="9" style="width:70px" value="'+esc(f(k+'rot', plRotN(tmWeek(), p.id)||''))+'" aria-label="Ротантов на неделе">')+'</td>'+
