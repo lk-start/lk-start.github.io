@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-13c';
+var BUILD = '2026-12-13d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1430,7 +1430,7 @@ function viewLogin(){
   var dbMsg = S.dbState==='loading' ? '<p class="muted small">Подключаемся к данным…</p>' :
     (S.dbState==='none' ? '<p class="err">Кабинет не подключён к базе: заполните файл config.js (адрес и ключ Supabase).</p>' : (S.ui.busy ? '<p class="muted small">Входим…</p>' : ''));
   /* один вход для всех: стажёры, тренеры и сотрудники сопровождения входят через одну форму */
-  var trainer = '<p class="small muted" style="margin:0;text-align:center">Не получается войти? Обратитесь к руководителю ОО.</p>';
+  var trainer = '<p class="small muted" style="margin:0;text-align:center">Не получается войти? Обратитесь к своему тренеру или к руководителю ОО.</p>';
   return '<div class="login"><div class="login-card">'+
     '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>'+esc(b.sub)+'</small></div></div>'+
     '<div class="stack" style="gap:6px"><h1>Вход в кабинет</h1><p class="muted" style="margin:0">Логин и пароль выдаёт ваш тренер в первый день стажировки.</p></div>'+
