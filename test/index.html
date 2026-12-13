@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-13h';
+var BUILD = '2026-12-13i';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4397,7 +4397,7 @@ var TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}};
 var TM_COLS = [['tmset','set'],['tmemp','emp'],['tmwk','wk'],['tmad','ad'],['tmrot','rot'],['tm2c','c2'],['tmimp','imp']];
 var TM_DEF = {
   norms:{trainer:25, trainerIntern:5, sv:15, ruk:10},
-  pass:75, maxPerResp:2, fine:10, adFull:7, adShort:1.5, slot:60,
+  pass:75, maxPerResp:2, fine:10, adFull:7, adShort:1, slot:60,
   depts:[{id:'vz', name:'ВЗ'},{id:'kc', name:'КЦ'}],
   projects:{vz:['БП','Софт','Софт+','Hard'], kc:['КЦ']},
   brands:['Алем','Кредит24'],
@@ -4782,7 +4782,7 @@ function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); 
       '<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-ad-open" data-id="'+esc(a.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>';
     return '<section class="card'+(isOpen?' focus':'')+'">'+head+(isOpen ? tmAdBody(a) : '')+'</section>'; }).join('');
   var mine = me ? list.filter(function(a){ return a.resp===me.id; }).length : 0;
-  return tmHead('Адаптация · '+tmDeptName(d), arch ? 'Завершившие адаптацию' : 'Пн–вт весь день с ответственным, ср–пт по 1,5 ч индивидуально, в пятницу — устный тест, контрольный звонок и решение'+(mine?' · у вас: '+mine:''), arch ? '' : tmWeekPick())+
+  return tmHead('Адаптация · '+tmDeptName(d), arch ? 'Завершившие адаптацию' : 'Пн–вт весь день с ответственным, ср–пт по '+tmFmtSum(tmMain().adShort)+' ч индивидуально, в пятницу — устный тест, контрольный звонок и решение'+(mine?' · у вас: '+mine:''), arch ? '' : tmWeekPick())+
     tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch?'Архив пуст.':'На эту неделю стажёров на адаптации нет.')+'</p></section>'); }
 function tmAdNew(d, mon){ var m = tmMain(); var sug = tmSuggest(d, mon, f('ta-new-proj'));
   var grads = tmGrads(d);
