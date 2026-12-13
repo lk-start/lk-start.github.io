@@ -397,6 +397,13 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .subnav button.on{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
 .savebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--amber-soft);color:var(--amber-ink);border-radius:14px;padding:10px 14px;font-weight:600;box-shadow:var(--shadow)}
 .ed{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
+/* поле прямо в карточке (колонкой) — по высоте содержимого, без растяжения */
+.card > .field, .stack > .field, .ed > .field{flex:0 0 auto !important}
+.tm2c-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.tm2c-plan{border:2px solid var(--amber);position:sticky;top:16px}
+.tm2c-plan ol{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.4}
+.tm2c-plan li::marker{font-weight:800;color:var(--amber)}
+@media (max-width:1100px){ .tm2c-grid{grid-template-columns:1fr} .tm2c-plan{position:static} }
 .ed.open{border-color:var(--accent)}
 .ed-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ed-row .n{width:26px;flex-shrink:0;font-size:13px;color:var(--muted);text-align:right}
@@ -839,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-11i';
+var BUILD = '2026-12-13d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1392,15 +1399,18 @@ function render(){
   applyDir();
   var a = document.activeElement; var aid = a && a.id; var ss=null, se=null;
   try{ ss = a.selectionStart; se = a.selectionEnd; }catch(e){}
-  document.body.classList.toggle('trainer', S.role==='trainer');
+  document.body.classList.toggle('trainer', S.role==='trainer' || S.role==='staff');
   var html = S.role==='applicant' ? viewApplicant() : (S.role ? viewShell() : viewLogin());
-  if(S.role && S.role!=='applicant') html += brkOverlay();
+  if(S.role && S.role!=='applicant' && S.role!=='staff' && !(S.role==='trainer' && tmMode()!=='intern')) html += brkOverlay();
   if(S.role==='intern' && S.ui.wr!=null) html += wrView();
   if(S.ui.modal) html += viewModal();
   if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+'</div>';
   if(S.stale && S.role) html += '<div class="toast" role="status" style="bottom:72px">Вышла новая версия кабинета. <button class="btn primary" type="button" data-act="app-reload" style="margin-left:8px">Обновить</button></div>';
   var keepSc = {}; Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){ keepSc[el.id] = el.scrollTop; });
+  /* раскрытые блоки <details data-keep-open="ключ"> остаются раскрытыми после перерисовки */
+  var keepDet = {}; Array.prototype.forEach.call(app.querySelectorAll('details[data-keep-open]'), function(el){ if(el.open) keepDet[el.getAttribute('data-keep-open')] = 1; });
   app.innerHTML = html;
+  Array.prototype.forEach.call(app.querySelectorAll('details[data-keep-open]'), function(el){ if(keepDet[el.getAttribute('data-keep-open')]) el.open = true; });
   Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){
     if(keepSc[el.id]!=null) el.scrollTop = keepSc[el.id];
     var ons = el.querySelectorAll('.on'); if(!ons.length) return;
@@ -1419,13 +1429,8 @@ function viewLogin(){
   var b = brand();
   var dbMsg = S.dbState==='loading' ? '<p class="muted small">Подключаемся к данным…</p>' :
     (S.dbState==='none' ? '<p class="err">Кабинет не подключён к базе: заполните файл config.js (адрес и ключ Supabase).</p>' : (S.ui.busy ? '<p class="muted small">Входим…</p>' : ''));
-  var trainer = !S.canEdit ? '' : (S.ui.trainerForm ?
-    '<div class="divider">вход тренера</div><form data-form="trainer" class="stack" style="gap:14px" novalidate>'+
-      '<label class="field">Логин тренера<input id="tr-login" data-keep autocomplete="off" value="'+esc(f('tr-login'))+'"></label>'+
-      '<label class="field">Пароль тренера<input id="tr-pw" data-keep type="password" autocomplete="off" value="'+esc(f('tr-pw'))+'"></label>'+
-      (S.ui.trErr ? '<p class="err" role="alert" style="margin:0">'+esc(S.ui.trErr)+'</p>' : '')+
-      '<div class="row"><button class="btn primary" type="submit" style="flex:1"'+(S.ui.busy?' disabled':'')+'>Войти как тренер</button><button class="btn" type="button" data-act="tr-cancel">Отмена</button></div></form>'
-    : '<div class="divider">или</div><button class="btn outline" data-act="as-trainer" type="button">Войти как тренер</button>');
+  /* один вход для всех: стажёры, тренеры и сотрудники сопровождения входят через одну форму */
+  var trainer = '<p class="small muted" style="margin:0;text-align:center">Не получается войти? Обратитесь к своему тренеру или к руководителю ОО.</p>';
   return '<div class="login"><div class="login-card">'+
     '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>'+esc(b.sub)+'</small></div></div>'+
     '<div class="stack" style="gap:6px"><h1>Вход в кабинет</h1><p class="muted" style="margin:0">Логин и пароль выдаёт ваш тренер в первый день стажировки.</p></div>'+
@@ -1512,6 +1517,10 @@ function navItem(id, label, extra){
 }
 function viewShell(){
   var side, body, b = brand();
+  /* развилка тренера: «Стажировка» или «Сопровождение»; СВ и руководители видят только сопровождение */
+  if(S.role==='staff' || (S.role==='trainer' && tmMode()==='team')) return tmShell();
+  if(S.role==='trainer' && !tmMode()) return tmChooser();
+  if(S.role==='trainer' && S.view==='t-settings' && !S.adm) S.view = 't-access';
   if(S.role==='intern'){
     var m = me();
     if(S.dormant) return '<div class="login"><div class="login-card"><h1>Кабинет открыт в другой вкладке</h1><p class="muted" style="line-height:1.55">Чтобы прогресс сохранялся без путаницы, работайте в одной вкладке. Эта вкладка приостановлена.</p><button class="btn primary" type="button" data-act="tab-claim">Продолжить здесь</button></div></div>';
@@ -1537,8 +1546,8 @@ function viewShell(){
     var anyLive = Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].active; });
     var anyDirty = Object.keys(S.dirty).some(function(k){ return S.dirty[k]; });
     side = '<nav class="side" aria-label="Разделы тренера">'+
-      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+dirPicker()+
-      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+navItem('t-morning','Отчёты и доступы')+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null)+'</div>'+
+      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+tmModeSwitch()+dirPicker()+
+      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+navItem('t-morning','Отчёты и доступы')+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+(S.adm ? navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null) : '')+'</div>'+
       themeSw()+'<div class="me"><div class="ava amber">Т</div><div class="who"><b>Тренер</b><small>Управление стажировкой</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
     var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-sims':tSims, 't-settings':tSettings}[S.view] || tAccess);
@@ -2190,7 +2199,7 @@ function mandItems(d, iid){ return (d.items||[]).filter(function(it){ return (it
 function mandLabel(it){ return it.type==='survey' ? 'анкета обратной связи' : (/домашн/i.test(it.title||'') ? 'домашнее задание' : 'опросник «'+(it.title||'')+'»'); }
 /* Проверка событий: вызывается перед каждой отрисовкой. Новые события → уведомление + звук */
 function checkNotifs(){
-  if(!S.role || !S.uid || S.role==='applicant' || S.dormant) return;
+  if(!S.role || !S.uid || S.role==='applicant' || S.role==='staff' || S.dormant) return;
   var st = nState(); var first = !st.init; var fresh = []; var have = {}; st.list.forEach(function(n){ have[n.id] = 1; });
   var add = function(n){ if(have[n.id]) return; have[n.id] = 1; n.at = Date.now(); n.read = first; st.list.unshift(n); if(!first) fresh.push(n); };
   if(S.role==='intern'){ var m = me(); if(!m) return;
@@ -4176,7 +4185,7 @@ document.addEventListener('input', function(e){
   if(el.dataset && el.dataset.d && el.tagName!=='SELECT' && el.type!=='checkbox'){ setPath(draft(el.dataset.d), el.dataset.p, parseVal(el)); markDirty(el.dataset.d); }
   if(el.dataset && el.dataset.note){ S.form['note-'+el.dataset.note] = el.value; }
   if(el.id==='r-find'){ var v = String(el.value||'').trim().toLowerCase(); var hit = v && internsOf(curGid()).filter(function(i){ return String(i.name).toLowerCase()===v; })[0]; if(hit){ S.ui.rsel = hit.id; S.form['fb-text']=''; S.form['r-find']=''; render(); } }
-  if(el.dataset && (el.dataset.live==='kb' || el.dataset.live==='ni' || el.dataset.live==='crit' || el.dataset.live==='pult')) render();
+  if(el.dataset && (el.dataset.live==='kb' || el.dataset.live==='ni' || el.dataset.live==='crit' || el.dataset.live==='pult' || el.dataset.live==='tm')) render();
 });
 function onDecksScreen(){ return S.role==='trainer' && S.view==='t-settings' && S.ui.st==='decks'; }
 document.addEventListener('paste', function(e){
@@ -4255,20 +4264,30 @@ function signIn(login, pw, want){
   }).catch(function(e){ S.ui.busy = false; S.ui[errKey] = authErrText(e); render(); });
 }
 function afterAuth(user, want){
+  S.adm = false; S.email = String((user && user.email) || '').toLowerCase();
   return sb.rpc('is_trainer').then(function(r){
     var tr = !!r.data;
-    if(want==='trainer' && !tr){ S.ui.trErr = 'У этого аккаунта нет прав тренера.'; S.ui.busy=false; sb.auth.signOut(); render(); return; }
-    S.uid = user.id;
+    /* права сопровождения (sql/09_team_roles.sql): администратор — полные права; СВ и руководители — только «Сопровождение».
+       Пока SQL не запущен (функции нет), тренер считается администратором, чтобы ничего не сломалось. */
+    var missing = function(x){ return /PGRST202|could not find|does not exist/i.test(((x.error||{}).code||'')+' '+((x.error||{}).message||'')); };
+    var rp = tr ? sb.rpc('is_admin').then(function(x){ return {adm: x.error ? missing(x) : !!x.data}; }, function(){ return {adm:false}; })
+                : sb.rpc('team_role').then(function(x){ return {team: x.error ? null : x.data}; }, function(){ return {team:null}; });
+    return rp.then(function(rr){
+    var team = (!tr && (rr.team==='sv' || rr.team==='ruk' || rr.team==='trainer')) ? rr.team : null;
+    if(want==='trainer' && !tr && !team){ S.ui.trErr = 'У этого аккаунта нет прав тренера.'; S.ui.busy=false; sb.auth.signOut(); render(); return; }
+    S.adm = !!rr.adm; S.uid = user.id;
     return loadAll().then(function(){
       S.ui.busy = false; S.ui.loginErr = null; S.ui.trErr = null; S.ui.trainerForm = false;
       delete S.form['f-pw']; delete S.form['tr-pw'];
-      if(tr){ S.role = 'trainer'; S.view = 't-access'; }
+      if(tr){ S.role = 'trainer'; S.view = tmMode()==='team' ? 'tm-home' : 't-access'; }
+      else if(team){ S.role = 'staff'; S.view = 'tm-home'; }
       else if(S.interns[user.id] && S.interns[user.id].suspended){ S.ui.loginErr = 'Доступ приостановлен тренером. Обратитесь к тренеру.'; sb.auth.signOut(); }
       else if(S.interns[user.id]){ S.role = 'intern'; S.iid = user.id; claimTab(); S.view = 'home'; saveProgress({seen:Date.now()}); S.ui.liveKey = undefined; followLive(); }
       else if(CACHE['requests/'+user.id]){ S.role = 'applicant'; }
       else { S.ui.loginErr = 'Аккаунт не найден. Обратитесь к тренеру.'; sb.auth.signOut(); }
       startRealtime();
       render();
+    });
     });
   }).catch(function(e){ S.ui.busy = false; S.ui.loginErr = authErrText(e); render(); });
 }
@@ -4321,7 +4340,7 @@ function startRealtime(){
   var ch = sb.channel('docs-live-'+Date.now());
   var m = S.role==='intern' ? me() : null; S.rtGid = m ? m.groupId : null;
   var paths = ['content/settings'];
-  if(S.role==='trainer') paths = null;
+  if(S.role==='trainer' || S.role==='staff') paths = null;
   else if(m) paths = paths.concat(['live/'+m.groupId, 'groups/'+m.groupId, 'progress/'+S.iid, 'interns/'+S.iid, 'feedback/'+S.iid]);
   else if(S.uid) paths = paths.concat(['interns/'+S.uid, 'requests/'+S.uid]);
   if(!paths) ch.on('postgres_changes', {event:'*', schema:'public', table:'docs'}, h);
@@ -4355,6 +4374,874 @@ function followLive(){
   S.ui.liveKey = key;
 }
 
+/* =====================================================================================
+   СОПРОВОЖДЕНИЕ: адаптация · ротации · 2С (вторые стулья)
+   Отдельный режим тренера. Данные — только в коллекциях tm* (tmset, tmemp, tmwk, tmad, tmrot, tm2c, tmimp):
+   стажировка и кабинет стажёра их не читают и не меняют.
+   Права (sql/09_team_roles.sql): настройки (tmset) меняет только администратор; списки (сотрудники, группы недели,
+   назначения, ответственные) ведёт администратор; трекер, тесты, срезы, журнал 2С и решения заполняют ответственные.
+   ===================================================================================== */
+var TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}};
+var TM_COLS = [['tmset','set'],['tmemp','emp'],['tmwk','wk'],['tmad','ad'],['tmrot','rot'],['tm2c','c2'],['tmimp','imp']];
+var TM_DEF = {
+  norms:{trainer:25, trainerIntern:5, sv:15, ruk:10},
+  pass:75, maxPerResp:2, fine:10, adFull:7, adShort:1.5, slot:60,
+  depts:[{id:'vz', name:'ВЗ'},{id:'kc', name:'КЦ'}],
+  projects:{vz:['БП','Софт','Софт+','Hard'], kc:['КЦ']},
+  brands:['Алем','Кредит24'],
+  cats:['Стажёр','Стажёр пр. нед.','Испыт. срок','Штат','Ротация','Резерв'],
+  statuses:['Работает','Уволен','Отпуск','Больничный','Отсутствует'],
+  adDecisions:['Прошёл','Продление','Завершил работу','Ушёл сам'],
+  calls:['Отличный','Нормальный','Подтянуть','Ужасно'],
+  callTo:['Клиент','3-е лицо'],
+  rec:['Да, залита','Да, не залита','Нет — тех. причина','Нет'],
+  prevDone:['Выполнено','Частично','Не выполнено','Первая 2С'],
+  res:['Готов самостоятельно','Нужен контроль','Нужна повторная 2С'],
+  people:[]
+};
+var TM_ROLES = {trainer:'Тренер', sv:'СВ', ruk:'Рук'};
+var TM_DAYS = ['пн','вт','ср','чт','пт','сб','вс'];
+var TM_RFMT = {group:'Общее занятие для всех ротантов', solo:'Индивидуально'};
+
+/* ---------- доступ к данным ---------- */
+function tmMain(){ var m = (TM.set||{}).main || {}; var o = {}; Object.keys(TM_DEF).forEach(function(k){ o[k] = m[k]!=null ? m[k] : TM_DEF[k]; }); o.norms = Object.assign({}, TM_DEF.norms, m.norms||{}); o.projects = Object.assign({}, TM_DEF.projects, m.projects||{}); return o; }
+function tmTestsDoc(){ return (TM.set||{}).tests || {tests:{}, dirs:[], programs:{}}; }
+function tmTests(){ return tmTestsDoc().tests || {}; }
+function tmTest(id){ return tmTests()[id] || null; }
+function tmDirs(){ var d = tmTestsDoc().dirs; return (d && d.length) ? d : [{id:'bp-soft', name:'БП → Софт', from:'БП', to:'Софт', test:'ad-vz-soft'},{id:'soft-softplus', name:'Софт → Софт+', from:'Софт', to:'Софт+', test:'rot-soft-softplus'},{id:'softplus-hard', name:'Софт+ → Hard', from:'Софт+', to:'Hard', test:'rot-softplus-hard'}]; }
+function tmDir(id){ return tmDirs().filter(function(d){ return d.id===id; })[0] || null; }
+function tmProg(id){ return (tmTestsDoc().programs||{})[id] || null; }
+function tmPeople(){ return (tmMain().people||[]).filter(function(p){ return p && p.name; }); }
+function tmPerson(id){ return tmPeople().filter(function(p){ return p.id===id; })[0] || null; }
+function tmPName(id){ var p = tmPerson(id); return p ? p.name : (id ? '—' : ''); }
+function tmEmp(id){ return TM.emp[id] || null; }
+function tmEName(id){ var e = tmEmp(id); return e ? e.name : '—'; }
+function tmNorm(s){ return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+function tmAdmin(){ return !!S.adm; }
+function tmMe(){ var em = String(S.email||'').toLowerCase(); if(!em) return null; return tmPeople().filter(function(p){ return p.login && emailOf(p.login)===em; })[0] || null; }
+function tmDept(){ var me = tmMe(); if(!tmAdmin() && me && me.dept) return me.dept;
+  var d = S.ui.tmDept; if(!d){ try{ d = localStorage.getItem('start-lk-tmdept') || ''; }catch(e){} } if(!d && me) d = me.dept; return (d==='kc') ? 'kc' : 'vz'; }
+function tmDeptName(d){ return d==='kc' ? 'КЦ' : 'ВЗ'; }
+function tmProjects(d){ return (tmMain().projects||{})[d||tmDept()] || []; }
+function tmEmpsOf(d){ return Object.keys(TM.emp).map(function(k){ var e = TM.emp[k]; return Object.assign({id:k}, e); }).filter(function(e){ return (e.dept||'vz')===(d||tmDept()); }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name), 'ru'); }); }
+function tmFindEmp(name, d, mid){ var n = tmNorm(name); var all = Object.keys(TM.emp);
+  if(mid){ var byId = all.filter(function(k){ return String(TM.emp[k].mid||'')===String(mid); })[0]; if(byId) return byId; }
+  return all.filter(function(k){ return tmNorm(TM.emp[k].name)===n && (!d || (TM.emp[k].dept||'vz')===d); })[0] || all.filter(function(k){ return tmNorm(TM.emp[k].name)===n; })[0] || null; }
+function tmFindPerson(name){ var n = tmNorm(name); if(!n) return null; var p = tmPeople().filter(function(x){ return tmNorm(x.name)===n; })[0]; if(p) return p.id;
+  p = tmPeople().filter(function(x){ var a = tmNorm(x.name).split(' '), b = n.split(' '); return a[0]===b[0] && (!a[1] || !b[1] || a[1][0]===b[1][0]); })[0]; return p ? p.id : null; }
+
+/* ---------- даты (время сопровождения — по Казахстану, как в таблицах) ---------- */
+var TM_TZ = 'Asia/Almaty';
+function tmToday(){ try{ return new Date().toLocaleDateString('sv-SE', {timeZone:TM_TZ}); }catch(e){ return new Date().toISOString().slice(0,10); } }
+function tmD(s){ var p = String(s||'').split('-'); return new Date(Date.UTC(+p[0], (+p[1]||1)-1, +p[2]||1)); }
+function tmS(d){ return d.toISOString().slice(0,10); }
+function tmAdd(s, n){ var d = tmD(s); d.setUTCDate(d.getUTCDate()+n); return tmS(d); }
+function tmWd(s){ return (tmD(s).getUTCDay()+6)%7; }
+function tmMon(s){ return tmAdd(s, -tmWd(s)); }
+function tmDM(s){ if(!s) return ''; var p = String(s).split('-'); return p[2]+'.'+p[1]; }
+function tmDMY(s){ if(!s) return ''; var p = String(s).split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+/* неделя — полные 7 дней, пн–вс: в субботу и воскресенье тоже работают */
+function tmCurWeek(){ return tmMon(tmToday()); }
+function tmWeek(){ return S.ui.tmWeek || tmCurWeek(); }
+function tmWeekDays(mon){ return [0,1,2,3,4,5,6].map(function(i){ return tmAdd(mon, i); }); }
+function tmWkId(d, mon){ return (d||tmDept())+'-'+(mon||tmWeek()); }
+function tmWk(d, mon){ return TM.wk[tmWkId(d, mon)] || null; }
+function tmHm(m){ m = Math.round(m); return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
+function tmMin(s){ var p = String(s||'').split(':'); return (+p[0]||0)*60 + (+p[1]||0); }
+function tmPct(v){ return v==null || v==='' || isNaN(v) ? '—' : Math.round(v)+'%'; }
+function tmH(h){ return (Math.round(h*10)/10).toString().replace('.', ',')+' ч'; }
+
+/* ---------- запись ---------- */
+function tmSave(path, data){ return S.db.doc(path).set(data).catch(function(e){ writeErr(e); throw e; }); }
+function tmPatch(path, patch){ var cur = CACHE[path]; return upsert(path, cur, patch).catch(function(e){ writeErr(e); throw e; }); }
+function tmDel(path){ return S.db.doc(path).delete().catch(function(e){ writeErr(e); throw e; }); }
+function tmSaveMain(patch){ var m = clone((TM.set||{}).main || {}); Object.keys(patch).forEach(function(k){ m[k] = patch[k]; }); return tmBackup('tmset/main').then(function(){ return tmSave('tmset/main', m); }); }
+function tmSaveTests(doc){ return tmBackup('tmset/tests').then(function(){ return tmSave('tmset/tests', doc); }); }
+/* перед изменением настроек — копия прежней версии (как у материалов стажировки) */
+function tmBackup(path){ var cur = CACHE[path]; if(cur===undefined) return Promise.resolve(); var key = 'backup/'+path.replace('/','~')+'~'+Date.now().toString(36);
+  return sb.from('docs').upsert({path:key, data:{src:path, at:Date.now(), data:cur}, updated_at:new Date().toISOString()}).then(function(){}, function(){}); }
+
+/* ---------- элементы интерфейса ---------- */
+function tmOpts(list, cur, empty){ return (empty!=null ? '<option value="">'+esc(empty)+'</option>' : '')+list.map(function(o){ var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="'+esc(v)+'"'+(String(v)===String(cur==null?'':cur)?' selected':'')+'>'+esc(l)+'</option>'; }).join(''); }
+function tmSel(id, list, cur, empty, extra){ return '<select id="'+id+'" class="input" data-keep'+(extra||'')+'>'+tmOpts(list, f(id, cur), empty)+'</select>'; }
+function tmInp(id, cur, ph, extra){ return '<input id="'+id+'" class="input" data-keep value="'+esc(f(id, cur))+'" placeholder="'+esc(ph||'')+'"'+(extra||'')+'>'; }
+function tmTa(id, cur, ph, rows){ return '<textarea id="'+id+'" class="input" data-keep rows="'+(rows||2)+'" placeholder="'+esc(ph||'')+'">'+esc(f(id, cur))+'</textarea>'; }
+function tmFld(label, inner, w){ return '<label class="field" style="flex:1 1 '+(w||180)+'px;min-width:0">'+esc(label)+inner+'</label>'; }
+function tmClr(pref){ Object.keys(S.form).forEach(function(k){ if(k.indexOf(pref)===0) delete S.form[k]; }); }
+function tmChip(t, kind){ return '<span class="chip'+(kind?' '+kind:'')+'">'+esc(t)+'</span>'; }
+function tmPeopleOpts(d, roles){ return tmPeople().filter(function(p){ return p.active!==false && (!d || p.dept===d) && (!roles || roles.indexOf(p.role)>=0); }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }).map(function(p){ return [p.id, p.name+' · '+(TM_ROLES[p.role]||'')]; }); }
+function tmEmpOpts(d, filt){ return tmEmpsOf(d).filter(function(e){ return !filt || filt(e); }).map(function(e){ return [e.id, e.name+(e.project?' · '+e.project:'')]; }); }
+function tmEmpLink(id){ return '<button type="button" class="linkbtn" data-act="tm-card" data-id="'+esc(id)+'">'+esc(tmEName(id))+'</button>'; }
+function tmSub(key, list, cur){ return '<div class="subnav" role="tablist">'+list.map(function(x){ return '<button type="button" role="tab" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'" data-act="tm-sub" data-k="'+key+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'; }
+function tmWeekPick(){ var w = tmWeek(); var days = tmWeekDays(w);
+  return '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-wk" data-d="-7" aria-label="Предыдущая неделя">←</button><b>Неделя '+tmDM(days[0])+'–'+tmDM(days[6])+'.'+days[6].slice(0,4)+'</b><button class="btn sm" type="button" data-act="tm-wk" data-d="7" aria-label="Следующая неделя">→</button>'+(w!==tmCurWeek()?'<button class="btn sm" type="button" data-act="tm-wk" data-d="0">Текущая</button>':'')+'</div>'; }
+function tmHead(title, sub, right){ return '<div class="row between" style="align-items:flex-end;gap:12px;flex-wrap:wrap"><div class="stack" style="gap:4px"><h1 style="margin:0">'+esc(title)+'</h1>'+(sub?'<p class="muted" style="margin:0">'+sub+'</p>':'')+'</div>'+(right||'')+'</div>'; }
+
+/* ---------- оценка устного теста: 0 / ½ / 1 за вопрос, проходной — tmMain().pass ---------- */
+function tmScore(tid, ans){ var t = tmTest(tid); var qs = (t && t.questions) || []; ans = ans || {}; var sum = 0, n = 0, weak = [];
+  qs.forEach(function(q){ var v = ans[q.id]; if(v===0 || v===0.5 || v===1){ n++; sum += v; if(v<1) weak.push(q.topic || q.q); } });
+  var total = qs.length; var pct = total ? sum/total*100 : null; var done = total>0 && n===total;
+  return {sum:sum, n:n, total:total, pct:pct, done:done, pass: done ? pct >= tmMain().pass : null, weak:weak.filter(function(v,i,a){ return a.indexOf(v)===i; })}; }
+function tmFmtSum(x){ return String(x).replace('.', ','); }
+function tmTestBlock(kind, rid, tid, rec, editable){
+  var t = tmTest(tid); if(!t) return '<p class="muted" style="margin:0">Тест не выбран. Администратор назначает тесты в «Настройке».</p>';
+  var ans = (rec && rec.ans) || {}; var sc = tmScore(tid, ans);
+  var open = S.ui.tmTOpen===rid;
+  var head = '<div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b>'+esc(t.title||'Тест')+'</b><span class="small muted">Устно · '+sc.total+' вопросов · 0 / ½ / 1 за ответ · проходной '+tmMain().pass+'% · одна попытка</span></div>'+
+    '<div class="row" style="gap:8px">'+(sc.n ? tmChip(tmFmtSum(sc.sum)+' из '+sc.total+(sc.done?' · '+tmPct(sc.pct):' · отвечено '+sc.n), sc.done ? (sc.pass?'ok':'bad') : 'warn') : '')+
+    '<button class="btn sm'+(open?'':' primary')+'" type="button" data-act="tm-topen" data-id="'+esc(rid)+'">'+(open?'Свернуть':(sc.n?'Открыть тест':'Начать тест'))+'</button></div></div>';
+  if(!open) return head+(sc.done && sc.weak.length ? '<p class="small" style="margin:0"><b>Слабые темы:</b> '+esc(sc.weak.join(', '))+'</p>' : '');
+  var rows = (t.questions||[]).map(function(q, i){ var v = ans[q.id];
+    var b = function(val, lbl){ return '<button type="button" class="btn sm'+(v===val?(val===1?' primary':val===0?' danger':' amber'):'')+'" data-act="tm-ans" data-kind="'+kind+'" data-id="'+esc(rid)+'" data-q="'+esc(q.id)+'" data-v="'+val+'"'+(editable?'':' disabled')+' aria-pressed="'+(v===val)+'">'+lbl+'</button>'; };
+    return '<div class="ed" style="gap:8px"><div class="row between" style="gap:10px;align-items:flex-start;flex-wrap:wrap"><div class="stack" style="gap:4px;flex:1 1 380px;min-width:0"><span class="small muted">'+(i+1)+' · '+esc(q.topic||'')+(q.type?' · '+esc(q.type):'')+'</span><b>'+esc(q.q)+'</b>'+
+      '<details data-keep-open="et-'+esc(rid)+'-'+esc(q.id)+'"><summary class="small" style="cursor:pointer">Эталон ответа</summary><p class="small" style="margin:6px 0 0;white-space:pre-wrap">'+esc(q.a||'')+'</p>'+(q.src?'<p class="small muted" style="margin:4px 0 0">Источник: '+esc(q.src)+'</p>':'')+'</details></div>'+
+      '<div class="row" style="gap:6px">'+b(0,'0')+b(0.5,'½')+b(1,'1')+'</div></div></div>'; }).join('');
+  return head+'<div class="stack" style="gap:8px;margin-top:10px">'+rows+'</div>'+(sc.done ? '<p style="margin:8px 0 0"><b>Итог: '+tmFmtSum(sc.sum)+' из '+sc.total+' ('+tmPct(sc.pct)+')</b>'+(sc.weak.length?' · слабые темы: '+esc(sc.weak.join(', ')):'')+'</p>' : '');
+}
+
+/* ---------- оболочка режима ---------- */
+function tmModeGet(){ try{ return localStorage.getItem('start-lk-mode') || ''; }catch(e){ return ''; } }
+function tmModeSet(m){ S.ui.mode = m; try{ localStorage.setItem('start-lk-mode', m); }catch(e){} }
+function tmMode(){ if(S.role==='staff') return 'team'; if(S.ui.mode==null) S.ui.mode = tmModeGet() || ''; return S.ui.mode; }
+function tmChooser(){ var b = brand();
+  return '<div class="login"><div class="login-card" style="max-width:560px"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+
+    '<div class="stack" style="gap:6px"><h1>С чем работаем?</h1><p class="muted" style="margin:0">Выбор запомнится на этом устройстве. Переключиться можно в меню слева.</p></div>'+
+    '<div class="stack" style="gap:12px"><button class="btn primary" type="button" data-act="tm-mode" data-m="intern" style="min-height:64px;justify-content:flex-start;text-align:left"><span class="stack" style="gap:2px"><b>Тренер для стажёров</b><small style="opacity:.8">Стажировка: группы, план, презентации, тесты, итоги</small></span></button>'+
+    '<button class="btn outline" type="button" data-act="tm-mode" data-m="team" style="min-height:64px;justify-content:flex-start;text-align:left"><span class="stack" style="gap:2px"><b>Сопровождение</b><small style="opacity:.8">Адаптация после стажировки, ротации, 2С</small></span></button></div>'+
+    '<button class="btn" type="button" data-act="logout">Выйти</button></div></div>'; }
+function tmModeSwitch(){ if(S.role!=='trainer') return ''; var team = tmMode()==='team';
+  return '<button type="button" class="btn sm" data-act="tm-mode" data-m="'+(team?'intern':'team')+'" style="margin:0 0 12px;width:100%;background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.18)">'+(team?'← Стажировка':'Сопровождение →')+'</button>'; }
+var TM_NAV = [['tm-home','Сводка'],['tm-ad','Адаптация'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Контроль норм'],['tm-emp','Сотрудники'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
+function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; return true; }
+function tmShell(){
+  var b = brand(); var me = tmMe(); var d = tmDept();
+  if(!/^tm-/.test(S.view||'') || !tmNavOk(S.view)) S.view = 'tm-home';
+  var deptSw = tmAdmin() || !me ? '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>' : '<p class="small" style="margin:0 0 12px;color:var(--side-muted)">Отдел: <b>'+esc(tmDeptName(d))+'</b></p>';
+  var who = me ? me.name : (tmAdmin() ? 'Администратор' : (S.role==='staff' ? 'Ответственный' : 'Тренер'));
+  var roleTxt = tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
+  var adToday = Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.dept===d && !a.decision && a.week===tmMon(tmToday()); }).length;
+  var side = '<nav class="side" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+deptSw+
+    '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
+    themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
+  var body;
+  try{ body = ({'tm-home':tmHome, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView}[S.view] || tmHome)(); }
+  catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
+  var warn = !S.loaded.tmset && S.role==='staff' ? '' : '';
+  return '<div class="shell">'+side+'<main class="main"><div class="wrap"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
+}
+
+/* ---------- действия ---------- */
+var TMA = {
+  'tm-mode': function(el){ tmModeSet(el.dataset.m); S.view = el.dataset.m==='team' ? 'tm-home' : 't-access'; render(); window.scrollTo(0,0); },
+  'tm-sub': function(el){ S.ui['tmSub_'+el.dataset.k] = el.dataset.v; render(); },
+  'tm-wk': function(el){ var n = Number(el.dataset.d); S.ui.tmWeek = n ? tmAdd(tmWeek(), n) : tmCurWeek(); render(); },
+  'tm-card': function(el){ S.ui.tmCardBack = S.view==='tm-card' ? (S.ui.tmCardBack||'tm-emp') : S.view; S.ui.tmCard = el.dataset.id; S.view = 'tm-card'; render(); window.scrollTo(0,0); },
+  'tm-back': function(){ S.view = S.ui.tmCardBack || 'tm-emp'; render(); },
+  'tm-topen': function(el){ S.ui.tmTOpen = S.ui.tmTOpen===el.dataset.id ? null : el.dataset.id; render(); },
+  'tm-ans': function(el){ var kind = el.dataset.kind, id = el.dataset.id, q = el.dataset.q, v = Number(el.dataset.v);
+    var col = kind==='rot' ? 'tmrot' : 'tmad'; var rec = (kind==='rot' ? TM.rot : TM.ad)[id]; if(!rec) return;
+    var t = rec.test || {}; var tid = kind==='rot' ? tmRotTid(rec) : tmAdTid(rec); var cur = (t.ans||{})[q];
+    if(kind==='rot' && tmScore(tid, t.ans).done && !tmAdmin()){ toast('Срез уже завершён: попытка одна. Исправить может администратор.'); return; }
+    var p = {test:{ans:{}, tid:tid, by:(tmMe()||{}).id||'', at:Date.now()}}; p.test.ans[q] = cur===v ? null : v; if(!t.date) p.test.date = tmToday();
+    tmPatch(col+'/'+id, p); }
+};
+var TMC = {
+  'tm-dept': function(el){ S.ui.tmDept = el.value; try{ localStorage.setItem('start-lk-tmdept', el.value); }catch(e){} render(); }
+};
+
+/* ---------- Настройка (только администратор) ---------- */
+function tmSetView(){
+  if(!tmAdmin()) return '<section class="card"><p class="muted" style="margin:0">Настройку меняет только администратор.</p></section>';
+  var tab = S.ui.tmSub_set || 'gen';
+  var body = ({gen:tmSetGen, people:tmSetPeople, tests:tmSetTests, rot:tmSetRot}[tab] || tmSetGen)();
+  return tmHead('Настройка сопровождения', 'Видите и меняете только вы. Перед каждым сохранением делается копия прежней версии.')+
+    tmSub('set', [['gen','Правила и списки'],['people','Ответственные и входы'],['tests','Тесты'],['rot','Ротации: направления и программы']], tab)+body;
+}
+function tmSetGen(){ var m = tmMain(); var n = m.norms;
+  var num = function(id, v, lbl, w){ return tmFld(lbl, '<input id="'+id+'" class="input" data-keep type="number" step="0.5" min="0" value="'+esc(f(id, v))+'">', w||150); };
+  var lines = function(id, arr, lbl, rows){ return tmFld(lbl, tmTa(id, (arr||[]).join('\n'), 'по одному в строке', rows||4), 220); };
+  return '<section class="card"><h2>Нормы 2С в неделю, часов</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-n-tr', n.trainer, 'Тренер')+num('ts-n-ti', n.trainerIntern, 'Тренер, который ведёт стажировку')+num('ts-n-sv', n.sv, 'СВ')+num('ts-n-ruk', n.ruk, 'Руководитель')+'</div>'+
+    '<p class="hint" style="margin:0">Часы со стажёрами адаптации идут в норму: пн–вт по '+tmFmtSum(m.adFull)+' ч на всю группу ответственного, ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого стажёра.</p>'+
+    '<div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-adf', m.adFull, 'Адаптация пн–вт, ч в день')+num('ts-ads', m.adShort, 'Адаптация ср–пт, ч на стажёра')+num('ts-slot', m.slot, 'Длина 2С, минут')+'</div></section>'+
+    '<section class="card"><h2>Правила</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-pass', m.pass, 'Проходной балл тестов и срезов, %')+num('ts-max', m.maxPerResp, 'Стажёров адаптации на ответственного')+num('ts-fine', m.fine, 'Штраф за 2С без записи, USDT')+'</div></section>'+
+    '<section class="card"><h2>Списки</h2><div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-start">'+
+      lines('ts-pvz', m.projects.vz, 'Проекты ВЗ')+lines('ts-pkc', m.projects.kc, 'Проекты КЦ')+lines('ts-br', m.brands, 'Бренды')+lines('ts-cat', m.cats, 'Категории сотрудников', 6)+lines('ts-st', m.statuses, 'Статусы сотрудников', 5)+
+      lines('ts-dec', m.adDecisions, 'Решения по адаптации')+lines('ts-call', m.calls, 'Оценки контрольного звонка')+lines('ts-rec', m.rec, '2С: записали?')+lines('ts-prev', m.prevDone, '2С: прошлое ДЗ')+lines('ts-res', m.res, '2С: итог')+
+    '</div><div class="row"><button class="btn primary" type="button" data-act="tm-set-gen">Сохранить правила и списки</button></div></section>'; }
+/* пароли ответственных: хранятся в отдельной таблице, читает только администратор (sql/10_team_creds.sql) */
+function tmCredsLoad(force){ if(!tmAdmin() || (S.ui.tmCredLoad && !force)) return; S.ui.tmCredLoad = true;
+  sb.rpc('admin_team_creds').then(function(r){ if(r.error){ S.ui.tmCredErr = /could not find|PGRST202|does not exist/i.test(r.error.message||'') ? 'на сервере ещё не запущен sql/10_team_creds.sql' : r.error.message; S.ui.tmCredMap = null; }
+    else { var m = {}; (r.data||[]).forEach(function(x){ m[x.login] = x.pw; }); S.ui.tmCredMap = m; S.ui.tmCredErr = ''; } render(); }); }
+function tmCredSave(login, pw){ return sb.rpc('admin_save_cred', {new_login:login, new_pw:pw}).then(function(r){ if(r.error) return r.error.message || 'ошибка'; (S.ui.tmCredMap = S.ui.tmCredMap || {})[login] = pw; return ''; }, function(e){ return (e && e.message) || 'ошибка'; }); }
+function tmSetPeople(){ var d = tmDept(); var ps = tmPeople().filter(function(p){ return p.dept===d; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); });
+  var ed = S.ui.tmPEd; var cr = S.ui.tmCreds; tmCredsLoad(); var cm = S.ui.tmCredMap || {}; var shown = S.ui.tmPwShow || {};
+  var acc = function(p){ if(!p.login) return '<span class="muted">нет входа</span>'; var pw = cm[p.login];
+    var out = '<div class="stack" style="gap:4px"><code>'+esc(p.login)+'</code>';
+    if(pw) out += '<span class="row" style="gap:6px;flex-wrap:wrap;align-items:center">'+(shown[p.id] ? '<code>'+esc(pw)+'</code>' : '<span class="muted">••••••</span>')+
+      '<button class="btn sm" type="button" data-act="tm-pw-show" data-id="'+esc(p.id)+'">'+(shown[p.id]?'Скрыть':'Показать')+'</button><button class="btn sm" type="button" data-act="tm-pw-copy" data-id="'+esc(p.id)+'">Скопировать вход</button></span>';
+    else if(S.ui.tmCredMap) out += '<span class="small muted">пароль не сохранён на сайте</span>';
+    out += (S.ui.confirm==='tpw:'+p.id ? '<span class="row" style="gap:6px"><button class="btn sm danger" type="button" data-act="tm-pw-new" data-id="'+esc(p.id)+'">Да, сменить пароль</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button></span>' : (S.ui.tmCredMap ? '<button class="linkbtn small" type="button" data-act="confirm" data-c="tpw:'+esc(p.id)+'" style="align-self:flex-start">Новый пароль</button>' : ''));
+    return out+'</div>'; };
+  var row = function(p){ var on = ed===p.id; var k = 'tp-'+p.id+'-';
+    if(!on) return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' '+tmChip('не работает'):'')+'</td><td>'+esc(TM_ROLES[p.role]||'')+'</td><td>'+esc(p.prio||'')+'</td><td>'+esc(p.projects||'')+'</td><td>'+acc(p)+'</td><td><button class="btn sm" type="button" data-act="tm-p-ed" data-id="'+esc(p.id)+'">Изменить</button></td></tr>';
+    return '<tr><td colspan="6"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('ФИО', tmInp(k+'name', p.name), 220)+tmFld('Роль', tmSel(k+'role', [['trainer','Тренер'],['sv','СВ'],['ruk','Рук']], p.role), 110)+tmFld('Приоритет', tmSel(k+'prio', ['1','2','3'], String(p.prio||'')), 90)+
+      tmFld('Проекты', tmInp(k+'projects', p.projects, 'Софт / Софт+'), 160)+tmFld('Логин на сайте', tmInp(k+'login', p.login, 'если вход уже есть'), 150)+tmFld('Работает', tmSel(k+'active', [['1','да'],['0','нет']], p.active===false?'0':'1'), 90)+
+      '<button class="btn primary sm" type="button" data-act="tm-p-save" data-id="'+esc(p.id)+'">Сохранить</button><button class="btn sm" type="button" data-act="tm-p-cancel">Отмена</button>'+
+      (p.login ? '' : '<button class="btn sm amber" type="button" data-act="tm-p-acc" data-id="'+esc(p.id)+'">Создать вход</button>')+
+      (S.ui.confirm==='tp:'+p.id ? '<button class="btn sm danger" type="button" data-act="tm-p-del" data-id="'+esc(p.id)+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tp:'+esc(p.id)+'">Удалить</button>')+'</div></td></tr>'; };
+  return (cr ? '<section class="card" style="border-color:var(--amber)" data-copybox><h2>'+(cr.reset?'Новый пароль: ':'Вход создан: ')+esc(cr.name)+'</h2><p style="margin:0">Передайте данные лично. Пароль сохранён: его всегда можно посмотреть здесь, в столбце «Вход» (видит только администратор).</p>'+(cr.saveErr?'<p class="small bad-ink" style="margin:0">Пароль не сохранился на сайте: '+esc(cr.saveErr)+'. Запишите его сейчас.</p>':'')+'<pre style="margin:0"><code>Сайт: '+esc(location.origin+location.pathname)+'\nЛогин: '+esc(cr.login)+'\nПароль: '+esc(cr.pw)+'</code></pre><div class="row"><button class="btn primary sm" type="button" data-act="tm-creds-copy">Скопировать</button><button class="btn sm" type="button" data-act="tm-creds-close">Готово</button></div></section>' : '')+
+    '<section class="card"><div class="row between"><h2>Ответственные · '+esc(tmDeptName(d))+'</h2><button class="btn sm primary" type="button" data-act="tm-p-add">Добавить</button></div>'+
+    '<p class="hint" style="margin:0">Приоритет при назначении на адаптацию: 1 — тренер, 2 — СВ, 3 — руководитель. «Логин» связывает человека с его входом на сайт: тогда журнал 2С и трекер сами подставляют его имя. Тренерам стажировки (у кого вход уже есть) просто впишите их логин. Остальным — «Создать вход»: они увидят только «Сопровождение» и без настройки. Пароли, выданные здесь, хранятся и видны только администратору; если человек забыл пароль, которого здесь нет, — «Новый пароль».</p>'+
+    (S.ui.tmCredErr ? '<p class="small bad-ink" style="margin:0">Пароли не загрузились: '+esc(S.ui.tmCredErr)+'</p>' : '')+
+    (ps.length ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Роль</th><th>Приор.</th><th>Проекты</th><th>Вход</th><th></th></tr></thead><tbody>'+ps.map(row).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Пока никого. Добавьте вручную или загрузите таблицы в «Загрузке данных».</p>')+'</section>'; }
+function tmSetTests(){ var ts = tmTests(); var ids = Object.keys(ts).sort(function(a,b){ return String(ts[a].title).localeCompare(String(ts[b].title),'ru'); });
+  var cur = S.ui.tmTEd && ts[S.ui.tmTEd] ? S.ui.tmTEd : ids[0]; var t = cur ? ts[cur] : null;
+  var used = function(id){ var u = []; tmDirs().forEach(function(d){ if(d.test===id) u.push('ротация «'+d.name+'»'); }); var at = tmTestsDoc().adapt || {}; Object.keys(at).forEach(function(k){ if(at[k]===id) u.push('адаптация '+k.replace('vz-','ВЗ ').replace('kc-','КЦ ')); }); return u; };
+  var list = '<div class="subnav">'+ids.map(function(id){ return '<button type="button" class="'+(id===cur?'on':'')+'" data-act="tm-t-pick" data-id="'+esc(id)+'">'+esc(ts[id].title||id)+' · '+((ts[id].questions||[]).length)+'</button>'; }).join('')+'<button type="button" data-act="tm-t-new">+ Новый тест</button></div>';
+  var adapt = tmTestsDoc().adapt || {}; var topts = ids.map(function(id){ return [id, ts[id].title||id]; });
+  var map = '<section class="card"><h2>Какой тест где</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+
+    tmProjects('vz').map(function(p){ return tmFld('Адаптация ВЗ · '+p, tmSel('tt-ad-vz-'+p, topts, adapt['vz-'+p]||'', '— нет —'), 200); }).join('')+
+    tmProjects('kc').map(function(p){ return tmFld('Адаптация КЦ · '+p, tmSel('tt-ad-kc-'+p, topts, adapt['kc-'+p]||'', '— нет —'), 200); }).join('')+
+    '</div><p class="hint" style="margin:0">Тест ротации выбирается во вкладке «Ротации: направления и программы».</p><div class="row"><button class="btn primary sm" type="button" data-act="tm-t-map">Сохранить</button></div></section>';
+  if(!t) return list+map;
+  var k = 'tq-'+cur+'-'; var qs = t.questions || []; var u = used(cur);
+  var qrows = qs.map(function(q, i){ var kk = k+q.id+'-';
+    return '<div class="ed" style="gap:8px"><div class="row between"><b>'+(i+1)+'</b><span class="row" style="gap:6px"><button class="btn sm" type="button" data-act="tm-q-mv" data-id="'+esc(q.id)+'" data-d="-1"'+(i?'':' disabled')+' aria-label="Выше">↑</button><button class="btn sm" type="button" data-act="tm-q-mv" data-id="'+esc(q.id)+'" data-d="1"'+(i<qs.length-1?'':' disabled')+' aria-label="Ниже">↓</button><button class="btn sm danger" type="button" data-act="tm-q-del" data-id="'+esc(q.id)+'">Удалить</button></span></div>'+
+      '<div class="row" style="flex-wrap:wrap;gap:10px">'+tmFld('Тема', tmInp(kk+'topic', q.topic), 160)+tmFld('Тип', tmInp(kk+'type', q.type, 'открытый / ролевка'), 140)+tmFld('Источник', tmInp(kk+'src', q.src), 200)+'</div>'+
+      tmFld('Вопрос / ситуация', tmTa(kk+'q', q.q, '', 2), 400)+tmFld('Эталон ответа', tmTa(kk+'a', q.a, '', 3), 400)+'</div>'; }).join('');
+  return list+map+'<section class="card"><div class="row between" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0">'+esc(t.title||'Тест')+'</h2><span class="small muted">'+(u.length?'Используется: '+esc(u.join(', ')):'Пока нигде не используется')+'</span></div>'+
+    tmFld('Название', tmInp(k+'title', t.title), 300)+'<div class="stack" style="gap:10px">'+qrows+'</div>'+
+    '<div class="row" style="flex-wrap:wrap"><button class="btn sm" type="button" data-act="tm-q-add">+ Вопрос</button><button class="btn primary" type="button" data-act="tm-t-save">Сохранить тест</button>'+
+    (S.ui.confirm==='tt:'+cur ? '<button class="btn sm danger" type="button" data-act="tm-t-del">Удалить тест</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tt:'+esc(cur)+'">Удалить тест</button>')+'</div>'+
+    '<p class="hint" style="margin:0">Уже проставленные баллы привязаны к вопросам: если удалить вопрос, его балл у людей пропадёт из подсчёта.</p></section>'; }
+function tmSetRot(){ var dirs = tmDirs(); var ts = tmTests(); var topts = Object.keys(ts).map(function(id){ return [id, ts[id].title||id]; });
+  var cur = S.ui.tmRDir && tmDir(S.ui.tmRDir) ? S.ui.tmRDir : (dirs[0]||{}).id; var dd = tmDir(cur); var pg = tmProg(cur) || {rules:[], days:[]};
+  var k = 'tr-'+cur+'-';
+  var days = (pg.days||[]).map(function(x, i){ var kk = k+'d'+i+'-'; return '<div class="ed" style="gap:8px"><div class="row between"><b>День '+(i+1)+'</b><button class="btn sm danger" type="button" data-act="tm-rd-del" data-i="'+i+'">Удалить день</button></div>'+
+    '<div class="row" style="flex-wrap:wrap;gap:10px">'+tmFld('Тема дня', tmInp(kk+'title', x.title), 260)+tmFld('Часов с тренером', tmInp(kk+'hours', x.hours, '2'), 110)+tmFld('Формат', tmSel(kk+'fmt', [['group', TM_RFMT.group], ['solo', TM_RFMT.solo]], x.fmt||'', '—'), 230)+'</div>'+tmFld('События дня (по одному в строке)', tmTa(kk+'events', (x.events||[]).join('\n'), '', 6), 400)+tmFld('ДЗ (по одному в строке)', tmTa(kk+'hw', (x.hw||[]).join('\n'), '', 3), 400)+'</div>'; }).join('');
+  return '<div class="subnav">'+dirs.map(function(d){ return '<button type="button" class="'+(d.id===cur?'on':'')+'" data-act="tm-rd-pick" data-id="'+esc(d.id)+'">'+esc(d.name)+'</button>'; }).join('')+'</div>'+
+    (dd ? '<section class="card"><h2>'+esc(dd.name)+'</h2><div class="row" style="flex-wrap:wrap;gap:10px">'+tmFld('Название', tmInp(k+'name', dd.name), 200)+tmFld('Срез (тест)', tmSel(k+'test', topts, dd.test||'', '— не выбран —'), 260)+'</div>'+
+      tmFld('Правила программы (по одному в строке)', tmTa(k+'rules', (pg.rules||[]).join('\n'), '', 6), 400)+'<div class="stack" style="gap:10px">'+days+'</div>'+
+      '<div class="row"><button class="btn sm" type="button" data-act="tm-rd-add">+ День</button><button class="btn primary" type="button" data-act="tm-rd-save">Сохранить направление</button></div></section>' : ''); }
+
+/* ---------- Сотрудники ---------- */
+function tmEmpView(){ var d = tmDept(); var m = tmMain(); var adm = tmAdmin();
+  var q = tmNorm(f('te-q')); var fp = f('te-fp'), fc = f('te-fc'), fs = f('te-fs', 'Работает');
+  var list = tmEmpsOf(d).filter(function(e){ return (!q || tmNorm(e.name).indexOf(q)>=0) && (!fp || e.project===fp) && (!fc || e.cat===fc) && (!fs || (e.status||'Работает')===fs); });
+  var ed = S.ui.tmEEd; var form = '';
+  if(adm && ed){ var e = ed==='new' ? {dept:d, status:'Работает', brand:m.brands[0]} : (TM.emp[ed]||{}); var k = 'te-'+ed+'-';
+    form = '<section class="card" style="border-color:var(--amber)"><h2>'+(ed==='new'?'Новый сотрудник':esc(e.name))+'</h2><div class="row" style="flex-wrap:wrap;gap:10px">'+tmFld('ФИО (как в мете)', tmInp(k+'name', e.name), 240)+tmFld('ID в мете', tmInp(k+'mid', e.mid), 90)+tmFld('Проект', tmSel(k+'project', tmProjects(d), e.project, '—'), 120)+tmFld('Бренд', tmSel(k+'brand', m.brands, e.brand, '—'), 120)+
+      tmFld('Категория', tmSel(k+'cat', m.cats, e.cat, '—'), 150)+tmFld('Статус', tmSel(k+'status', m.statuses, e.status||'Работает'), 130)+tmFld('Telegram', tmInp(k+'tg', e.tg, '@'), 130)+'</div>'+tmFld('Комментарий', tmTa(k+'note', e.note, '', 2), 400)+
+      '<div class="row"><button class="btn primary" type="button" data-act="tm-e-save" data-id="'+esc(ed)+'">Сохранить</button><button class="btn" type="button" data-act="tm-e-cancel">Отмена</button>'+
+      (ed!=='new' ? (S.ui.confirm==='te:'+ed ? '<button class="btn sm danger" type="button" data-act="tm-e-del" data-id="'+esc(ed)+'">Удалить совсем</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="te:'+esc(ed)+'">Удалить</button>') : '')+'</div>'+
+      (ed!=='new' ? '<p class="hint" style="margin:0">Уволенного лучше не удалять, а поставить статус «Уволен»: его 2С, адаптация и ротации останутся в истории.</p>' : '')+'</section>'; }
+  var rows = list.map(function(e){ return '<tr><td>'+tmEmpLink(e.id)+'</td><td>'+esc(e.project||'')+'</td><td>'+esc(e.brand||'')+'</td><td>'+esc(e.cat||'')+'</td><td>'+esc(e.status||'Работает')+'</td><td>'+esc(e.mid||'')+'</td>'+(adm?'<td><button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(e.id)+'">Изменить</button></td>':'')+'</tr>'; }).join('');
+  return tmHead('Сотрудники · '+tmDeptName(d), list.length+' из '+tmEmpsOf(d).length+' · один список для адаптации, ротаций и 2С', adm ? '<button class="btn primary" type="button" data-act="tm-e-ed" data-id="new">Добавить сотрудника</button>' : '')+form+
+    '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Поиск', tmInp('te-q', '', 'фамилия', ' data-live="tm"'), 200)+tmFld('Проект', tmSel('te-fp', tmProjects(d), '', 'все', ' data-act-change="tm-rr"'), 120)+tmFld('Категория', tmSel('te-fc', m.cats, '', 'все', ' data-act-change="tm-rr"'), 150)+tmFld('Статус', tmSel('te-fs', m.statuses, 'Работает', 'все', ' data-act-change="tm-rr"'), 130)+'</div>'+
+    (rows ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Проект</th><th>Бренд</th><th>Категория</th><th>Статус</th><th>ID</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Никого не нашлось.</p>')+'</section>'; }
+
+/* ---------- Группы недели ---------- */
+function tmWeekRows(d, mon){ var w = tmWk(d, mon); return w && w.rows ? w.rows : {}; }
+function tmRespOf(empId, d, mon){ var r = tmWeekRows(d, mon)[empId]; return r ? r.resp : ''; }
+function tmWeekView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon); var rows = w && w.rows ? w.rows : {}; var adm = tmAdmin(); var m = tmMain();
+  var stat = tmWeekStats(d, mon);
+  var ids = Object.keys(rows).sort(function(a,b){ var ra = tmPName(rows[a].resp), rb = tmPName(rows[b].resp); return ra.localeCompare(rb,'ru') || tmEName(a).localeCompare(tmEName(b),'ru'); });
+  var tr = ids.map(function(id){ var r = rows[id]; var e = tmEmp(id)||{}; var st = stat[id] || {};
+    var dlt = (r.cur!=null && r.start!=null) ? (r.cur - r.start) : null;
+    return '<tr><td>'+(adm ? '<select class="input sm" style="min-width:210px" data-act-change="tm-w-resp" data-id="'+esc(id)+'" aria-label="Ответственный">'+tmOpts(tmPeopleOpts(d), r.resp, '— резерв / без 2С —')+'</select>' : esc(tmPName(r.resp)||'резерв'))+'</td>'+
+      '<td>'+tmEmpLink(id)+'</td><td>'+esc(e.project||'')+'</td><td>'+(adm ? '<select class="input sm" style="min-width:170px" data-act-change="tm-w-cat" data-id="'+esc(id)+'" aria-label="Категория">'+tmOpts(m.cats, r.cat||e.cat, '—')+'</select>' : esc(r.cat||e.cat||''))+'</td>'+
+      '<td>'+tmPct(r.start)+'</td><td>'+tmPct(r.cur)+'</td><td class="'+(dlt>0?'ok-ink':dlt<0?'bad-ink':'')+'">'+(dlt==null?'—':(dlt>0?'+':'')+Math.round(dlt*10)/10+' п.п.')+'</td>'+
+      '<td>'+(st.plan||0)+'</td><td>'+(st.fact!=null?st.fact:'—')+'</td><td>'+(st.jr||0)+'</td><td>'+((st.fact||st.jr)?tmChip('да','ok'):tmChip('нет'))+'</td>'+
+      (adm?'<td><button class="iconbtn danger" type="button" data-act="tm-w-rm" data-id="'+esc(id)+'" aria-label="Убрать из недели" title="Убрать из недели">×</button></td>':'')+'</tr>'; }).join('');
+  var addRow = adm ? '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Добавить в неделю', tmSel('tw-add', tmEmpOpts(d, function(e){ return !rows[e.id] && (e.status||'Работает')==='Работает'; }), '', 'выберите сотрудника'), 260)+tmFld('Ответственный', tmSel('tw-resp', tmPeopleOpts(d), '', '— резерв —'), 220)+'<button class="btn sm primary" type="button" data-act="tm-w-add">Добавить</button>'+
+    (!ids.length ? '<button class="btn sm" type="button" data-act="tm-w-copy">Скопировать прошлую неделю</button><button class="btn sm" type="button" data-act="tm-w-all">Добавить всех работающих</button>' : '')+'</div>' : '';
+  var intern = adm ? '<details data-keep-open="wk-intern" style="margin-top:6px"><summary class="small" style="cursor:pointer">Тренеры, которые на этой неделе ведут стажировку (норма '+tmFmtSum(m.norms.trainerIntern)+' ч)</summary><div class="row" style="flex-wrap:wrap;gap:12px;margin-top:8px">'+tmPeople().filter(function(p){ return p.dept===d && p.role==='trainer'; }).map(function(p){ var on = !!((w||{}).intern||{})[p.id]; return '<label class="check"><input type="checkbox" data-act-change="tm-w-intern" data-id="'+esc(p.id)+'"'+(on?' checked':'')+'> '+esc(p.name)+'</label>'; }).join('')+'</div></details>' : '';
+  return tmHead('Группы недели · '+tmDeptName(d), 'Кто чей на эту неделю. Резерв (≥ 100% на старте недели) — без ответственного, вне плана 2С.', tmWeekPick())+
+    '<section class="card">'+addRow+intern+(tr ? '<div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Сотрудник</th><th>Проект</th><th>Тип</th><th>Старт</th><th>Текущий</th><th>Δ</th><th>В плане</th><th>Факт 2С</th><th>В журнале</th><th>Был на 2С</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+tr+'</tbody></table></div>' : '<p class="muted" style="margin:0">На эту неделю группы ещё не собраны.</p>')+
+    '<p class="hint" style="margin:0">Старт и текущий % — из выгрузки «AC Выполнение плана сбора по менеджерам» (раздел «Загрузка данных»). Факт 2С — из выгрузки «Проверка вторых стульев по графику», журнал — записи ответственных на сайте.</p></section>'; }
+/* по каждому сотруднику недели: сколько 2С в плане, по факту (выгрузка 3917) и в журнале */
+function tmWeekStats(d, mon){ var out = {}; var w = tmWk(d, mon); var days = tmWeekDays(mon); var g = function(id){ return out[id] || (out[id] = {plan:0, fact:null, jr:0}); };
+  ((w||{}).sched||[]).forEach(function(s){ g(s.emp).plan++; });
+  var fx = tmFact(d, mon); if(fx) fx.forEach(function(r){ if(r.emp && tmIsDone(r.status)){ var o = g(r.emp); o.fact = (o.fact||0)+1; } });
+  if(fx) Object.keys(out).forEach(function(k){ if(out[k].fact==null) out[k].fact = 0; });
+  Object.keys(TM.c2).forEach(function(k){ var c = TM.c2[k]; if(c.date>=days[0] && c.date<=tmAdd(mon,6) && c.emp) g(c.emp).jr++; });
+  return out; }
+function tmIsDone(st){ st = String(st||'').toLowerCase(); return !st || /вовремя|в день|проведен|опозд|ранее|раньше|done/.test(st); }
+function tmFact(d, mon){ var x = TM.imp['fact-'+d+'-'+mon]; return x ? (x.rows||[]) : null; }
+
+var TMA2 = {
+  'tm-set-gen': function(){ var num = function(id, def){ var v = parseFloat(String(f(id, def)).replace(',', '.')); return isNaN(v) ? def : v; };
+    var ln = function(id, def){ var v = S.form[id]; if(v==null) return def; return String(v).split('\n').map(function(x){ return x.trim(); }).filter(Boolean); };
+    var m = tmMain();
+    tmSaveMain({norms:{trainer:num('ts-n-tr', m.norms.trainer), trainerIntern:num('ts-n-ti', m.norms.trainerIntern), sv:num('ts-n-sv', m.norms.sv), ruk:num('ts-n-ruk', m.norms.ruk)},
+      pass:num('ts-pass', m.pass), maxPerResp:num('ts-max', m.maxPerResp), fine:num('ts-fine', m.fine), adFull:num('ts-adf', m.adFull), adShort:num('ts-ads', m.adShort), slot:num('ts-slot', m.slot),
+      projects:{vz:ln('ts-pvz', m.projects.vz), kc:ln('ts-pkc', m.projects.kc)}, brands:ln('ts-br', m.brands), cats:ln('ts-cat', m.cats), statuses:ln('ts-st', m.statuses), adDecisions:ln('ts-dec', m.adDecisions), calls:ln('ts-call', m.calls), rec:ln('ts-rec', m.rec), prevDone:ln('ts-prev', m.prevDone), res:ln('ts-res', m.res)})
+      .then(function(){ tmClr('ts-'); toast('Настройки сохранены'); render(); }); },
+  'tm-p-add': function(){ var ps = clone(tmMain().people||[]); var id = uid('p'); ps.push({id:id, name:'Новый ответственный', role:'sv', prio:2, dept:tmDept(), active:true}); tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = id; render(); }); },
+  'tm-p-ed': function(el){ S.ui.tmPEd = el.dataset.id; tmClr('tp-'); render(); },
+  'tm-p-cancel': function(){ S.ui.tmPEd = null; tmClr('tp-'); render(); },
+  'tm-p-save': function(el){ var id = el.dataset.id; var k = 'tp-'+id+'-'; var ps = clone(tmMain().people||[]); var p = ps.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+    p.name = String(f(k+'name', p.name)).trim() || p.name; p.role = f(k+'role', p.role); p.prio = Number(f(k+'prio', p.prio||'')) || null; p.projects = String(f(k+'projects', p.projects||'')).trim(); p.login = String(f(k+'login', p.login||'')).trim().toLowerCase(); p.active = f(k+'active', p.active===false?'0':'1')!=='0';
+    tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = null; tmClr('tp-'); toast('Сохранено'); render(); }); },
+  'tm-p-del': function(el){ var ps = clone(tmMain().people||[]).filter(function(x){ return x.id!==el.dataset.id; }); S.ui.confirm = null; tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = null; render(); }); },
+  'tm-p-acc': function(el){ var id = el.dataset.id; var p = tmPerson(id); if(!p) return; var k = 'tp-'+id+'-'; var name = String(f(k+'name', p.name)).trim();
+    var login = String(f(k+'login', '')).trim().toLowerCase() || makeLogin(name); var pw = genPw(); var role = f(k+'role', p.role);
+    if(!/^[a-z0-9._-]{3,}$/.test(login)){ toast('Логин — латиница, цифры, точка; от 3 символов'); return; }
+    S.ui.busy = true; render();
+    signUpIntern(login, pw).then(function(newId){ return sb.rpc('admin_set_team_role', {target:newId, new_role:role, new_name:name}).then(function(r){ if(r.error) throw r.error; }); })
+      .then(function(){ var ps = clone(tmMain().people||[]); ps.forEach(function(x){ if(x.id===id){ x.login = login; x.name = name; x.role = role; } }); return tmSaveMain({people:ps}); })
+      .then(function(){ return tmCredSave(login, pw); })
+      .then(function(err){ S.ui.busy = false; S.ui.tmCreds = {name:name, login:login, pw:pw, saveErr:err||''}; S.ui.tmPEd = null; render(); },
+        function(e){ S.ui.busy = false; toast((e && e.message) || 'Не удалось создать вход'); render(); }); },
+  'tm-pw-show': function(el){ var s = S.ui.tmPwShow = S.ui.tmPwShow || {}; s[el.dataset.id] = !s[el.dataset.id]; render(); },
+  'tm-pw-copy': function(el){ var p = tmPerson(el.dataset.id); var pw = p && (S.ui.tmCredMap||{})[p.login]; if(pw) copy('Сайт: '+location.origin+location.pathname+'\nЛогин: '+p.login+'\nПароль: '+pw, el); },
+  'tm-pw-new': function(el){ var p = tmPerson(el.dataset.id); S.ui.confirm = null; if(!p || !p.login) return; var pw = genPw(); S.ui.busy = true; render();
+    sb.rpc('admin_team_password', {target_login:p.login, new_pw:pw}).then(function(r){ S.ui.busy = false; if(r.error){ toast('Не удалось сменить пароль: '+r.error.message); render(); return; }
+      (S.ui.tmCredMap = S.ui.tmCredMap || {})[p.login] = pw; S.ui.tmCreds = {name:p.name, login:p.login, pw:pw, reset:true}; render(); }); },
+  'tm-creds-copy': function(el){ var c = S.ui.tmCreds; if(c) copy('Сайт: '+location.origin+location.pathname+'\nЛогин: '+c.login+'\nПароль: '+c.pw, el); },
+  'tm-creds-close': function(){ S.ui.tmCreds = null; render(); },
+  'tm-t-pick': function(el){ S.ui.tmTEd = el.dataset.id; tmClr('tq-'); render(); },
+  'tm-t-new': function(){ var doc = clone(tmTestsDoc()); doc.tests = doc.tests || {}; var id = uid('t'); doc.tests[id] = {title:'Новый тест', questions:[{id:uid('q'), topic:'', type:'открытый', q:'', a:'', src:''}]}; tmSaveTests(doc).then(function(){ S.ui.tmTEd = id; render(); }); },
+  'tm-t-save': function(){ var id = S.ui.tmTEd || Object.keys(tmTests())[0]; var doc = clone(tmTestsDoc()); var t = doc.tests[id]; if(!t) return; var k = 'tq-'+id+'-';
+    t.title = String(f(k+'title', t.title)).trim() || t.title;
+    (t.questions||[]).forEach(function(q){ var kk = k+q.id+'-'; ['topic','type','src','q','a'].forEach(function(x){ if(S.form[kk+x]!=null) q[x] = String(S.form[kk+x]).trim(); }); });
+    tmSaveTests(doc).then(function(){ tmClr(k); toast('Тест сохранён'); render(); }); },
+  'tm-q-add': function(){ var id = S.ui.tmTEd || Object.keys(tmTests())[0]; var doc = clone(tmTestsDoc()); var t = doc.tests[id]; if(!t) return; tmApplyQ(t, 'tq-'+id+'-'); t.questions.push({id:uid('q'), topic:'', type:'открытый', q:'', a:'', src:''}); tmSaveTests(doc).then(function(){ tmClr('tq-'+id+'-'); render(); }); },
+  'tm-q-del': function(el){ var id = S.ui.tmTEd || Object.keys(tmTests())[0]; var doc = clone(tmTestsDoc()); var t = doc.tests[id]; if(!t) return; tmApplyQ(t, 'tq-'+id+'-'); t.questions = t.questions.filter(function(q){ return q.id!==el.dataset.id; }); tmSaveTests(doc).then(function(){ tmClr('tq-'+id+'-'); render(); }); },
+  'tm-q-mv': function(el){ var id = S.ui.tmTEd || Object.keys(tmTests())[0]; var doc = clone(tmTestsDoc()); var t = doc.tests[id]; if(!t) return; tmApplyQ(t, 'tq-'+id+'-'); var qs = t.questions; var i = qs.map(function(q){ return q.id; }).indexOf(el.dataset.id); var j = i+Number(el.dataset.d); if(i<0 || j<0 || j>=qs.length) return; var x = qs[i]; qs[i] = qs[j]; qs[j] = x; tmSaveTests(doc).then(function(){ tmClr('tq-'+id+'-'); render(); }); },
+  'tm-t-del': function(){ var id = S.ui.tmTEd || Object.keys(tmTests())[0]; var doc = clone(tmTestsDoc()); delete doc.tests[id]; S.ui.confirm = null; tmSaveTests(doc).then(function(){ S.ui.tmTEd = null; render(); }); },
+  'tm-t-map': function(){ var doc = clone(tmTestsDoc()); doc.adapt = doc.adapt || {}; ['vz','kc'].forEach(function(d){ tmProjects(d).forEach(function(p){ var k = 'tt-ad-'+d+'-'+p; if(S.form[k]!=null) doc.adapt[d+'-'+p] = S.form[k]; }); }); tmSaveTests(doc).then(function(){ tmClr('tt-ad-'); toast('Сохранено'); render(); }); },
+  'tm-rd-pick': function(el){ S.ui.tmRDir = el.dataset.id; tmClr('tr-'); render(); },
+  'tm-rd-add': function(){ var doc = tmRotDoc(); var pg = doc.programs[S.ui.tmRDirCur]; pg.days.push({title:'', hours:'', events:[], hw:[]}); tmSaveTests(doc).then(function(){ tmClr('tr-'); render(); }); },
+  'tm-rd-del': function(el){ var doc = tmRotDoc(); var pg = doc.programs[S.ui.tmRDirCur]; pg.days.splice(Number(el.dataset.i), 1); tmSaveTests(doc).then(function(){ tmClr('tr-'); render(); }); },
+  'tm-rd-save': function(){ var doc = tmRotDoc(); tmSaveTests(doc).then(function(){ tmClr('tr-'); toast('Направление сохранено'); render(); }); },
+  'tm-e-ed': function(el){ S.ui.tmEEd = el.dataset.id; tmClr('te-'+el.dataset.id+'-'); render(); window.scrollTo(0,0); },
+  'tm-e-cancel': function(){ S.ui.tmEEd = null; render(); },
+  'tm-e-save': function(el){ var id = el.dataset.id; var k = 'te-'+id+'-'; var e = id==='new' ? {dept:tmDept(), createdAt:Date.now()} : clone(TM.emp[id]||{});
+    ['name','mid','project','brand','cat','status','tg','note'].forEach(function(x){ if(S.form[k+x]!=null) e[x] = String(S.form[k+x]).trim(); });
+    if(!e.name){ toast('Укажите ФИО'); return; }
+    if(id==='new' && tmFindEmp(e.name, e.dept)){ toast('Такой сотрудник уже есть'); return; }
+    var nid = id==='new' ? uid('e') : id; tmSave('tmemp/'+nid, e).then(function(){ S.ui.tmEEd = null; tmClr(k); toast('Сохранено'); render(); }); },
+  'tm-e-del': function(el){ S.ui.confirm = null; tmDel('tmemp/'+el.dataset.id).then(function(){ S.ui.tmEEd = null; render(); }); },
+  'tm-w-add': function(){ var id = f('tw-add'); if(!id) return; var p = {rows:{}}; p.rows[id] = {resp:f('tw-resp')||'', cat:(tmEmp(id)||{}).cat||''}; tmWkPatch(p).then(function(){ delete S.form['tw-add']; render(); }); },
+  'tm-w-rm': function(el){ var w = clone(tmWk()||{}); if(!w.rows) return; delete w.rows[el.dataset.id]; tmSave('tmwk/'+tmWkId(), tmWkBase(w)); },
+  'tm-w-copy': function(){ var prev = tmWk(tmDept(), tmAdd(tmWeek(), -7)); if(!prev || !prev.rows){ toast('Прошлая неделя пустая'); return; } var rows = {}; Object.keys(prev.rows).forEach(function(k){ var e = tmEmp(k); if(e && (e.status||'Работает')==='Работает') rows[k] = {resp:prev.rows[k].resp||'', cat:prev.rows[k].cat||e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Скопировано: '+Object.keys(rows).length); }); },
+  'tm-w-all': function(){ var rows = {}; tmEmpsOf().forEach(function(e){ if((e.status||'Работает')==='Работает') rows[e.id] = {resp:'', cat:e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Добавлено: '+Object.keys(rows).length); }); }
+};
+function tmApplyQ(t, k){ (t.questions||[]).forEach(function(q){ var kk = k+q.id+'-'; ['topic','type','src','q','a'].forEach(function(x){ if(S.form[kk+x]!=null) q[x] = String(S.form[kk+x]).trim(); }); }); if(S.form[k+'title']!=null) t.title = String(S.form[k+'title']).trim() || t.title; }
+function tmRotDoc(){ var doc = clone(tmTestsDoc()); doc.dirs = (doc.dirs && doc.dirs.length) ? doc.dirs : clone(tmDirs()); doc.programs = doc.programs || {};
+  var cur = S.ui.tmRDir && doc.dirs.some(function(d){ return d.id===S.ui.tmRDir; }) ? S.ui.tmRDir : doc.dirs[0].id; S.ui.tmRDirCur = cur; var k = 'tr-'+cur+'-';
+  var dd = doc.dirs.filter(function(d){ return d.id===cur; })[0]; if(S.form[k+'name']!=null) dd.name = String(S.form[k+'name']).trim() || dd.name; if(S.form[k+'test']!=null) dd.test = S.form[k+'test'];
+  var pg = doc.programs[cur] = doc.programs[cur] || {rules:[], days:[]}; var ln = function(v){ return String(v).split('\n').map(function(x){ return x.trim(); }).filter(Boolean); };
+  if(S.form[k+'rules']!=null) pg.rules = ln(S.form[k+'rules']);
+  (pg.days||[]).forEach(function(x, i){ var kk = k+'d'+i+'-'; if(S.form[kk+'title']!=null) x.title = String(S.form[kk+'title']).trim(); if(S.form[kk+'hours']!=null) x.hours = String(S.form[kk+'hours']).trim(); if(S.form[kk+'fmt']!=null) x.fmt = S.form[kk+'fmt']; if(S.form[kk+'events']!=null) x.events = ln(S.form[kk+'events']); if(S.form[kk+'hw']!=null) x.hw = ln(S.form[kk+'hw']); });
+  return doc; }
+function tmWkBase(w){ w = w || {}; w.dept = tmDept(); w.mon = tmWeek(); w.rows = w.rows || {}; w.sched = w.sched || []; return w; }
+function tmWkPatch(p){ var path = 'tmwk/'+tmWkId(); if(!CACHE[path]) return tmSave(path, deepMerge(tmWkBase({}), clone(p))); return tmPatch(path, p); }
+var TMC2 = {
+  'tm-rr': function(){ render(); },
+  'tm-w-resp': function(el){ var p = {rows:{}}; p.rows[el.dataset.id] = {resp:el.value}; tmWkPatch(p); },
+  'tm-w-cat': function(el){ var p = {rows:{}}; p.rows[el.dataset.id] = {cat:el.value}; tmWkPatch(p); },
+  'tm-w-intern': function(el){ var p = {intern:{}}; p.intern[el.dataset.id] = el.checked; tmWkPatch(p); }
+};
+
+/* ---------- Адаптация (неделя после стажировки) ---------- */
+function tmAdTid(a){ var at = tmTestsDoc().adapt || {}; return (a.test && a.test.tid) || at[(a.dept||'vz')+'-'+(a.project||'')] || ''; }
+function tmAdState(a){ var sc = tmScore(tmAdTid(a), (a.test||{}).ans);
+  if(a.decision) return {t:a.decision, k: a.decision==='Прошёл' ? 'ok' : (a.decision==='Продление' ? 'warn' : 'bad')};
+  if(sc.done) return {t:'тест '+(sc.pass?'сдал':'не сдал')+' · ждёт решения', k:'warn'};
+  return {t:'идёт неделя', k:''}; }
+function tmAdAgg(a){ var tk = a.track || {}; var ds = Object.keys(tk).sort(); var avg = function(k){ var v = ds.map(function(d){ return tk[d][k]; }).filter(function(x){ return x!=='' && x!=null && !isNaN(x); }).map(Number); return v.length ? v.reduce(function(s,x){ return s+x; },0)/v.length : null; };
+  var last = ds.length ? tk[ds[ds.length-1]] : null;
+  return {calls:avg('calls'), chat:avg('chat'), critLast: last ? last.crit : null, hw: ds.some(function(d){ return tk[d].hw==='нет'; }) ? 'нет' : (ds.some(function(d){ return tk[d].hw==='да'; }) ? 'да' : '—'), norms: ds.some(function(d){ return tk[d].norms==='нет'; }) ? 'нет' : (ds.length ? 'да' : '—'), days:ds.length}; }
+function tmAdList(d, mon){ return Object.keys(TM.ad).map(function(k){ return Object.assign({id:k}, TM.ad[k]); }).filter(function(a){ return (a.dept||'vz')===d && (!mon || a.week===mon); }).sort(function(a,b){ return tmPName(a.resp).localeCompare(tmPName(b.resp),'ru') || tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); }); }
+function tmLoad(pid, mon){ return Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.resp===pid && a.week===mon && a.decision!=='Ушёл сам' && a.decision!=='Завершил работу'; }).length; }
+function tmSuggest(d, mon, project){ var m = tmMain(); var w = tmWk(d, mon) || {};
+  return tmPeople().filter(function(p){ return p.dept===d && p.active!==false && !((w.intern||{})[p.id]) && (!project || !p.projects || p.projects.indexOf(project)>=0 || p.role==='trainer'); })
+    .map(function(p){ return {p:p, n:tmLoad(p.id, mon)}; }).filter(function(x){ return x.n < m.maxPerResp; })
+    .sort(function(a,b){ return (a.p.prio||9)-(b.p.prio||9) || a.n-b.n; }); }
+function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); var me = tmMe();
+  var arch = S.ui.tmSub_ad==='arch';
+  var list = arch ? tmAdList(d).filter(function(a){ return a.decision && a.week<mon; }).sort(function(a,b){ return a.week<b.week?1:-1; }) : tmAdList(d, mon);
+  var open = S.ui.tmAdOpen;
+  var cards = list.map(function(a){ var st = tmAdState(a); var g = tmAdAgg(a); var sc = tmScore(tmAdTid(a), (a.test||{}).ans); var isOpen = open===a.id;
+    var head = '<div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(a.emp)+'</b><span class="small muted">'+esc(a.project||'')+' · с '+tmDMY(a.week)+' · ответственный: '+esc(tmPName(a.resp)||'не назначен')+(a.prev?' · продление':'')+'</span></div>'+
+      '<div class="row" style="gap:6px;flex-wrap:wrap">'+tmChip('звонки '+tmPct(g.calls))+tmChip('переписка '+tmPct(g.chat))+(sc.n?tmChip('тест '+tmFmtSum(sc.sum)+'/'+sc.total, sc.done?(sc.pass?'ok':'bad'):'warn'):'')+tmChip(st.t, st.k)+
+      '<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-ad-open" data-id="'+esc(a.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>';
+    return '<section class="card'+(isOpen?' focus':'')+'">'+head+(isOpen ? tmAdBody(a) : '')+'</section>'; }).join('');
+  var mine = me ? list.filter(function(a){ return a.resp===me.id; }).length : 0;
+  return tmHead('Адаптация · '+tmDeptName(d), arch ? 'Завершившие адаптацию' : 'Пн–вт весь день с ответственным, ср–пт по 1,5 ч индивидуально, в пятницу — устный тест, контрольный звонок и решение'+(mine?' · у вас: '+mine:''), arch ? '' : tmWeekPick())+
+    tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch?'Архив пуст.':'На эту неделю стажёров на адаптации нет.')+'</p></section>'); }
+function tmAdNew(d, mon){ var m = tmMain(); var sug = tmSuggest(d, mon, f('ta-new-proj'));
+  var grads = tmGrads(d);
+  var open = S.ui.tmAdNew;
+  if(!open) return '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn primary" type="button" data-act="tm-ad-new">Поставить на адаптацию</button>'+(grads.length?'<span class="small muted">Выпускников стажировки без адаптации: '+grads.length+'</span>':'')+'</div>';
+  return '<section class="card" style="border-color:var(--amber)"><h2>Поставить на адаптацию · неделя с '+tmDMY(mon)+'</h2>'+
+    (grads.length ? '<div class="stack" style="gap:6px"><b>Выпускники стажировки (итог «прошёл»)</b><div class="row" style="flex-wrap:wrap;gap:6px">'+grads.map(function(g){ return '<button class="btn sm" type="button" data-act="tm-ad-grad" data-id="'+esc(g.iid)+'">'+esc(g.name)+' · '+esc(g.project)+'</button>'; }).join('')+'</div><span class="hint">Нажмите на имя — подставится в форму. Сотрудник появится в общем списке с Telegram из анкеты.</span></div>' : '')+
+    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Сотрудник из списка', tmSel('ta-new-emp', tmEmpOpts(d), '', 'или впишите нового справа →'), 260)+tmFld('Новый: ФИО', tmInp('ta-new-name', '', 'Фамилия Имя'), 200)+
+      tmFld('Проект', tmSel('ta-new-proj', tmProjects(d), '', '—', ' data-act-change="tm-rr"'), 120)+tmFld('Неделя с (пн)', '<input id="ta-new-week" class="input" data-keep type="date" value="'+esc(f('ta-new-week', mon))+'">', 150)+
+      tmFld('Ответственный', tmSel('ta-new-resp', tmPeopleOpts(d), sug[0] ? sug[0].p.id : '', '—'), 230)+'</div>'+
+    '<p class="small" style="margin:0">'+(sug.length ? 'Свободны по приоритету: '+sug.slice(0,5).map(function(x){ return esc(x.p.name)+' ('+(TM_ROLES[x.p.role]||'')+', уже '+x.n+')'; }).join(', ') : 'Свободных нет: у всех уже по '+m.maxPerResp+' — третий только в крайнем случае.')+'. Тренеры, которые на этой неделе ведут стажировку, не предлагаются.</p>'+
+    '<div class="row"><button class="btn primary" type="button" data-act="tm-ad-create">Поставить</button><button class="btn" type="button" data-act="tm-ad-new">Отмена</button></div></section>'; }
+/* выпускники стажировки (видны тем, у кого есть доступ к стажировке) */
+function tmGrads(d){ if(S.role!=='trainer') return []; var dm = {soft:'Софт', softplus:'Софт+', hard:'Hard', bp:'БП', kc:'КЦ'};
+  var since = tmAdd(tmToday(), -35); return Object.keys(S.interns||{}).filter(function(iid){ var pr = (S.profiles||{})[iid] || {}; var g0 = S.groups[(S.interns[iid]||{}).groupId] || {}; return pr.outcome==='passed' && String(g0.start||'') >= since; }).map(function(iid){ var i = S.interns[iid]; var g = S.groups[i.groupId] || {};
+    var dir = g.dir || 'soft'; var proj = g.track==='bp' ? 'БП' : (dm[dir] || dirName(dir)); var dep = dir==='kc' ? 'kc' : 'vz';
+    return {iid:iid, name:i.name, project:proj, dept:dep, tg:((S.profiles||{})[iid]||{}).tg||'', end:g.start||''}; })
+    .filter(function(x){ return x.dept===d && !Object.keys(TM.emp).some(function(k){ return TM.emp[k].iid===x.iid; }) && !tmFindEmp(x.name, d); }); }
+function tmAdBody(a){ var me = tmMe(); var m = tmMain(); var adm = tmAdmin(); var k = 'ta-'+a.id+'-';
+  var days = tmWeekDays(a.week); var tk = a.track || {};
+  var dsel = f(k+'day', days.indexOf(tmToday())>=0 ? tmToday() : days[0]);
+  var cur = tk[dsel] || {};
+  var trows = days.map(function(dt, i){ var r = tk[dt]; return '<tr'+(dt===dsel?' style="background:var(--line2)"':'')+'><td><button type="button" class="linkbtn" data-act="tm-ad-day" data-id="'+esc(a.id)+'" data-d="'+dt+'">'+TM_DAYS[i]+' '+tmDM(dt)+'</button></td>'+(r ? '<td>'+esc(r.calls!=null&&r.calls!==''?r.calls+'%':'—')+'</td><td>'+esc(r.chat!=null&&r.chat!==''?r.chat+'%':'—')+'</td><td>'+(String(r.crit)==='1'?tmChip('был','bad'):String(r.crit)==='0'?'нет':'—')+'</td><td>'+esc(r.hw||'—')+'</td><td>'+esc(r.norms||'—')+'</td><td style="max-width:340px;white-space:pre-wrap">'+esc(r.weak||'')+'</td><td class="small muted">'+esc(tmPName(r.by)||'')+'</td>' : '<td colspan="7" class="muted">не заполнено</td>')+'</tr>'; }).join('');
+  var form = '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('День', tmSel(k+'day', days.map(function(dt,i){ return [dt, TM_DAYS[i]+' '+tmDM(dt)]; }), dsel, null, ' data-act-change="tm-rr"'), 110)+
+    tmFld('Звонки, %', '<input id="'+k+'calls" class="input" data-keep type="number" min="0" max="100" value="'+esc(f(k+'calls', cur.calls))+'">', 90)+tmFld('Переписка, %', '<input id="'+k+'chat" class="input" data-keep type="number" min="0" max="100" value="'+esc(f(k+'chat', cur.chat))+'">', 100)+
+    tmFld('Крит', tmSel(k+'crit', [['0','не было'],['1','был']], cur.crit!=null?String(cur.crit):'', '—'), 100)+tmFld('ДЗ вовремя', tmSel(k+'hw', ['да','нет','не было'], cur.hw, '—'), 100)+tmFld('Нормы', tmSel(k+'norms', ['да','нет'], cur.norms, '—'), 80)+'</div>'+
+    tmFld('Слабые места / ДЗ на завтра', tmTa(k+'weak', cur.weak, 'например: повторить мотиваторы; ДЗ — 3 ответа на «нет денег»', 2), 400)+
+    '<div class="row"><button class="btn primary sm" type="button" data-act="tm-ad-track" data-id="'+esc(a.id)+'">Сохранить день</button></div>';
+  var tst = a.test || {};
+  var dec = '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Контрольный звонок', tmSel(k+'call', m.calls, tst.call, '—'), 150)+tmFld('Кому звонил', tmSel(k+'callTo', m.callTo, tst.callTo, '—'), 120)+tmFld('Решение', tmSel(k+'dec', m.adDecisions, a.decision, '— нет —'), 170)+'</div>'+
+    tmFld('Комментарий', tmTa(k+'comment', a.comment, '', 2), 400)+'<div class="row"><button class="btn primary sm" type="button" data-act="tm-ad-dec" data-id="'+esc(a.id)+'">Сохранить</button>'+
+    (a.decision==='Продление' && !Object.keys(TM.ad).some(function(x){ return TM.ad[x].prev===a.id; }) && adm ? '<button class="btn sm amber" type="button" data-act="tm-ad-ext" data-id="'+esc(a.id)+'">Завести неделю продления</button>' : '')+'</div>'+
+    (a.decBy ? '<p class="small muted" style="margin:0">Решение поставил(а): '+esc(tmPName(a.decBy))+(a.decAt?' · '+fmtTime(a.decAt):'')+'</p>' : '');
+  var adminRow = adm ? '<details data-keep-open="ad-'+esc(a.id)+'"><summary class="small" style="cursor:pointer">Изменить назначение</summary><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px">'+tmFld('Ответственный', tmSel(k+'resp', tmPeopleOpts(a.dept), a.resp, '—'), 220)+tmFld('Проект', tmSel(k+'proj', tmProjects(a.dept), a.project, '—'), 120)+tmFld('Тест', tmSel(k+'tid', Object.keys(tmTests()).map(function(id){ return [id, tmTests()[id].title]; }), tmAdTid(a), '—'), 220)+
+    '<button class="btn sm" type="button" data-act="tm-ad-reassign" data-id="'+esc(a.id)+'">Сохранить</button>'+(S.ui.confirm==='tad:'+a.id ? '<button class="btn sm danger" type="button" data-act="tm-ad-del" data-id="'+esc(a.id)+'">Удалить запись</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tad:'+esc(a.id)+'">Удалить</button>')+'</div></details>' : '';
+  return '<div class="stack" style="gap:14px;margin-top:12px"><div class="stack" style="gap:8px"><h3 style="margin:0">Трекер</h3><div class="table-wrap"><table><thead><tr><th>День</th><th>Звонки</th><th>Переписка</th><th>Крит</th><th>ДЗ</th><th>Нормы</th><th>Слабые места / ДЗ</th><th>Кто</th></tr></thead><tbody>'+trows+'</tbody></table></div>'+form+'</div>'+
+    '<div class="stack" style="gap:8px"><h3 style="margin:0">Пятница: финальный срез</h3>'+tmTestBlock('ad', a.id, tmAdTid(a), a.test, true)+'</div>'+
+    '<div class="stack" style="gap:8px"><h3 style="margin:0">Итог</h3>'+dec+'</div>'+adminRow+'</div>'; }
+var TMA3 = {
+  'tm-ad-open': function(el){ S.ui.tmAdOpen = S.ui.tmAdOpen===el.dataset.id ? null : el.dataset.id; render(); },
+  'tm-ad-new': function(){ S.ui.tmAdNew = !S.ui.tmAdNew; tmClr('ta-new-'); render(); },
+  'tm-ad-grad': function(el){ var g = tmGrads(tmDept()).filter(function(x){ return x.iid===el.dataset.id; })[0]; if(!g) return; S.form['ta-new-name'] = g.name; S.form['ta-new-proj'] = g.project; S.form['ta-new-emp'] = ''; S.ui.tmGrad = g; render(); },
+  'tm-ad-create': function(){ var d = tmDept(); var empId = f('ta-new-emp'); var name = String(f('ta-new-name')).trim(); var proj = f('ta-new-proj'); var week = tmMon(f('ta-new-week', tmWeek()) || tmWeek()); var resp = f('ta-new-resp', (tmSuggest(d, week, proj)[0]||{p:{}}).p.id||'');
+    if(!empId && !name){ toast('Выберите сотрудника или впишите ФИО'); return; } if(!proj){ toast('Выберите проект'); return; }
+    var g = S.ui.tmGrad && S.ui.tmGrad.name===name ? S.ui.tmGrad : null;
+    var mk = empId ? Promise.resolve(empId) : (function(){ var ex = tmFindEmp(name, d); if(ex) return Promise.resolve(ex); var nid = uid('e'); return tmSave('tmemp/'+nid, {name:name, dept:d, project:proj, cat:'Стажёр', status:'Работает', tg:g?g.tg:'', iid:g?g.iid:'', createdAt:Date.now()}).then(function(){ return nid; }); })();
+    mk.then(function(eid){ var e = tmEmp(eid)||{}; var p1 = (e.cat!=='Стажёр' && !empId) ? Promise.resolve() : tmPatch('tmemp/'+eid, {cat:'Стажёр', project:e.project||proj});
+      return p1.then(function(){ return tmSave('tmad/'+uid('a'), {emp:eid, dept:d, project:proj, week:week, resp:resp, track:{}, test:{}, createdAt:Date.now()}); }); })
+      .then(function(){ S.ui.tmAdNew = false; S.ui.tmGrad = null; tmClr('ta-new-'); S.ui.tmWeek = week; toast('Поставлен на адаптацию'); render(); }); },
+  'tm-ad-day': function(el){ var k = 'ta-'+el.dataset.id+'-'; tmClr(k); S.form[k+'day'] = el.dataset.d; render(); },
+  'tm-ad-track': function(el){ var id = el.dataset.id; var a = TM.ad[id]; if(!a) return; var k = 'ta-'+id+'-'; var days = tmWeekDays(a.week); var dt = f(k+'day', days.indexOf(tmToday())>=0 ? tmToday() : days[0]);
+    var cur = (a.track||{})[dt] || {}; var num = function(x){ var v = f(k+x, cur[x]); return v===''||v==null ? '' : Math.max(0, Math.min(100, Number(v))); };
+    var row = {calls:num('calls'), chat:num('chat'), crit:f(k+'crit', cur.crit!=null?String(cur.crit):''), hw:f(k+'hw', cur.hw||''), norms:f(k+'norms', cur.norms||''), weak:String(f(k+'weak', cur.weak||'')).trim(), by:(tmMe()||{}).id||'', at:Date.now()};
+    var p = {track:{}}; p.track[dt] = row; tmPatch('tmad/'+id, p).then(function(){ ['calls','chat','crit','hw','norms','weak'].forEach(function(x){ delete S.form[k+x]; }); toast('День сохранён'); render(); }); },
+  'tm-ad-dec': function(el){ var id = el.dataset.id; var a = TM.ad[id]; if(!a) return; var k = 'ta-'+id+'-'; var dec = f(k+'dec', a.decision||'');
+    var p = {test:{call:f(k+'call', (a.test||{}).call||''), callTo:f(k+'callTo', (a.test||{}).callTo||'')}, comment:String(f(k+'comment', a.comment||'')).trim(), decision:dec};
+    if(dec!==(a.decision||'')){ p.decBy = (tmMe()||{}).id || (tmAdmin()?'admin':''); p.decAt = Date.now(); }
+    tmPatch('tmad/'+id, p).then(function(){ var e = tmEmp(a.emp); var cat = dec==='Прошёл' ? 'Стажёр пр. нед.' : null; var st = (dec==='Завершил работу' || dec==='Ушёл сам') ? 'Уволен' : null;
+      if(tmAdmin() && e && (cat || st)){ var pe = {}; if(cat) pe.cat = cat; if(st) pe.status = st; tmPatch('tmemp/'+a.emp, pe); }
+      ['call','callTo','comment','dec'].forEach(function(x){ delete S.form[k+x]; }); toast('Сохранено'); render(); }); },
+  'tm-ad-ext': function(el){ var a = TM.ad[el.dataset.id]; if(!a) return; var wk = tmAdd(a.week, 7); tmSave('tmad/'+uid('a'), {emp:a.emp, dept:a.dept, project:a.project, week:wk, resp:a.resp, track:{}, test:{}, prev:el.dataset.id, createdAt:Date.now()}).then(function(){ S.ui.tmWeek = wk; toast('Неделя продления заведена'); render(); }); },
+  'tm-ad-reassign': function(el){ var id = el.dataset.id; var a = TM.ad[id]; var k = 'ta-'+id+'-'; var p = {resp:f(k+'resp', a.resp), project:f(k+'proj', a.project)}; var tid = f(k+'tid', ''); if(tid) p.test = {tid:tid}; tmPatch('tmad/'+id, p).then(function(){ toast('Сохранено'); render(); }); },
+  'tm-ad-del': function(el){ S.ui.confirm = null; tmDel('tmad/'+el.dataset.id).then(function(){ render(); }); }
+};
+
+/* ---------- Ротации ---------- */
+function tmRotTid(r){ return (r.test && r.test.tid) || ((tmDir(r.dir)||{}).test) || ''; }
+function tmRotState(r){ var sc = tmScore(tmRotTid(r), (r.test||{}).ans); if(sc.done) return {t: sc.pass ? 'Допущен' : 'Не допущен', k: sc.pass ? 'ok' : 'bad', sc:sc}; if(sc.n) return {t:'срез идёт', k:'warn', sc:sc}; return {t:'нет среза', k:'', sc:sc}; }
+function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().slice(0,7);
+  var list = Object.keys(TM.rot).map(function(k){ return Object.assign({id:k}, TM.rot[k]); }).filter(function(r){ return String(r.start||'').slice(0,7)===mon || String(r.end||'').slice(0,7)===mon; }).sort(function(a,b){ return a.start<b.start?-1:a.start>b.start?1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
+  var mp = function(n){ var p = mon.split('-'); var dt = new Date(Date.UTC(+p[0], +p[1]-1+n, 1)); return dt.toISOString().slice(0,7); };
+  var mname = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][+mon.split('-')[1]-1]+' '+mon.split('-')[0];
+  var pick = '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-mon" data-m="'+mp(-1)+'" aria-label="Предыдущий месяц">←</button><b>'+esc(mname)+'</b><button class="btn sm" type="button" data-act="tm-mon" data-m="'+mp(1)+'" aria-label="Следующий месяц">→</button></div>';
+  var open = S.ui.tmRotOpen;
+  var cards = list.map(function(r){ var st = tmRotState(r); var dd = tmDir(r.dir) || {}; var isOpen = open===r.id;
+    return '<section class="card'+(isOpen?' focus':'')+'"><div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
+      '<div class="row" style="gap:6px">'+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+tmChip(st.t, st.k)+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+(isOpen ? tmRotBody(r) : '')+'</section>'; }).join('');
+  var newForm = adm ? (S.ui.tmRotNew ? '<section class="card" style="border-color:var(--amber)"><h2>Новая ротация</h2><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Менеджер', tmSel('tr-new-emp', tmEmpOpts('vz'), '', 'выберите'), 240)+tmFld('Направление', tmSel('tr-new-dir', tmDirs().map(function(d){ return [d.id, d.name]; }), '', '—'), 160)+
+      tmFld('Тренер', tmSel('tr-new-tr', tmPeopleOpts('vz', ['trainer']), '', '—'), 200)+tmFld('Старт', '<input id="tr-new-start" class="input" data-keep type="date" value="'+esc(f('tr-new-start'))+'">', 140)+tmFld('Финал (срез)', '<input id="tr-new-end" class="input" data-keep type="date" value="'+esc(f('tr-new-end'))+'">', 140)+'</div>'+
+      tmFld('Комментарий', tmInp('tr-new-com', '', ''), 400)+'<div class="row"><button class="btn primary" type="button" data-act="tm-rot-create">Добавить</button><button class="btn" type="button" data-act="tm-rot-new">Отмена</button></div></section>' : '<div class="row"><button class="btn primary" type="button" data-act="tm-rot-new">Добавить ротацию</button></div>') : '';
+  var passN = list.filter(function(r){ return tmRotState(r).t==='Допущен'; }).length, failN = list.filter(function(r){ return tmRotState(r).t==='Не допущен'; }).length;
+  return tmHead('Ротации · ВЗ', '5 учебных дней: пн–вт — общее занятие для всех ротантов по 2 ч (вся теория), ср–пт — индивидуально по 1 ч (практика), в пятницу в этот час — срез с руководителем. Одна попытка: от '+tmMain().pass+'% — допущен, ниже — не допущен и возвращается в свой отдел. За месяц: '+list.length+(passN?' · допущены '+passN:'')+(failN?' · не допущены '+failN:''), pick)+newForm+(cards || '<section class="card"><p class="muted" style="margin:0">В этом месяце ротаций нет.</p></section>'); }
+function tmRotBody(r){ var adm = tmAdmin(); var pg = tmProg(r.dir) || {}; var k = 'tr-'+r.id+'-';
+  var prog = (pg.days||[]).filter(function(x){ return x.title || (x.events||[]).length; }).map(function(x, i){ var dt = r.start ? tmAdd(r.start, i) : ''; return '<div class="ed" style="gap:6px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b>День '+(i+1)+(dt?' · '+TM_DAYS[tmWd(dt)]+' '+tmDM(dt):'')+(x.title?' · '+esc(x.title):'')+(x.hours?' <span class="small muted">· '+esc(x.hours)+' ч</span>':'')+'</b>'+(x.fmt ? tmChip(TM_RFMT[x.fmt]||x.fmt, x.fmt==='group'?'warn':'') : '')+'</div>'+
+    '<ul style="margin:0;padding-left:18px">'+(x.events||[]).map(function(t){ return '<li class="small">'+esc(t)+'</li>'; }).join('')+'</ul>'+((x.hw||[]).length?'<div class="small"><b>ДЗ:</b> '+(x.hw||[]).map(esc).join('; ')+'</div>':'')+'</div>'; }).join('');
+  var rules = (pg.rules||[]).length ? '<details data-keep-open="rules-'+esc(r.id)+'"><summary class="small" style="cursor:pointer">Правила программы</summary><ol class="small" style="margin:6px 0 0;padding-left:18px">'+pg.rules.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ol></details>' : '';
+  var st = tmRotState(r);
+  var fin = '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Вознаграждение, USDT (до 10)', '<input id="'+k+'rew" class="input" data-keep type="number" min="0" max="10" step="0.5" value="'+esc(f(k+'rew', r.reward))+'">', 160)+tmFld('Комментарий', tmInp(k+'com', r.comment), 300)+'<button class="btn sm primary" type="button" data-act="tm-rot-save" data-id="'+esc(r.id)+'">Сохранить</button></div>';
+  var adminRow = adm ? '<details data-keep-open="rot-'+esc(r.id)+'"><summary class="small" style="cursor:pointer">Изменить ротацию</summary><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px">'+tmFld('Направление', tmSel(k+'dir', tmDirs().map(function(d){ return [d.id, d.name]; }), r.dir), 160)+tmFld('Тренер', tmSel(k+'tr', tmPeopleOpts('vz', ['trainer']), r.trainer, '—'), 200)+
+    tmFld('Старт', '<input id="'+k+'start" class="input" data-keep type="date" value="'+esc(f(k+'start', r.start))+'">', 140)+tmFld('Финал', '<input id="'+k+'end" class="input" data-keep type="date" value="'+esc(f(k+'end', r.end))+'">', 140)+
+    '<button class="btn sm" type="button" data-act="tm-rot-edit" data-id="'+esc(r.id)+'">Сохранить</button>'+(st.sc.n ? '<button class="btn sm" type="button" data-act="tm-rot-reset" data-id="'+esc(r.id)+'">Сбросить срез</button>' : '')+
+    (S.ui.confirm==='trot:'+r.id ? '<button class="btn sm danger" type="button" data-act="tm-rot-del" data-id="'+esc(r.id)+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="trot:'+esc(r.id)+'">Удалить</button>')+'</div></details>' : '';
+  return '<div class="stack" style="gap:14px;margin-top:12px">'+(prog ? '<div class="stack" style="gap:8px"><h3 style="margin:0">Программа</h3>'+rules+prog+'</div>' : '<p class="muted small" style="margin:0">Программа направления не заполнена (Настройка → Ротации).</p>')+
+    '<div class="stack" style="gap:8px"><h3 style="margin:0">День 5: срез знаний'+(r.test && r.test.date ? ' · '+tmDMY(r.test.date) : '')+'</h3>'+tmTestBlock('rot', r.id, tmRotTid(r), r.test, !st.sc.done || adm)+(st.sc.done ? '<p style="margin:0"><b>Решение: '+esc(st.t)+'</b></p>' : '')+'</div>'+
+    '<div class="stack" style="gap:8px"><h3 style="margin:0">Итог</h3>'+fin+'</div>'+adminRow+'</div>'; }
+var TMA4 = {
+  'tm-mon': function(el){ S.ui.tmMonth = el.dataset.m; render(); },
+  'tm-rot-open': function(el){ S.ui.tmRotOpen = S.ui.tmRotOpen===el.dataset.id ? null : el.dataset.id; render(); },
+  'tm-rot-new': function(){ S.ui.tmRotNew = !S.ui.tmRotNew; tmClr('tr-new-'); render(); },
+  'tm-rot-create': function(){ var emp = f('tr-new-emp'), dir = f('tr-new-dir'), st = f('tr-new-start'), en = f('tr-new-end');
+    if(!emp || !dir || !st){ toast('Выберите менеджера, направление и дату старта'); return; }
+    tmSave('tmrot/'+uid('r'), {emp:emp, dir:dir, trainer:f('tr-new-tr'), start:st, end:en || tmAdd(st, 4), comment:String(f('tr-new-com')).trim(), test:{}, createdAt:Date.now()})
+      .then(function(){ if(tmAdmin()) tmPatch('tmemp/'+emp, {cat:'Ротация'}); S.ui.tmRotNew = false; S.ui.tmMonth = st.slice(0,7); tmClr('tr-new-'); toast('Ротация добавлена'); render(); }); },
+  'tm-rot-save': function(el){ var id = el.dataset.id; var r = TM.rot[id]; var k = 'tr-'+id+'-'; var rw = f(k+'rew', r.reward); tmPatch('tmrot/'+id, {reward: rw===''||rw==null ? '' : Math.min(10, Number(rw)), comment:String(f(k+'com', r.comment||'')).trim()}).then(function(){ delete S.form[k+'rew']; delete S.form[k+'com']; toast('Сохранено'); render(); }); },
+  'tm-rot-edit': function(el){ var id = el.dataset.id; var r = TM.rot[id]; var k = 'tr-'+id+'-'; tmPatch('tmrot/'+id, {dir:f(k+'dir', r.dir), trainer:f(k+'tr', r.trainer), start:f(k+'start', r.start), end:f(k+'end', r.end)}).then(function(){ toast('Сохранено'); render(); }); },
+  'tm-rot-reset': function(el){ var r = clone(TM.rot[el.dataset.id]); r.test = {}; tmSave('tmrot/'+el.dataset.id, r).then(function(){ toast('Срез сброшен'); render(); }); },
+  'tm-rot-del': function(el){ S.ui.confirm = null; tmDel('tmrot/'+el.dataset.id).then(function(){ render(); }); }
+};
+
+/* ---------- Журнал 2С ---------- */
+function tm2cOf(empId){ return Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ return c.emp===empId; }).sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0); }); }
+function tm2cPrev(empId, date, exceptId){ var l = tm2cOf(empId).filter(function(c){ return c.id!==exceptId && (c.date<date || (c.date===date && exceptId==null)); }); return l[l.length-1] || null; }
+function tm2cNo(c){ var l = tm2cOf(c.emp); return l.map(function(x){ return x.id; }).indexOf(c.id)+1; }
+function tm2cOwnGroup(c){ var r = tmRespOf(c.emp, (tmEmp(c.emp)||{}).dept||tmDept(), tmMon(c.date)); return !r || r===c.by; }
+function tm2cView(){ var d = tmDept(); var mon = tmWeek(); var me = tmMe(); var adm = tmAdmin(); var m = tmMain();
+  var tab = S.ui.tmSub_2c || 'add';
+  var body = tab==='sum' ? tm2cSum(d, mon) : tab==='list' ? tm2cList(d, mon) : tm2cForm(d, mon, me, adm, m);
+  return tmHead('Журнал 2С · '+tmDeptName(d), 'Одна запись — одна 2С с одним сотрудником. Запись включаем с первой минуты; без записи без тех. причины — штраф '+tmFmtSum(m.fine)+' USDT.', tab==='add' ? '' : tmWeekPick())+
+    tmSub('2c', [['add','Записать 2С'],['list','Записи недели'],['sum','Сводка по проводящим']], tab)+body; }
+function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null; var k = 'tc-';
+  var by = f(k+'by', ed ? ed.by : (me ? me.id : '')); var date = f(k+'date', ed ? ed.date : tmToday());
+  var wk = tmWeekRows(d, tmMon(date)); var mineIds = Object.keys(wk).filter(function(id){ return wk[id].resp===by; });
+  var empOpts = mineIds.map(function(id){ return [id, tmEName(id)+' · ваша группа']; }).concat(tmEmpOpts(d, function(e){ return mineIds.indexOf(e.id)<0 && (e.status||'Работает')==='Работает'; }));
+  var emp = f(k+'emp', ed ? ed.emp : (mineIds[0]||'')); if(S.form[k+'emp']==null && emp) S.form[k+'emp'] = emp;
+  var prev = emp ? tm2cPrev(emp, date, ed ? ed.id : null) : null;
+  var own = !emp || !wk[emp] || !wk[emp].resp || wk[emp].resp===by;
+  var card = emp ? '<div class="ed" style="gap:6px;background:var(--line2)"><b>Перед 2С: '+esc(tmEName(emp))+'</b>'+(prev ? '<span class="small">Прошлая 2С '+tmDMY(prev.date)+' · '+esc(tmPName(prev.by))+'</span><span class="small"><b>Ошибка:</b> '+esc(prev.err||'—')+'</span><span class="small"><b>ДЗ:</b> '+esc(prev.hw||'—')+'</span>' : '<span class="small">Это первая 2С сотрудника.</span>')+
+    (!own ? '<span class="small bad-ink">Сотрудник не из вашей группы на этой неделе (ответственный: '+esc(tmPName(wk[emp].resp))+').</span>' : '')+'<button type="button" class="linkbtn small" data-act="tm-card" data-id="'+esc(emp)+'" style="align-self:flex-start">Вся история сотрудника</button></div>' : '';
+  var rec = f(k+'rec', ed ? ed.rec : '');
+  return '<div class="tm2c-grid"><section class="card">'+(ed?'<h2>Изменить запись</h2>':'')+'<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Дата', '<input id="'+k+'date" class="input" data-keep type="date" data-act-change="tm-rr" value="'+esc(date)+'">', 140)+
+    (adm || !me ? tmFld('Проводит 2С', tmSel(k+'by', tmPeopleOpts(d), by, '—', ' data-act-change="tm-rr"'), 220) : '<div class="stack" style="gap:2px"><span class="small muted">Проводит</span><b>'+esc(me.name)+'</b></div>')+
+    tmFld('Сотрудник', tmSel(k+'emp', empOpts, emp, 'выберите', ' data-act-change="tm-rr"'), 260)+'</div>'+card+
+    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Записали 2С?', tmSel(k+'rec', m.rec, rec, '—', ' data-act-change="tm-rr"'), 170)+(/тех/i.test(rec) ? tmFld('Тех. причина', tmInp(k+'tech', ed ? ed.tech : '', 'что случилось'), 240) : '')+
+    tmFld('Прошлое ДЗ выполнено?', tmSel(k+'prev', m.prevDone, f(k+'prev', ed ? ed.prevDone : (prev ? '' : 'Первая 2С')), '—'), 170)+tmFld('Итог (по желанию)', tmSel(k+'res', m.res, ed ? ed.res : '', '—'), 190)+'</div>'+
+    tmFld('Главная ошибка', tmTa(k+'err', ed ? ed.err : '', 'например: не предлагает пролонгацию после отказа, сразу уходит в скидку', 2), 400)+
+    tmFld('ДЗ: что, сколько, срок', tmTa(k+'hw', ed ? ed.hw : '', 'например: 10 диалогов с пролонгацией до конца завтрашней смены', 2), 400)+
+    '<div class="row"><button class="btn primary" type="button" data-act="tm-2c-save">'+(ed?'Сохранить изменения':'Записать 2С')+'</button>'+(ed?'<button class="btn" type="button" data-act="tm-2c-cancel">Отмена</button>':'')+'</div></section>'+
+    '<section class="card tm2c-plan"><h2 style="margin:0">План 2С — пройти на записи</h2><p class="small muted" style="margin:0">Каждый пункт проговариваем вслух: по записи проверяют, что план пройден.</p><ol start="0"><li><b>Включить запись</b> и убедиться, что идёт.</li><li>Проверить <b>ДЗ с прошлой 2С</b>, проговорить результат.</li><li>Контакт и показатели: <b>план и факт</b>.</li><li><b>Цель 2С</b>: 1–2 показателя или зоны.</li><li>Материалы и инструменты: алгоритмы, памятки, доступы.</li><li>Наблюдение и услуги: пролонгация, заморозка, мотивация, визуализация.</li><li><b>Разбор по чек-листу</b>: что получилось → что не так → как надо → что изменить.</li><li>Контроль применения на следующих сделках.</li><li><b>Итог и ДЗ</b>: что, сколько, срок.</li></ol></section></div>'+
+    tm2cMine(d, me); }
+function tm2cMine(d, me){ if(!me) return ''; var t = tmToday(); var l = Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ return c.by===me.id && c.date===t; });
+  var w = tmWk(d, tmMon(t)) || {}; var plan = (w.sched||[]).filter(function(s){ return s.resp===me.id && s.date===t; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); });
+  if(!l.length && !plan.length) return '';
+  return '<section class="card"><h2>Ваши 2С сегодня</h2>'+(plan.length ? '<div class="table-wrap"><table><thead><tr><th>Время</th><th>Сотрудник</th><th>Тип</th><th>В журнале</th></tr></thead><tbody>'+plan.map(function(s){ var done = l.some(function(c){ return c.emp===s.emp; }); return '<tr><td>'+esc(s.from)+'–'+esc(s.to)+'</td><td>'+tmEmpLink(s.emp)+'</td><td>'+esc(s.type||'')+'</td><td>'+(done?tmChip('записано','ok'):tmChip('нет'))+'</td></tr>'; }).join('')+'</tbody></table></div>' : '')+
+    (l.length ? '<p class="small" style="margin:0">Записано сегодня: '+l.length+'</p>' : '')+'</section>'; }
+function tm2cWeek(d, mon){ var end = tmAdd(mon, 6); return Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ var e = tmEmp(c.emp); var pd = (tmPerson(c.by)||{}).dept; return c.date>=mon && c.date<=end && ((e && (e.dept||'vz')===d) || (!e && pd===d)); }).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0); }); }
+function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var fb = f('tl-by'); var l = tm2cWeek(d, mon).filter(function(c){ return !fb || c.by===fb; });
+  var rows = l.map(function(c){ var own = tm2cOwnGroup(c); var canEd = adm || (me && c.by===me.id);
+    return '<tr><td>'+tmDM(c.date)+'</td><td'+(own?'':' class="bad-ink" title="Не своя группа"')+'>'+esc(tmPName(c.by))+'</td><td>'+tmEmpLink(c.emp)+' <span class="small muted">№'+tm2cNo(c)+'</span></td><td>'+esc(c.rec||'—')+(c.tech?'<div class="small muted">'+esc(c.tech)+'</div>':'')+'</td><td>'+esc(c.prevDone||'—')+'</td><td style="max-width:260px">'+esc(c.err||'')+'</td><td style="max-width:260px">'+esc(c.hw||'')+'</td><td>'+esc(c.res||'')+'</td>'+
+      '<td>'+(canEd?'<button class="btn sm" type="button" data-act="tm-2c-ed" data-id="'+esc(c.id)+'">Изменить</button>'+(S.ui.confirm==='tc:'+c.id?'<button class="btn sm danger" type="button" data-act="tm-2c-del" data-id="'+esc(c.id)+'">Удалить</button>':'<button class="btn sm" type="button" data-act="confirm" data-c="tc:'+esc(c.id)+'">×</button>'):'')+'</td></tr>'; }).join('');
+  return '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Проводит', tmSel('tl-by', tmPeopleOpts(d), '', 'все', ' data-act-change="tm-rr"'), 240)+'<span class="small muted">Записей: '+l.length+'</span></div>'+
+    (rows ? '<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Проводил</th><th>Сотрудник</th><th>Запись</th><th>Прошлое ДЗ</th><th>Главная ошибка</th><th>ДЗ</th><th>Итог</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">За эту неделю записей нет.</p>')+
+    '<p class="hint" style="margin:0">Имя проводящего красным — сотрудник не из его группы на этой неделе.</p></section>'; }
+function tm2cSum(d, mon){ var l = tm2cWeek(d, mon); var by = {};
+  l.forEach(function(c){ var o = by[c.by] || (by[c.by] = {n:0, foreign:0, rec:0, norec:0, hw:0, prevN:0, prevOk:0, full:0}); o.n++;
+    if(!tm2cOwnGroup(c)) o.foreign++; if(/^да/i.test(c.rec||'')) o.rec++; if(c.rec==='Нет') o.norec++; if(String(c.hw||'').trim()) o.hw++;
+    if(c.prevDone && c.prevDone!=='Первая 2С'){ o.prevN++; o.prevOk++; } else if(!c.prevDone && tm2cPrev(c.emp, c.date, c.id)){ o.prevN++; }
+    if(c.rec && c.prevDone && String(c.err||'').trim() && String(c.hw||'').trim()) o.full++; });
+  var pct = function(a, b){ if(!b) return '—'; var v = Math.round(a/b*100); return '<span class="'+(v<80?'bad-ink':'')+'">'+v+'%</span>'; };
+  var ids = tmPeople().filter(function(p){ return p.dept===d; }).map(function(p){ return p.id; }); Object.keys(by).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); });
+  var rows = ids.map(function(id){ var o = by[id] || {n:0, foreign:0, rec:0, norec:0, hw:0, prevN:0, prevOk:0, full:0};
+    return '<tr><td>'+esc(tmPName(id)||'—')+'</td><td>'+o.n+'</td><td class="'+(o.foreign?'bad-ink':'')+'">'+o.foreign+'</td><td>'+pct(o.rec, o.n)+'</td><td class="'+(o.norec?'bad-ink':'')+'">'+o.norec+'</td><td>'+pct(o.hw, o.n)+'</td><td>'+pct(o.prevOk, o.prevN)+'</td><td>'+pct(o.full, o.n)+'</td></tr>'; }).join('');
+  return '<section class="card"><p class="small muted" style="margin:0">Цель по каждому показателю — 100%. Красным — ниже 80%. «Прошлое ДЗ проверено» — без первых 2С сотрудника.</p><div class="table-wrap"><table><thead><tr><th>Проводит 2С</th><th>2С</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'; }
+var TMA5 = {
+  'tm-2c-save': function(){ var k = 'tc-'; var me = tmMe(); var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null;
+    var c = {date:f(k+'date', ed ? ed.date : tmToday()), by:f(k+'by', ed ? ed.by : (me ? me.id : '')), emp:f(k+'emp', ed ? ed.emp : ''), rec:f(k+'rec', ed ? ed.rec : ''), tech:String(f(k+'tech', ed ? ed.tech||'' : '')).trim(), prevDone:f(k+'prev', ed ? ed.prevDone : ''), err:String(f(k+'err', ed ? ed.err : '')).trim(), hw:String(f(k+'hw', ed ? ed.hw : '')).trim(), res:f(k+'res', ed ? ed.res||'' : '')};
+    if(!c.emp){ toast('Выберите сотрудника'); return; } if(!c.by){ toast('Укажите, кто проводит'); return; } if(!c.rec){ toast('Отметьте, записали ли 2С'); return; }
+    if(/тех/i.test(c.rec) && !c.tech){ toast('Напишите тех. причину'); return; } if(!c.err || !c.hw){ toast('Заполните главную ошибку и ДЗ'); return; }
+    if(!/тех/i.test(c.rec)) c.tech = '';
+    var prev = tm2cPrev(c.emp, c.date, ed ? S.ui.tm2cEd : null); if(!c.prevDone) c.prevDone = prev ? '' : 'Первая 2С';
+    c.at = ed ? ed.at : Date.now(); c.uid = ed ? ed.uid : S.uid; c.editedAt = ed ? Date.now() : undefined; if(c.editedAt===undefined) delete c.editedAt;
+    var id = S.ui.tm2cEd || uid('c'); tmSave('tm2c/'+id, c).then(function(){ var keep = {}; keep[k+'date'] = S.form[k+'date']; keep[k+'by'] = S.form[k+'by']; tmClr(k); if(!ed){ if(keep[k+'date']) S.form[k+'date'] = keep[k+'date']; if(keep[k+'by']) S.form[k+'by'] = keep[k+'by']; } S.ui.tm2cEd = null; toast(ed ? 'Запись изменена' : '2С записана'); render(); }); },
+  'tm-2c-ed': function(el){ S.ui.tm2cEd = el.dataset.id; tmClr('tc-'); S.ui.tmSub_2c = 'add'; render(); window.scrollTo(0,0); },
+  'tm-2c-cancel': function(){ S.ui.tm2cEd = null; tmClr('tc-'); render(); },
+  'tm-2c-del': function(el){ S.ui.confirm = null; tmDel('tm2c/'+el.dataset.id).then(function(){ render(); }); }
+};
+
+/* ---------- План 2С (по времени, КЗ) ---------- */
+function tmPlanView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon) || {}; var adm = tmAdmin(); var days = tmWeekDays(mon);
+  var day = S.ui.tmPDay && days.indexOf(S.ui.tmPDay)>=0 ? S.ui.tmPDay : (days.indexOf(tmToday())>=0 ? tmToday() : days[0]);
+  var fx = tmFact(d, mon) || []; var jr = tm2cWeek(d, mon);
+  var rows = (w.sched||[]).filter(function(s){ return s.date===day; }).sort(function(a,b){ return tmPName(a.resp).localeCompare(tmPName(b.resp),'ru') || tmMin(a.from)-tmMin(b.from); });
+  var fby = f('tp-by'); if(fby) rows = rows.filter(function(s){ return s.resp===fby; });
+  var tr = rows.map(function(s){ var fr = fx.filter(function(r){ return r.date===s.date && r.emp===s.emp && (!r.resp || r.resp===s.resp); })[0];
+    var inJ = jr.some(function(c){ return c.date===s.date && c.emp===s.emp; });
+    return '<tr><td>'+esc(tmPName(s.resp))+'</td><td>'+tmEmpLink(s.emp)+'</td><td>'+esc((tmEmp(s.emp)||{}).project||'')+'</td><td>'+esc(s.type||'')+'</td><td><b>'+esc(s.from)+'–'+esc(s.to)+'</b></td><td>'+(fr ? esc((fr.ffrom||'')+(fr.fto?'–'+fr.fto:''))+' '+tmChip(fr.status||'', tmIsDone(fr.status)?'ok':'bad') : '<span class="muted">—</span>')+'</td><td>'+(inJ?tmChip('да','ok'):tmChip('нет'))+'</td><td class="small">'+esc(s.note||'')+'</td>'+
+      (adm?'<td><button class="iconbtn danger" type="button" data-act="tm-pl-del" data-id="'+esc(s.id)+'" aria-label="Удалить слот">×</button></td>':'')+'</tr>'; }).join('');
+  var tabs = '<div class="subnav">'+days.map(function(dt, i){ var n = (w.sched||[]).filter(function(s){ return s.date===dt; }).length; return '<button type="button" class="'+(dt===day?'on':'')+'" data-act="tm-pl-day" data-d="'+dt+'">'+TM_DAYS[i]+' '+tmDM(dt)+(n?' · '+n:'')+'</button>'; }).join('')+'</div>';
+  var add = adm ? '<details data-keep-open="pl-add"'+(S.ui.tmPlAdd?' open':'')+'><summary class="small" style="cursor:pointer">Добавить 2С в план</summary><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px">'+tmFld('Ответственный', tmSel('tpa-resp', tmPeopleOpts(d), '', '—'), 200)+tmFld('Сотрудник', tmSel('tpa-emp', tmEmpOpts(d), '', '—'), 220)+tmFld('С', '<input id="tpa-from" class="input" data-keep type="time" value="'+esc(f('tpa-from'))+'">', 100)+tmFld('По', '<input id="tpa-to" class="input" data-keep type="time" value="'+esc(f('tpa-to'))+'">', 100)+tmFld('Пометка', tmInp('tpa-note', '', ''), 160)+'<button class="btn sm primary" type="button" data-act="tm-pl-add">Добавить на '+tmDM(day)+'</button></div></details>' : '';
+  return tmHead('План 2С · '+tmDeptName(d), 'Время — по Казахстану. Каждая 2С — '+tmMain().slot+' минут. 2С отмечается в Плутосе в течение 10 минут после проведения.', tmWeekPick())+tabs+
+    '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Ответственный', tmSel('tp-by', tmPeopleOpts(d), '', 'все', ' data-act-change="tm-rr"'), 240)+'<span class="small muted">Слотов на день: '+rows.length+(fx.length?' · факт из выгрузки 3917 загружен':' · факт 2С ещё не загружен')+'</span></div>'+add+
+    (tr ? '<div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Сотрудник</th><th>Проект</th><th>Тип</th><th>План</th><th>Факт (мета)</th><th>В журнале</th><th>Пометка</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+tr+'</tbody></table></div>' : '<p class="muted" style="margin:0">На этот день план 2С пуст. Его собирают по воскресеньям и загружают в «Загрузке данных».</p>')+'</section>'; }
+var TMA6 = {
+  'tm-pl-day': function(el){ S.ui.tmPDay = el.dataset.d; render(); },
+  'tm-pl-add': function(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDays(mon); var day = S.ui.tmPDay && days.indexOf(S.ui.tmPDay)>=0 ? S.ui.tmPDay : (days.indexOf(tmToday())>=0 ? tmToday() : days[0]);
+    var s = {id:uid('s'), date:day, resp:f('tpa-resp'), emp:f('tpa-emp'), from:f('tpa-from'), to:f('tpa-to'), note:String(f('tpa-note')).trim()};
+    if(!s.resp || !s.emp || !s.from){ toast('Укажите ответственного, сотрудника и время'); return; } if(!s.to) s.to = tmHm(tmMin(s.from)+tmMain().slot);
+    var e = tmEmp(s.emp)||{}; var r = tmWeekRows(d, mon)[s.emp]; s.type = (r && r.cat) || e.cat || '';
+    var w = tmWkBase(clone(tmWk(d, mon)||{})); w.sched.push(s); if(!w.rows[s.emp]) w.rows[s.emp] = {resp:s.resp, cat:s.type};
+    S.ui.tmPlAdd = true; tmSave('tmwk/'+tmWkId(d, mon), w).then(function(){ ['tpa-emp','tpa-from','tpa-to','tpa-note'].forEach(function(x){ delete S.form[x]; }); render(); }); },
+  'tm-pl-del': function(el){ var w = tmWkBase(clone(tmWk()||{})); w.sched = w.sched.filter(function(s){ return s.id!==el.dataset.id; }); tmSave('tmwk/'+tmWkId(), w); }
+};
+
+/* ---------- Контроль норм ---------- */
+function tmNormOf(p, w){ var n = tmMain().norms; if(p.role==='trainer') return ((w||{}).intern||{})[p.id] ? n.trainerIntern : n.trainer; return p.role==='sv' ? n.sv : n.ruk; }
+function tmNormView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon) || {}; var m = tmMain(); var days = tmWeekDays(mon); var t = tmToday();
+  var fx = tmFact(d, mon); var jr = tm2cWeek(d, mon);
+  var rows = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }).map(function(p){
+    var norm = tmNormOf(p, w); var ad = tmAdList(d, mon).filter(function(a){ return a.resp===p.id; }).length;
+    var adH = ad ? 2*m.adFull + 3*m.adShort*ad : 0;
+    var per = days.map(function(dt){ var plan = (w.sched||[]).filter(function(s){ return s.resp===p.id && s.date===dt; }); var planH = plan.reduce(function(s, x){ return s + Math.max(0, tmMin(x.to)-tmMin(x.from))/60; }, 0);
+      var factH = null; if(fx){ factH = fx.filter(function(r){ return r.resp===p.id && r.date===dt && tmIsDone(r.status); }).reduce(function(s, x){ var dm = tmMin(x.fto)-tmMin(x.ffrom); return s + (dm>0 ? dm/60 : m.slot/60); }, 0); }
+      var jrN = jr.filter(function(c){ return c.by===p.id && c.date===dt; }).length;
+      var used = dt<t ? (factH!=null ? factH : jrN*m.slot/60) : planH; return {dt:dt, plan:planH, fact:factH, jr:jrN, used:used}; });
+    var c2 = per.reduce(function(s, x){ return s+x.used; }, 0); var pct = norm ? (adH + c2)/norm*100 : null; var meet = (w.sched||[]).filter(function(s){ return s.resp===p.id; }).length;
+    var ppl = Object.keys(w.rows||{}).filter(function(k){ return w.rows[k].resp===p.id; }); var st = ppl.map(function(k){ return w.rows[k].start; }).filter(function(v){ return v!=null; }), cu = ppl.map(function(k){ return w.rows[k].cur; }).filter(function(v){ return v!=null; });
+    var avg = function(a){ return a.length ? a.reduce(function(s,x){ return s+x; },0)/a.length : null; }; var sa = avg(st), ca = avg(cu);
+    return '<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+(((w.intern||{})[p.id])?' · ведёт стажировку':'')+'</div></td><td>'+tmH(norm)+'</td><td>'+(adH?tmH(adH)+' <span class="small muted">('+ad+')</span>':'—')+'</td><td>'+meet+'</td><td>'+tmH(c2)+'</td><td class="'+(pct!=null && pct<100?'bad-ink':'ok-ink')+'"><b>'+tmPct(pct)+'</b></td><td>'+ppl.length+'</td><td>'+tmPct(sa)+' → '+tmPct(ca)+'</td>'+
+      per.map(function(x, i){ var low = i<5 && x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join('')+'</tr>'; }).join('');
+  return tmHead('Контроль норм · '+tmDeptName(d), 'Норма 2С в неделю: тренер '+tmFmtSum(m.norms.trainer)+' ч (ведёт стажировку — '+tmFmtSum(m.norms.trainerIntern)+' ч), СВ '+tmFmtSum(m.norms.sv)+' ч, руководитель '+tmFmtSum(m.norms.ruk)+' ч. % нормы = (стажёры адаптации + 2С) / норма.', tmWeekPick())+
+    '<section class="card"><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Норма</th><th>Стажёры</th><th>Встреч в плане</th><th>2С, ч</th><th>% нормы</th><th>Людей</th><th>Старт → текущий</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+' '+tmDM(dt)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="hint" style="margin:0">Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — будний день прошёл и часов меньше нормы на день (норма недели / 5). Суббота и воскресенье идут в норму недели, но красным не отмечаются.</p></section>'; }
+
+/* ---------- Сводка ---------- */
+function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon = tmMon(t); var w = tmWk(d, mon) || {}; var m = tmMain();
+  var ads = tmAdList(d, mon); var rots = Object.keys(TM.rot).map(function(k){ return Object.assign({id:k}, TM.rot[k]); }).filter(function(r){ return r.start<=t && (r.end||r.start)>=tmAdd(t,-3); });
+  var plan = (w.sched||[]).filter(function(s){ return s.date===t; }); var jr = tm2cWeek(d, mon).filter(function(c){ return c.date===t; });
+  var kp = function(v, l){ return '<div class="kpi card tight"><div class="v">'+v+'</div><div class="small muted">'+esc(l)+'</div></div>'; };
+  var my = '';
+  if(me){ var myPlan = plan.filter(function(s){ return s.resp===me.id; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); }); var myJ = jr.filter(function(c){ return c.by===me.id; });
+    var myAd = ads.filter(function(a){ return a.resp===me.id; }); var myRot = rots.filter(function(r){ return r.trainer===me.id; });
+    my = '<section class="card"><h2>Ваши дела на сегодня, '+esc(me.name.split(' ')[1]||me.name)+'</h2>'+
+      (myPlan.length ? '<div class="stack" style="gap:6px"><b>2С по плану: '+myPlan.length+' · записано в журнал: '+myJ.length+'</b><div class="row" style="flex-wrap:wrap;gap:6px">'+myPlan.map(function(s){ var done = myJ.some(function(c){ return c.emp===s.emp; }); return tmChip(s.from+' '+tmEName(s.emp), done?'ok':''); }).join('')+'</div></div>' : '<p class="small muted" style="margin:0">2С по плану на сегодня нет.</p>')+
+      (myAd.length ? '<div class="stack" style="gap:6px"><b>Адаптация</b>'+myAd.map(function(a){ var filled = !!(a.track||{})[t]; return '<div class="row between" style="gap:8px;flex-wrap:wrap"><span>'+tmEmpLink(a.emp)+' · '+esc(a.project||'')+'</span><span class="row" style="gap:6px">'+(tmWd(t)<5 ? tmChip(filled?'трекер за сегодня заполнен':'заполните трекер за сегодня', filled?'ok':'warn') : '')+tmChip(tmAdState(a).t, tmAdState(a).k)+'</span></div>'; }).join('')+'<button class="btn sm" type="button" data-act="nav" data-v="tm-ad" style="align-self:flex-start">Открыть адаптацию</button></div>' : '')+
+      (myRot.length ? '<div class="stack" style="gap:6px"><b>Ротации</b>'+myRot.map(function(r){ var st = tmRotState(r); return '<span>'+tmEmpLink(r.emp)+' · '+esc((tmDir(r.dir)||{}).name||'')+' · срез '+tmDM(r.end)+' '+tmChip(st.t, st.k)+'</span>'; }).join('')+'</div>' : '')+
+      '<div class="row"><button class="btn primary" type="button" data-act="tm-go-2c">Записать 2С</button></div></section>'; }
+  else if(!tmAdmin()) my = '<section class="card" style="border-color:var(--amber)"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные».</p></section>';
+  var miss = tmAdmin() ? tm2cWeek(d, mon).filter(function(c){ return c.rec==='Нет'; }) : [];
+  return tmHead('Сводка · '+tmDeptName(d), 'Сегодня '+tmDMY(t)+' ('+TM_DAYS[tmWd(t)]+')')+my+
+    '<div class="kpis">'+kp(ads.length, 'на адаптации на этой неделе')+kp(ads.filter(function(a){ return a.decision; }).length+' / '+ads.length, 'с решением')+(d==='vz'?kp(rots.length, 'ротаций идёт сейчас'):'')+kp(jr.length+' / '+plan.length, '2С сегодня: в журнале / в плане')+kp(Object.keys(w.rows||{}).length, 'людей в группах недели')+'</div>'+
+    (miss.length ? '<section class="card" style="border-color:var(--bad,#c0392b)"><h2>2С без записи и без причины: '+miss.length+'</h2><p class="small" style="margin:0">Штраф '+tmFmtSum(m.fine)+' USDT за каждую. '+miss.map(function(c){ return esc(tmPName(c.by))+' → '+esc(tmEName(c.emp))+' ('+tmDM(c.date)+')'; }).join('; ')+'</p></section>' : ''); }
+
+/* ---------- Карточка сотрудника ---------- */
+function tmCardView(){ var id = S.ui.tmCard; var e = tmEmp(id); if(!e) return '<section class="card"><p class="muted" style="margin:0">Сотрудник не найден.</p><button class="btn" type="button" data-act="tm-back">Назад</button></section>';
+  var c2 = tm2cOf(id).reverse(); var ads = Object.keys(TM.ad).filter(function(k){ return TM.ad[k].emp===id; }).map(function(k){ return Object.assign({id:k}, TM.ad[k]); }).sort(function(a,b){ return a.week<b.week?1:-1; });
+  var rots = Object.keys(TM.rot).filter(function(k){ return TM.rot[k].emp===id; }).map(function(k){ return Object.assign({id:k}, TM.rot[k]); }).sort(function(a,b){ return a.start<b.start?1:-1; });
+  var rows = c2.map(function(c, i){ return '<tr><td>'+(c2.length-i)+'</td><td>'+tmDMY(c.date)+'</td><td>'+esc(tmPName(c.by))+'</td><td>'+esc(c.prevDone||'—')+'</td><td>'+esc(c.err||'')+'</td><td>'+esc(c.hw||'')+'</td><td>'+esc(c.res||'')+'</td><td>'+esc(c.rec||'')+'</td></tr>'; }).join('');
+  return '<div class="row"><button class="btn sm" type="button" data-act="tm-back">← Назад</button></div>'+tmHead(e.name, [tmDeptName(e.dept), e.project, e.brand, e.cat, e.status||'Работает', e.mid?'ID '+e.mid:'', e.tg].filter(Boolean).map(esc).join(' · '))+
+    (e.note ? '<section class="card"><p style="margin:0;white-space:pre-wrap">'+esc(e.note)+'</p></section>' : '')+
+    (ads.length ? '<section class="card"><h2>Адаптация</h2>'+ads.map(function(a){ var g = tmAdAgg(a); var sc = tmScore(tmAdTid(a), (a.test||{}).ans); var st = tmAdState(a); return '<div class="ed" style="gap:4px"><div class="row between" style="flex-wrap:wrap;gap:8px"><b>Неделя с '+tmDMY(a.week)+' · '+esc(a.project||'')+' · '+esc(tmPName(a.resp))+'</b>'+tmChip(st.t, st.k)+'</div><span class="small">Звонки '+tmPct(g.calls)+' · переписка '+tmPct(g.chat)+' · крит в посл. день: '+(g.critLast==null||g.critLast===''?'—':String(g.critLast)==='1'?'был':'нет')+' · ДЗ вовремя: '+g.hw+' · нормы: '+g.norms+(sc.n?' · тест '+tmFmtSum(sc.sum)+' из '+sc.total:'')+((a.test||{}).call?' · контр. звонок: '+esc(a.test.call):'')+'</span>'+(sc.weak.length?'<span class="small">Слабые темы: '+esc(sc.weak.join(', '))+'</span>':'')+(a.comment?'<span class="small muted">'+esc(a.comment)+'</span>':'')+'</div>'; }).join('')+'</section>' : '')+
+    (rots.length ? '<section class="card"><h2>Ротации</h2>'+rots.map(function(r){ var st = tmRotState(r); return '<div class="ed" style="gap:4px"><div class="row between" style="flex-wrap:wrap;gap:8px"><b>'+esc((tmDir(r.dir)||{}).name||r.dir)+' · '+tmDMY(r.start)+'–'+tmDMY(r.end)+'</b>'+tmChip(st.t+(st.sc.done?' · '+tmPct(st.sc.pct):''), st.k)+'</div>'+(st.sc.weak.length?'<span class="small">Слабые темы: '+esc(st.sc.weak.join(', '))+'</span>':'')+(r.comment?'<span class="small muted">'+esc(r.comment)+'</span>':'')+'</div>'; }).join('')+'</section>' : '')+
+    '<section class="card"><h2>2С · '+c2.length+'</h2>'+(rows ? '<div class="table-wrap"><table><thead><tr><th>№</th><th>Дата</th><th>Проводил</th><th>Прошлое ДЗ</th><th>Главная ошибка</th><th>ДЗ</th><th>Итог</th><th>Запись</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">2С ещё не было.</p>')+'</section>'; }
+var TMA7 = {
+  'tm-go-2c': function(){ S.view = 'tm-2c'; S.ui.tmSub_2c = 'add'; render(); window.scrollTo(0,0); }
+};
+
+/* ---------- Загрузка данных: Excel-таблицы сопровождения и выгрузки Метабейса ----------
+   Файл разбирается прямо в браузере (SheetJS), затем показывается, что будет записано, и только по кнопке пишется в базу.
+   Повторная загрузка того же файла не создаёт дублей: сотрудники ищутся по ID меты и ФИО, адаптации — по человеку и неделе,
+   ротации — по человеку, направлению и старту, записи 2С — по дате, проводящему, сотруднику и тексту. */
+var TMX = null; /* {kind, label, sum:[строки отчёта], warn:[], run:function(){ return Promise }} */
+function tmXlsx(){ if(window.XLSX) return Promise.resolve(window.XLSX); return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = function(){ res(window.XLSX); }; s.onerror = function(){ rej({message:'Не удалось загрузить модуль чтения Excel. Проверьте интернет.'}); }; document.head.appendChild(s); }); }
+function tmAoa(ws){ return XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''}); }
+function tmXDate(v){ if(v==null || v==='') return ''; if(typeof v==='number'){ if(v<1000) return ''; return new Date(Date.UTC(1899,11,30) + Math.round(v)*86400000).toISOString().slice(0,10); }
+  var s = String(v).trim(); var m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); if(m) return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2); m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[1]+'-'+m[2]+'-'+m[3]; return ''; }
+function tmXTime(v){ if(v==null || v==='') return ''; if(typeof v==='number'){ var fr = v % 1; return tmHm(Math.round(fr*1440)); } var m = String(v).match(/(\d{1,2}):(\d{2})/); return m ? ('0'+m[1]).slice(-2)+':'+m[2] : ''; }
+function tmXPct(v){ if(v==null || v==='') return null; if(typeof v==='number') return v<=5 ? Math.round(v*1000)/10 : Math.round(v*10)/10; var n = parseFloat(String(v).replace(',', '.').replace('%','')); return isNaN(n) ? null : n; }
+function tmXNum(v){ if(v==null || v==='') return ''; var n = typeof v==='number' ? v : parseFloat(String(v).replace(',', '.')); return isNaN(n) ? '' : n; }
+function tmXStr(v){ return String(v==null?'':v).trim(); }
+/* шапка таблицы: ищем строку, где есть все нужные заголовки */
+function tmXHead(aoa, need, maxRow){ for(var r=0; r<Math.min(aoa.length, maxRow||12); r++){ var row = aoa[r].map(function(x){ return tmNorm(x); }); if(need.every(function(n){ return row.some(function(c){ return c===tmNorm(n) || c.indexOf(tmNorm(n))===0; }); })){ var idx = {}; aoa[r].forEach(function(h, i){ var k = tmXStr(h); if(k && idx[k]==null) idx[k] = i; }); return {row:r, idx:idx, get:function(line, name){ var i = idx[name]; if(i==null){ var nn = tmNorm(name); Object.keys(idx).some(function(k){ if(tmNorm(k).indexOf(nn)===0){ i = idx[k]; return true; } }); } return i==null ? '' : line[i]; }}; } } return null; }
+function tmXRole(s){ s = tmNorm(s); return /трен/.test(s) ? 'trainer' : /^св|супер/.test(s) ? 'sv' : /рук/.test(s) ? 'ruk' : ''; }
+function tmXTg(s){ var m = String(s||'').match(/@[A-Za-z0-9_]{3,}/); return m ? m[0] : ''; }
+
+/* --- сборка изменений поверх текущих данных (в памяти), потом одна запись --- */
+function tmXCtx(){ var X = {E:clone(TM.emp), people:clone(tmMain().people||[]), tests:clone(tmTestsDoc()), wk:clone(TM.wk), ad:clone(TM.ad), rot:clone(TM.rot), c2:clone(TM.c2), imp:{}, touched:{}, n:{emp:0, people:0, ad:0, rot:0, c2:0, track:0, tests:0, sched:0, fact:0, wkrows:0}, warn:[]};
+  X.mark = function(p){ X.touched[p] = 1; };
+  X.person = function(name, role, dept, extra){ name = tmXStr(name).replace(/\s+/g,' '); if(!name) return ''; var n = tmNorm(name);
+    var p = X.people.filter(function(x){ return tmNorm(x.name)===n; })[0];
+    if(!p){ p = {id:uid('p'), name:name, role:role||'', dept:dept||'vz', active:true}; X.people.push(p); X.n.people++; if(!role) X.warn.push('Роль не указана: '+name+' — проверьте в «Настройке» → «Ответственные».'); }
+    if(role && !p.role) p.role = role; if(dept && !p.dept) p.dept = dept; if(extra) Object.keys(extra).forEach(function(k){ if(extra[k]!=null && extra[k]!=='' && (p[k]==null || p[k]==='')) p[k] = extra[k]; });
+    X.mark('tmset/main'); return p.id; };
+  X.emp = function(name, dept, data){ name = tmXStr(name).replace(/\s+/g,' '); if(!name) return ''; var mid = data && data.mid ? String(data.mid) : ''; var n = tmNorm(name); var id = null;
+    if(mid) id = Object.keys(X.E).filter(function(k){ return String(X.E[k].mid||'')===mid; })[0];
+    if(!id) id = Object.keys(X.E).filter(function(k){ return tmNorm(X.E[k].name)===n && (!dept || (X.E[k].dept||'vz')===dept); })[0];
+    if(!id) id = Object.keys(X.E).filter(function(k){ return tmNorm(X.E[k].name)===n; })[0];
+    if(!id){ id = uid('e'); X.E[id] = {name:name, dept:dept||'vz', status:'Работает', createdAt:Date.now()}; X.n.emp++; }
+    var e = X.E[id]; if(data) Object.keys(data).forEach(function(k){ var v = data[k]; if(v==null || v==='') return; if(k==='note'){ if(String(e.note||'').indexOf(v)<0) e.note = e.note ? e.note+'\n'+v : v; return; } if(k==='over'){ return; } if(data.over || e[k]==null || e[k]==='') e[k] = v; });
+    X.mark('tmemp/'+id); return id; };
+  X.week = function(dept, mon){ var id = dept+'-'+mon; var w = X.wk[id] || (X.wk[id] = {dept:dept, mon:mon, rows:{}, sched:[]}); w.rows = w.rows || {}; w.sched = w.sched || []; X.mark('tmwk/'+id); return w; };
+  X.adFor = function(empId, week, dept, project){ var id = Object.keys(X.ad).filter(function(k){ return X.ad[k].emp===empId && X.ad[k].week===week; })[0];
+    if(!id){ id = uid('a'); X.ad[id] = {emp:empId, dept:dept, project:project||'', week:week, resp:'', track:{}, test:{}, createdAt:Date.now()}; X.n.ad++; }
+    X.mark('tmad/'+id); return id; };
+  return X; }
+function tmXRows(X){ var rows = []; var now = new Date().toISOString();
+  Object.keys(X.touched).forEach(function(p){ var col = p.split('/')[0], id = p.split('/')[1]; var data;
+    if(p==='tmset/main'){ data = clone((TM.set||{}).main || {}); data.people = X.people; }
+    else if(p==='tmset/tests') data = X.tests;
+    else if(col==='tmemp') data = X.E[id]; else if(col==='tmwk') data = X.wk[id]; else if(col==='tmad') data = X.ad[id]; else if(col==='tmrot') data = X.rot[id]; else if(col==='tm2c') data = X.c2[id]; else if(col==='tmimp') data = X.imp[id];
+    if(data!==undefined && !sameJson(data, CACHE[p])) rows.push({path:p, data:JSON.parse(JSON.stringify(data)), updated_at:now}); });
+  return rows; }
+function tmXWrite(X){ var rows = tmXRows(X);
+  var bk = ['tmset/main','tmset/tests'].filter(function(p){ return X.touched[p] && CACHE[p]!==undefined; });
+  var chunks = []; for(var i=0; i<rows.length; i+=100) chunks.push(rows.slice(i, i+100));
+  return Promise.all(bk.map(tmBackup)).then(function(){ return chunks.reduce(function(pr, c){ return pr.then(function(){ return sb.from('docs').upsert(c).then(function(r){ if(r.error) throw r.error; c.forEach(function(x){ setLocal(x.path, x.data); }); }); }); }, Promise.resolve()); }).then(function(){ return rows.length; }); }
+
+/* ---------- разбор таблиц ---------- */
+function tmXDetect(wb){ var n = wb.SheetNames.map(function(x){ return tmNorm(x); }); var has = function(s){ return n.indexOf(tmNorm(s))>=0; };
+  if(has('Календарь ротации')) return 'rot';
+  if(has('Трекер') && (has('Тест') || has('Тест БП') || has('Тест Софт'))) return 'adapt';
+  if(has('Журнал 2С')) return 'c2blank';
+  if(has('План 2С') && has('Контроль')) return 'c2dept';
+  var a = tmAoa(wb.Sheets[wb.SheetNames[0]]); var h = (a[0]||[]).map(tmNorm).join('|');
+  if(/ученик/.test(h) && /второго стула/.test(h)) return 'mb-fact';
+  if(/сумма сбора/.test(h) && /план/.test(h)) return 'mb-plan';
+  if(/фио/.test(h) && (/отдел|раздел/.test(h)) && /\|1\||\|01\|/.test('|'+h+'|')) return 'mb-sched';
+  return ''; }
+var TM_XLABEL = {adapt:'Адаптация стажёров (ВЗ или КЦ)', rot:'План ротации', c2blank:'Бланк 2С (журнал, группы недели)', c2dept:'2С ВЗ / 2С КЦ (план 2С, группы, сотрудники, контроль)', 'mb-fact':'Метабейс 3917 «Проверка вторых стульев по графику»', 'mb-plan':'Метабейс 145 «AC Выполнение плана сбора по менеджерам»', 'mb-sched':'Метабейс «График смен» (970 ВЗ / 1007 КЦ)'};
+function tmXAdapt(wb, X){ var sh = function(n){ var k = wb.SheetNames.filter(function(x){ return tmNorm(x)===tmNorm(n); })[0]; return k ? tmAoa(wb.Sheets[k]) : null; };
+  var dept = sh('Тест БП') || sh('Тест Софт') ? 'vz' : 'kc';
+  var resp = sh('Ответственные'); if(resp){ var h = tmXHead(resp, ['ФИО','Роль']); if(h) resp.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'ФИО')); if(!nm) return; X.person(nm, tmXRole(h.get(l,'Роль')), dept, {prio:Number(h.get(l,'Приоритет'))||null, projects:tmXStr(h.get(l,'Проекты'))}); }); }
+  /* тесты */
+  var testMap = {}; var tsheets = dept==='vz' ? [['Тест БП','ad-vz-bp','БП'],['Тест Софт','ad-vz-soft','Софт']] : [['Тест','ad-kc','КЦ']];
+  X.tests.tests = X.tests.tests || {}; X.tests.adapt = X.tests.adapt || {};
+  tsheets.forEach(function(t){ var a = sh(t[0]); if(!a) return; var h = tmXHead(a, ['№','Тема','Вопрос']); if(!h) return; var qs = []; var res = {};
+    var cols = []; for(var c=0; c<a[h.row].length; c++){ if(/^стаж/i.test(tmXStr(a[h.row][c]))) cols.push(c); }
+    var names = a[h.row+1] || [];
+    var r = h.row+2; for(; r<a.length; r++){ var l = a[r]; var no = tmXStr(l[0]); if(!no || !/^\d+$/.test(no)) break; qs.push({id:'q'+no, topic:tmXStr(h.get(l,'Тема')), type:tmXStr(h.get(l,'Тип')), q:tmXStr(h.get(l,'Вопрос')), a:tmXStr(h.get(l,'Эталон')), src:tmXStr(h.get(l,'Источник'))});
+      cols.forEach(function(c){ var nm = tmXStr(names[c]); if(!nm) return; var v = tmNorm(l[c]); var o = res[nm] || (res[nm] = {ans:{}}); o.ans['q'+no] = v==='верно' ? 1 : v==='неверно' ? 0 : /частич|половин/.test(v) ? 0.5 : (v==='' ? undefined : undefined); }); }
+    for(; r<a.length; r++){ var l2 = a[r]; var lab = tmNorm(l2[0]); if(!lab) continue; cols.forEach(function(c){ var nm = tmXStr(names[c]); if(!nm || !res[nm]) return; var v = tmXStr(l2[c]); if(/^итог/.test(lab)) res[nm].res = v; else if(/контрольный/.test(lab)) res[nm].call = v; else if(/кому/.test(lab)) res[nm].callTo = v; else if(/коммент/.test(lab)) res[nm].comment = v; }); }
+    if(!X.tests.tests[t[1]]){ X.tests.tests[t[1]] = {title:tmXStr(a[0][0]).replace(/^Финальный опросник — /i,'').replace(/: 15 вопросов, устно/i,'') || t[0], kind:'adapt', dept:dept, questions:qs}; X.n.tests++; X.mark('tmset/tests'); }
+    if(!X.tests.adapt[dept+'-'+t[2]]){ X.tests.adapt[dept+'-'+t[2]] = t[1]; X.mark('tmset/tests'); }
+    Object.keys(res).forEach(function(nm){ testMap[tmNorm(nm)] = {tid:t[1], r:res[nm]}; }); });
+  /* стажёры (текущие и архив) */
+  var addRows = function(a, archive){ if(!a) return; var h = tmXHead(a, ['ФИО стажёра','Проект']); if(!h) return;
+    a.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'ФИО стажёра')); if(!nm) return; var proj = tmXStr(h.get(l,'Проект')); var week = tmMon(tmXDate(h.get(l,'Неделя с')) || tmToday());
+      var com = tmXStr(h.get(l,'Комментарий')); var dec = tmXStr(h.get(l,'Решение')); var itog = tmNorm(h.get(l,'Итог теста'));
+      var eid = X.emp(nm, dept, {project:proj, cat:'Стажёр', tg:tmXTg(com), status: /завершил|ушёл|ушел/i.test(dec) || itog==='выбыл' ? 'Уволен' : ''});
+      var aid = X.adFor(eid, week, dept, proj); var ad = X.ad[aid];
+      var rp = tmXStr(h.get(l,'Ответственный')); if(rp && !ad.resp) ad.resp = X.person(rp, tmXRole(h.get(l,'Роль')), dept);
+      if(dec && !ad.decision){ ad.decision = dec; ad.decAt = Date.now(); }
+      if(com && !ad.comment) ad.comment = com;
+      var call = tmXStr(h.get(l,'Контр. звонок')); ad.test = ad.test || {}; if(call && !ad.test.call) ad.test.call = call;
+      var sc = tmXNum(h.get(l,'Тест, баллы')); if(sc!=='' && !(ad.test.ans && Object.keys(ad.test.ans).length)) ad.test.legacy = {score:sc, of:15, res:tmXStr(h.get(l,'Итог теста'))};
+      if(tmXStr(h.get(l,'Пересдача'))) ad.retake = tmXStr(h.get(l,'Пересдача'));
+      if(archive) ad.archived = true;
+      var tr = testMap[tmNorm(nm)]; if(tr && !(ad.test.ans && Object.keys(ad.test.ans).length)){ ad.test.tid = tr.tid; ad.test.ans = {}; Object.keys(tr.r.ans).forEach(function(q){ if(tr.r.ans[q]!==undefined) ad.test.ans[q] = tr.r.ans[q]; }); if(tr.r.call && !ad.test.call) ad.test.call = tr.r.call; if(tr.r.callTo) ad.test.callTo = tr.r.callTo; if(tr.r.comment && String(ad.comment||'').indexOf(tr.r.comment)<0) ad.comment = (ad.comment ? ad.comment+'\n' : '')+'Тест: '+tr.r.comment; delete ad.test.legacy; } }); };
+  addRows(sh('Стажёры'), false); addRows(sh('Архив'), true);
+  /* трекер */
+  var addTrack = function(a){ if(!a) return; var h = tmXHead(a, ['Дата','Стажёр']); if(!h) return;
+    a.slice(h.row+1).forEach(function(l){ var dt = tmXDate(h.get(l,'Дата')); var nm = tmXStr(h.get(l,'Стажёр')); if(!dt || !nm) return; var eid = X.emp(nm, dept);
+      var aid = Object.keys(X.ad).filter(function(k){ return X.ad[k].emp===eid && X.ad[k].week<=dt && tmAdd(X.ad[k].week, 6)>=dt; })[0] || Object.keys(X.ad).filter(function(k){ return X.ad[k].emp===eid; }).sort(function(p,q){ return X.ad[p].week<X.ad[q].week?1:-1; })[0];
+      if(!aid){ X.warn.push('Трекер: не найдена неделя адаптации для «'+nm+'» ('+tmDMY(dt)+')'); return; } var ad = X.ad[aid]; ad.track = ad.track || {};
+      if(ad.track[dt]) return; var cr = tmXStr(h.get(l,'Криты'));
+      ad.track[dt] = {calls:tmXNum(h.get(l,'Звонки')), chat:tmXNum(h.get(l,'Переписка')), crit: cr==='' ? '' : (Number(cr)>0 ? '1' : '0'), hw:tmXStr(h.get(l,'ДЗ сдано')), norms:tmXStr(h.get(l,'Нормы')), weak:tmXStr(h.get(l,'Слабые места')), by:ad.resp||'', at:Date.now()}; X.n.track++; X.mark('tmad/'+aid); }); };
+  addTrack(sh('Трекер')); addTrack(sh('Архив трекера'));
+  return dept; }
+function tmXRot(wb, X){ var names = wb.SheetNames;
+  var dirs = X.tests.dirs && X.tests.dirs.length ? X.tests.dirs : clone(tmDirs()); X.tests.dirs = dirs; X.tests.programs = X.tests.programs || {}; X.tests.tests = X.tests.tests || {};
+  var dirByName = function(s){ var p = String(s||'').split(/→|->/).map(function(x){ return tmNorm(x).replace(/ программа$/,'').trim(); }); return dirs.filter(function(d){ return tmNorm(d.from)===p[0] && tmNorm(d.to)===p[1]; })[0] || dirs.filter(function(d){ return tmNorm(d.name)===tmNorm(String(s).replace(/программа/i,'')); })[0] || null; };
+  names.forEach(function(n){ var a = tmAoa(wb.Sheets[n]);
+    if(/программа$/i.test(n)){ var d = dirByName(n.replace(/программа/i,'')); if(!d) return; if(X.tests.programs[d.id] && (X.tests.programs[d.id].days||[]).length) return;
+      var rules = [], days = []; var hr = -1; a.forEach(function(l, i){ if(tmNorm(l[0])==='блок') hr = i; }); a.slice(1, hr<0?a.length:hr).forEach(function(l){ if(/^\d+$/.test(tmXStr(l[0])) && tmXStr(l[1])) rules.push(tmXStr(l[1])); });
+      if(hr>=0) a.slice(hr+1).forEach(function(l){ if(!/^\d+$/.test(tmXStr(l[0]))) return; var ev = String(l[1]||'').split(/\n/).map(function(x){ return x.replace(/^[\s·•]+/,'').trim(); }).filter(Boolean); var title = ev.shift()||'';
+        days.push({title:title, events:ev, hw:String(l[2]||'').split(/\n/).map(function(x){ return x.replace(/^[\s·•]+/,'').trim(); }).filter(Boolean), hours: typeof l[3]==='number' ? String(Math.round(l[3]*24*10)/10).replace('.', ',') : tmXStr(l[3])}); });
+      X.tests.programs[d.id] = {rules:rules, days:days}; X.mark('tmset/tests'); }
+    if(/^срез /i.test(n)){ var d2 = dirByName(n.replace(/^срез /i,'')); if(!d2) return; var h = tmXHead(a, ['№','Тема','Ситуация'], 15); if(!h) return;
+      var qs = []; var first = h.row+1, r = first; for(; r<a.length; r++){ var l = a[r]; var no = tmXStr(l[0]); if(!/^\d+$/.test(no)) break; if(tmXStr(l[1]) || tmXStr(l[2])) qs.push({id:'q'+no, topic:tmXStr(l[1]), type:'кейс', q:tmXStr(l[2]), a:tmXStr(l[3]), src:''}); }
+      var tid = d2.id==='bp-soft' ? '' : 'rot-'+d2.id;
+      if(qs.length && tid && !X.tests.tests[tid]){ X.tests.tests[tid] = {title:'Срез '+d2.name, kind:'rot', dept:'vz', questions:qs}; X.n.tests++; }
+      if(tid && qs.length && !d2.test) d2.test = tid; if(tid && qs.length) d2.test = d2.test || tid; X.mark('tmset/tests');
+      /* результаты: строка «Менеджер →», «Дата →», баллы 0/1/2 → 0/½/1 */
+      var rowOf = function(lbl){ for(var i=0;i<h.row;i++){ if(a[i].some(function(c){ return tmNorm(c).indexOf(tmNorm(lbl))===0; })) return i; } return -1; };
+      var rn = rowOf('Менеджер'), rd = rowOf('Дата'); if(rn<0) return; var seen = {};
+      for(var c=4; c<(a[rn]||[]).length; c++){ var nm = tmXStr(a[rn][c]); if(!nm || seen[tmNorm(nm)]) continue; seen[tmNorm(nm)] = 1; var ans = {}; var any = false;
+        for(var q=first; q<r; q++){ var v = a[q][c]; if(v===''||v==null) continue; any = true; ans['q'+tmXStr(a[q][0])] = Math.max(0, Math.min(1, Number(v)/2)); }
+        if(any) (X.rotRes = X.rotRes || []).push({name:nm, dir:d2.id, date:tmXDate(rd>=0 ? a[rd][c] : ''), ans:ans, tid:tid||d2.test}); } } });
+  var cal = names.filter(function(n){ return tmNorm(n)===tmNorm('Календарь ротации'); })[0];
+  if(cal){ var a = tmAoa(wb.Sheets[cal]); var h = tmXHead(a, ['Менеджер','Направление'], 20);
+    if(h) a.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Менеджер')); var dn = tmXStr(h.get(l,'Направление')); if(!nm || !dn) return; var d = dirByName(dn); if(!d){ X.warn.push('Неизвестное направление ротации: '+dn); return; }
+      var st = tmXDate(h.get(l,'Старт')), en = tmXDate(h.get(l,'Финал')); var eid = X.emp(nm, 'vz', {});
+      var ex = Object.keys(X.rot).filter(function(k){ return X.rot[k].emp===eid && X.rot[k].dir===d.id && X.rot[k].start===st; })[0]; if(ex) return;
+      var id = uid('r'); var tr = tmXStr(h.get(l,'Тренер')); X.rot[id] = {emp:eid, dir:d.id, trainer: tr ? X.person(tr, 'trainer', 'vz') : '', start:st, end:en||st, comment:tmXStr(h.get(l,'Комментарий')), test:{}, createdAt:Date.now()};
+      var res = (X.rotRes||[]).filter(function(x){ return tmNorm(x.name)===tmNorm(nm) && x.dir===d.id; })[0]; if(res){ X.rot[id].test = {tid:res.tid, ans:res.ans, date:res.date||en}; }
+      X.n.rot++; X.mark('tmrot/'+id); }); }
+  X.tests.dirs = dirs; }
+function tmXC2Blank(wb, X){ var sh = function(n){ var k = wb.SheetNames.filter(function(x){ return tmNorm(x)===tmNorm(n); })[0]; return k ? tmAoa(wb.Sheets[k]) : null; };
+  var dOf = function(s){ return /кц/i.test(String(s)) ? 'kc' : 'vz'; };
+  var gw = sh('Группы недели'); var deptByName = {};
+  if(gw){ var h = tmXHead(gw, ['Неделя','Сотрудник','Отдел']); if(h) gw.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Сотрудник')); var mon = tmMon(tmXDate(h.get(l,'Неделя')) || ''); if(!nm || !mon || mon.length<10) return; var d = dOf(h.get(l,'Отдел')); deptByName[tmNorm(nm)] = d;
+    var st = tmXStr(h.get(l,'Статус')); var eid = X.emp(nm, d, {project:tmXStr(h.get(l,'Проект')), brand:tmXStr(h.get(l,'Бренд')), cat: st==='Уволен' ? '' : st, status: st==='Уволен' ? 'Уволен' : ''});
+    var w = X.week(d, mon); var rp = tmXStr(h.get(l,'Ответственный')); if(!w.rows[eid]){ w.rows[eid] = {resp: rp ? X.person(rp, '', d) : '', cat:st}; X.n.wkrows++; } }); }
+  var jr = sh('Журнал 2С'); if(jr){ var h2 = tmXHead(jr, ['Дата','Проводит','Сотрудник']); if(h2) jr.slice(h2.row+1).forEach(function(l){ var dt = tmXDate(h2.get(l,'Дата')); var by = tmXStr(h2.get(l,'Проводит 2С')); var nm = tmXStr(h2.get(l,'Сотрудник')); if(!dt || !by || !nm) return;
+    var d = deptByName[tmNorm(nm)] || 'vz'; var eid = X.emp(nm, d, {}); var pid = X.person(by, '', d);
+    var c = {date:dt, by:pid, emp:eid, rec:tmXStr(h2.get(l,'Записали')), tech:tmXStr(h2.get(l,'Тех. причина')), prevDone:tmXStr(h2.get(l,'Прошлое ДЗ выполнено')), err:tmXStr(h2.get(l,'Главная ошибка')), hw:tmXStr(h2.get(l,'ДЗ')), res:tmXStr(h2.get(l,'Итог')), at:Date.now(), src:'excel'};
+    var dup = Object.keys(X.c2).some(function(k){ var x = X.c2[k]; return x.date===c.date && x.by===c.by && x.emp===c.emp && tmNorm(x.err)===tmNorm(c.err); }); if(dup) return;
+    var id = uid('c'); X.c2[id] = c; X.n.c2++; X.mark('tm2c/'+id); }); } }
+function tmXC2Dept(wb, X){ var sh = function(n){ var k = wb.SheetNames.filter(function(x){ return tmNorm(x)===tmNorm(n); })[0]; return k ? tmAoa(wb.Sheets[k]) : null; };
+  var first = tmAoa(wb.Sheets[wb.SheetNames[0]]); var d = /кц/i.test(tmXStr((first[0]||[])[0])+wb.SheetNames.join(' ')) && !/взыск|· вз/i.test(tmXStr((first[0]||[])[0])) ? 'kc' : 'vz';
+  var pl0 = sh('План 2С'); if(pl0 && /кц/i.test(tmXStr((pl0[0]||[])[0]))) d = 'kc'; if(pl0 && /· вз/i.test(tmXStr((pl0[0]||[])[0]))) d = 'vz';
+  var ctl = sh('Контроль'); var mon = '';
+  var emp = sh('Сотрудники'); if(emp){ for(var i=0;i<4;i++){ if(tmNorm(emp[i]&&emp[i][0]).indexOf('неделя')===0) mon = tmMon(tmXDate(emp[i][1])); } }
+  if(!mon && pl0){ var hp = tmXHead(pl0, ['Дата','Ответственный','Сотрудник']); if(hp){ var dts = pl0.slice(hp.row+1).map(function(l){ return tmXDate(hp.get(l,'Дата')); }).filter(Boolean).sort(); if(dts[0]) mon = tmMon(dts[0]); } }
+  if(!mon){ X.warn.push('Не удалось понять неделю файла'); return; }
+  if(ctl){ var h = tmXHead(ctl, ['Ответственный','Роль']); if(h) ctl.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Ответственный')); if(!nm || /^итого/i.test(nm)) return; var pid = X.person(nm, tmXRole(h.get(l,'Роль')), d, {projects:tmXStr(h.get(l,'Проекты')).split('·')[0].trim()});
+    var txt = tmNorm(h.get(l,'Проекты')) + ' ' + l.slice(0).map(tmNorm).join(' '); if(/стажировка/.test(txt)){ var w = X.week(d, mon); w.intern = w.intern || {}; w.intern[pid] = true; } }); }
+  var w = X.week(d, mon);
+  if(emp){ var he = tmXHead(emp, ['ID','ФИО','Проект']); if(he) emp.slice(he.row+1).forEach(function(l){ var nm = tmXStr(he.get(l,'ФИО')); if(!nm) return; var cat = tmXStr(he.get(l,'Категория'));
+    var eid = X.emp(nm, d, {mid:tmXStr(he.get(l,'ID')), project:tmXStr(he.get(l,'Проект')).replace(/\s*К24$/,''), cat:cat, status:tmXStr(he.get(l,'Статус'))==='Уволен' ? 'Уволен' : '', brand: /К24/.test(tmXStr(he.get(l,'Проект'))) ? 'Кредит24' : ''});
+    var rp = tmXStr(he.get(l,'Ответственный')); var r = w.rows[eid] || (w.rows[eid] = {}); if(!w.rows[eid].resp && rp) r.resp = X.person(rp, '', d); if(!r.cat) r.cat = cat;
+    var st = tmXPct(he.get(l,'Старт')), cu = tmXPct(he.get(l,'Текущий')); if(st!=null) r.start = st; if(cu!=null) r.cur = cu; X.n.wkrows++; }); }
+  var gw = sh('Группы недели'); if(gw){ var hg = tmXHead(gw, ['Ответственный','Сотрудник']); if(hg) gw.slice(hg.row+1).forEach(function(l){ var nm = tmXStr(hg.get(l,'Сотрудник')); if(!nm) return; var eid = X.emp(nm, d, {project:tmXStr(hg.get(l,'Проект'))}); var r = w.rows[eid] || (w.rows[eid] = {}); var rp = tmXStr(hg.get(l,'Ответственный')); if(rp) r.resp = X.person(rp, '', d); var ty = tmXStr(hg.get(l,'Тип')); if(ty) r.cat = ty;
+    var st = tmXPct(hg.get(l,'Старт')), cu = tmXPct(hg.get(l,'Текущий')); if(st!=null && r.start==null) r.start = st; if(cu!=null && r.cur==null) r.cur = cu; }); }
+  if(pl0){ var h3 = tmXHead(pl0, ['Дата','Ответственный','Сотрудник']); if(h3){ var sched = []; pl0.slice(h3.row+1).forEach(function(l){ var dt = tmXDate(h3.get(l,'Дата')); var rp = tmXStr(h3.get(l,'Ответственный')); var nm = tmXStr(h3.get(l,'Сотрудник')); if(!dt || !rp || !nm) return;
+      var eid = X.emp(nm, d, {project:tmXStr(h3.get(l,'Проект'))}); var pid = X.person(rp, '', d); sched.push({id:uid('s'), date:dt, resp:pid, emp:eid, from:tmXTime(h3.get(l,'С')), to:tmXTime(h3.get(l,'По')), type:tmXStr(h3.get(l,'Тип')), note:tmXStr(h3.get(l,'Статус'))}); if(!w.rows[eid]) w.rows[eid] = {resp:pid, cat:tmXStr(h3.get(l,'Тип'))}; });
+    if(sched.length){ w.sched = sched; X.n.sched += sched.length; } } }
+  var fx = sh('Выгрузка 2С'); if(fx){ var h4 = tmXHead(fx, ['Дата','Ответственный','Сотрудник']); if(h4){ var rows = []; fx.slice(h4.row+1).forEach(function(l){ var dt = tmXDate(h4.get(l,'Дата')); var nm = tmXStr(h4.get(l,'Сотрудник')); if(!dt || !nm) return; rows.push({date:dt, resp:X.person(tmXStr(h4.get(l,'Ответственный')), '', d), emp:X.emp(nm, d, {}), ffrom:tmXTime(h4.get(l,'С')), fto:tmXTime(h4.get(l,'По')), status:tmXStr(h4.get(l,'Статус'))}); });
+    if(rows.length){ var key = 'fact-'+d+'-'+mon; X.imp[key] = {kind:'fact', dept:d, mon:mon, rows:rows, at:Date.now(), src:'excel'}; X.mark('tmimp/'+key); X.n.fact += rows.length; } } }
+  return d; }
+/* Метабейс: 3917 — факт 2С */
+function tmXFact(aoa, X){ var h = tmXHead(aoa, ['Дата','Тренер','Ученик']); if(!h) return; var by = {};
+  aoa.slice(h.row+1).forEach(function(l){ var dt = tmXDate(h.get(l,'Дата')); var nm = tmXStr(h.get(l,'Ученик')); if(!dt || !nm) return; var mid = tmXStr(h.get(l,'ID ученика'));
+    var eid0 = tmFindEmp(nm, null, mid); var d = eid0 ? ((X.E[eid0]||{}).dept||'vz') : (tmPeople().filter(function(p){ return tmNorm(p.name)===tmNorm(h.get(l,'Тренер')); })[0]||{}).dept || 'vz';
+    var eid = X.emp(nm, d, {mid:mid}); var mon = tmMon(dt); var key = 'fact-'+d+'-'+mon;
+    var o = by[key] || (by[key] = {kind:'fact', dept:d, mon:mon, rows:[], at:Date.now(), src:'metabase 3917'});
+    o.rows.push({date:dt, resp:X.person(tmXStr(h.get(l,'Тренер')), '', d), emp:eid, from:tmXTime(h.get(l,'График второго стула с')), to:tmXTime(h.get(l,'График второго стула по')), ffrom:tmXTime(h.get(l,'Факт второго стула с')), fto:tmXTime(h.get(l,'Факт второго стула по')), status:tmXStr(h.get(l,'Статус'))}); });
+  Object.keys(by).forEach(function(k){ var old = (TM.imp[k]||{}).rows || []; var dates = {}; by[k].rows.forEach(function(r){ dates[r.date] = 1; }); by[k].rows = old.filter(function(r){ return !dates[r.date]; }).concat(by[k].rows); X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.fact += by[k].rows.length; }); }
+/* Метабейс: 145 — план сбора, % в группы недели (старт или текущий) */
+function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Оператор','Сумма сбора']); if(!h) return; var n = 0;
+  aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm) return; var eid = tmFindEmp(nm, null, mid); if(!eid) return;
+    var sum = tmXNum(h.get(l,'Сумма сбора')), plan = tmXNum(h.get(l,'План')); var pct = plan ? sum/plan*100 : tmXPct(h.get(l,'Выполнение')); if(pct==null || pct==='') return;
+    var d = (X.E[eid]||{}).dept || 'vz'; var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; r[which] = Math.round(pct*10)/10; if(!(X.E[eid]||{}).mid && mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } n++; });
+  X.n.wkrows += n; if(!n) X.warn.push('Ни один оператор из выгрузки не найден в группах недели '+tmDMY(mon)+'. Сначала соберите группы недели.'); }
+/* Метабейс: графики смен (970 / 1007) — храним по месяцам */
+function tmXSched(aoa, X, month){ var h = tmXHead(aoa, ['ФИО']); if(!h) return; var hd = aoa[h.row]; var dayCols = []; hd.forEach(function(c, i){ var s = tmXStr(c); if(/^\d{1,2}$/.test(s)) dayCols.push([Number(s), i]); });
+  var by = {}; aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'ФИО менеджера') || h.get(l,'ФИО')); if(!nm) return; var mid = tmXStr(h.get(l,'ИД менеджера') || h.get(l,'ID')); var dep = tmXStr(h.get(l,'Отдел') || h.get(l,'Раздел'));
+    var eid = tmFindEmp(nm.replace(/\s+(БП|Софт\+?|Hard|КЦ)$/i,''), null, mid); var d = eid ? (TM.emp[eid].dept||'vz') : (/кц/i.test(dep) ? 'kc' : 'vz'); var key = 'sched-'+d+'-'+month;
+    var o = by[key] || (by[key] = {kind:'sched', dept:d, month:month, rows:[], at:Date.now()}); var days = {}; dayCols.forEach(function(dc){ var v = tmXStr(l[dc[1]]); if(v) days[dc[0]] = v; }); o.rows.push({name:nm, mid:mid, emp:eid||'', dept:dep, days:days, lunch:tmXNum(h.get(l,'Обед за период'))}); });
+  Object.keys(by).forEach(function(k){ X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.sched += by[k].rows.length; }); }
+function tmXRun(file, opt){ return tmXlsx().then(function(){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ try{ res(XLSX.read(r.result, {type:'array', cellDates:false})); }catch(e){ rej({message:'Файл не читается как Excel/CSV: '+e.message}); } }; r.onerror = function(){ rej({message:'Не удалось прочитать файл'}); }; r.readAsArrayBuffer(file); }); })
+  .then(function(wb){ var kind = opt.kind || tmXDetect(wb); if(!kind) throw {message:'Не понял, что это за файл. Поддерживаются таблицы адаптации, ротации, 2С и выгрузки Метабейса 145, 3917, 970, 1007.'}; return tmXBuild(kind, wb, null, opt, file.name); }); }
+function tmXBuild(kind, wb, aoa, opt, fname){ var X = tmXCtx(); var first = aoa || (wb ? tmAoa(wb.Sheets[wb.SheetNames[0]]) : []); var info = '';
+  if(kind==='adapt') info = 'отдел '+tmDeptName(tmXAdapt(wb, X)); else if(kind==='rot') tmXRot(wb, X); else if(kind==='c2blank') tmXC2Blank(wb, X); else if(kind==='c2dept') info = 'отдел '+tmDeptName(tmXC2Dept(wb, X));
+  else if(kind==='mb-fact') tmXFact(first, X); else if(kind==='mb-plan') { tmXPlan(first, X, opt.which||'cur', opt.mon||tmWeek()); info = (opt.which==='start'?'старт':'текущий')+' % · неделя '+tmDMY(opt.mon||tmWeek()); } else if(kind==='mb-sched') { tmXSched(first, X, opt.month||tmToday().slice(0,7)); info = 'месяц '+(opt.month||tmToday().slice(0,7)); }
+  var n = X.n; var sum = [['Новых сотрудников', n.emp],['Новых ответственных', n.people],['Тестов добавлено', n.tests],['Недель адаптации (новых)', n.ad],['Дней трекера', n.track],['Ротаций', n.rot],['Записей 2С', n.c2],['Строк групп недели', n.wkrows],['Слотов плана 2С', n.sched],['Строк факта 2С', n.fact]].filter(function(x){ return x[1]; });
+  return {kind:kind, label:TM_XLABEL[kind]+(info?' · '+info:''), file:fname||'', sum:sum, warn:X.warn.filter(function(v,i,a){ return a.indexOf(v)===i; }), docs:tmXRows(X).length, X:X}; }
+/* для загрузки строк, которые Claude забирает из Метабейса через браузер: tmImportRows('mb-fact', [[шапка],[строка]...], {which, mon, month}) */
+window.tmImportRows = function(kind, aoa, opt){ if(!tmAdmin()) return 'нужны права администратора'; TMX = tmXBuild(kind, null, aoa, opt||{}, 'Метабейс'); S.view = 'tm-imp'; render(); return TMX.sum; };
+function tmImpView(){ if(!tmAdmin()) return '<section class="card"><p class="muted" style="margin:0">Загрузка данных — только у администратора.</p></section>';
+  var x = TMX; var busy = S.ui.tmXBusy;
+  var pick = '<section class="card"><h2>Файл</h2><p class="hint" style="margin:0">Можно загружать: ваши таблицы «Адаптация стажёров ВЗ/КЦ», «План ротации», «Бланк 2С», «2С ВЗ / 2С КЦ» — и выгрузки из Метабейса (xlsx или csv): 3917 «Проверка вторых стульев по графику» (факт 2С), 145 «AC Выполнение плана сбора по менеджерам» (% плана), 970 «AC - График взыск» и 1007 «График смен КЦ». Тип файла определяется сам. Сначала покажу, что будет записано, — в базу ничего не попадёт, пока вы не нажмёте «Записать».</p>'+
+    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Для выгрузки 145: какой %', tmSel('tx-which', [['cur','текущий'],['start','старт недели']], 'cur'), 160)+tmFld('Неделя для 145 (пн)', '<input id="tx-mon" class="input" data-keep type="date" value="'+esc(f('tx-mon', tmWeek()))+'">', 150)+tmFld('Месяц для графика смен', '<input id="tx-month" class="input" data-keep type="month" value="'+esc(f('tx-month', tmToday().slice(0,7)))+'">', 150)+'</div>'+
+    '<div class="row">'+(busy ? '<span class="chip warn">Читаю файл…</span>' : '<label class="btn primary file">Выбрать файл<input type="file" accept=".xlsx,.xls,.csv" data-act-change="tm-x-file" aria-label="Файл Excel или CSV"></label>')+'</div></section>';
+  var prev = x ? '<section class="card" style="border-color:var(--amber)"><h2>'+esc(x.label)+'</h2>'+(x.file?'<p class="small muted" style="margin:0">'+esc(x.file)+'</p>':'')+
+    (x.sum.length && x.docs ? '<div class="kpis">'+x.sum.map(function(s){ return '<div class="kpi card tight"><div class="v">'+s[1]+'</div><div class="small muted">'+esc(s[0])+'</div></div>'; }).join('')+'</div>' : '<p style="margin:0">Нового в файле нет — всё уже загружено, записывать нечего.</p>')+
+    (x.warn.length ? '<div class="stack" style="gap:4px"><b>Обратите внимание</b>'+x.warn.slice(0,30).map(function(w){ return '<span class="small">• '+esc(w)+'</span>'; }).join('')+'</div>' : '')+
+    '<div class="row"><button class="btn primary" type="button" data-act="tm-x-go"'+(busy||!x.docs?' disabled':'')+'>Записать в базу</button><button class="btn" type="button" data-act="tm-x-cancel">Отмена</button><span class="small muted">Изменится записей в базе: '+x.docs+'</span></div></section>' : '';
+  var hist = Object.keys(TM.imp).map(function(k){ return Object.assign({id:k}, TM.imp[k]); }).sort(function(a,b){ return (b.at||0)-(a.at||0); }).slice(0, 12);
+  return tmHead('Загрузка данных', 'Таблицы и выгрузки → сайт')+pick+prev+(hist.length ? '<section class="card"><h2>Загруженные выгрузки</h2><div class="table-wrap"><table><thead><tr><th>Что</th><th>Отдел</th><th>Период</th><th>Строк</th><th>Когда</th></tr></thead><tbody>'+hist.map(function(h){ return '<tr><td>'+esc(h.kind==='fact'?'Факт 2С':h.kind==='sched'?'График смен':h.kind)+'</td><td>'+esc(tmDeptName(h.dept))+'</td><td>'+esc(h.mon?'неделя '+tmDMY(h.mon):h.month||'')+'</td><td>'+((h.rows||[]).length)+'</td><td>'+(h.at?fmtTime(h.at):'')+'</td></tr>'; }).join('')+'</tbody></table></div></section>' : ''); }
+var TMA8 = {
+  'tm-x-go': function(){ if(!TMX) return; S.ui.tmXBusy = true; render(); tmXWrite(TMX.X).then(function(n){ S.ui.tmXBusy = false; toast('Записано документов: '+n); TMX = null; render(); }, function(e){ S.ui.tmXBusy = false; toast('Не удалось записать: '+((e && e.message)||'ошибка')); render(); }); },
+  'tm-x-cancel': function(){ TMX = null; render(); }
+};
+var TMC5 = {
+  'tm-x-file': function(el){ var file = el.files && el.files[0]; if(!file) return; S.ui.tmXBusy = true; render();
+    tmXRun(file, {which:f('tx-which','cur'), mon:tmMon(f('tx-mon', tmWeek()) || tmWeek()), month:f('tx-month', tmToday().slice(0,7))}).then(function(x){ S.ui.tmXBusy = false; TMX = x; render(); }, function(e){ S.ui.tmXBusy = false; toast((e && e.message) || 'Не удалось разобрать файл'); render(); }); }
+};
+
+Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8);
+Object.assign(TMC, TMC2, TMC5);
+Object.assign(A, TMA); Object.assign(CHANGE, TMC);
+
 /* ---------- boot ---------- */
 render();
 if(!window.supabase || !CFG.url || !CFG.anonKey || /ВСТАВЬТЕ|XXXX/.test(CFG.url + CFG.anonKey)){
@@ -4370,6 +5257,7 @@ if(!window.supabase || !CFG.url || !CFG.anonKey || /ВСТАВЬТЕ|XXXX/.test(
     S.db.collection(c[0]).onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ o[d.id]=d.data(); }); S[c[1]]=o; S.loaded[c[0]]=true; if(c[0]==='interns'){ checkApproved(); checkSuspended(); if(S.role==='intern' && me() && me().groupId!==S.rtGid) startRealtime(); } if((c[0]==='groups' || c[0]==='interns') && S.role==='intern') applyDir(); if(c[0]==='live') followLive(); schedule(); });
   });
   S.db.collection('surveys').onSnapshot(function(snap){ S.surveys = snap.docs.map(function(d){ return d.data(); }); schedule(); });
+  TM_COLS.forEach(function(c){ S.db.collection(c[0]).onSnapshot(function(snap){ var o = {}; snap.docs.forEach(function(d){ o[d.id] = d.data(); }); TM[c[1]] = o; S.loaded[c[0]] = true; schedule(); }); });
   startRealtime();
   sb.auth.onAuthStateChange(function(ev){ if(ev==='SIGNED_IN' || ev==='TOKEN_REFRESHED') startRealtime(); else if(ev==='SIGNED_OUT') setTimeout(sessionEnded, 0); });
   setInterval(pollLive, 3000);
