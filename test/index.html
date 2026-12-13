@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-13k';
+var BUILD = '2026-12-14a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1518,6 +1518,8 @@ function navItem(id, label, extra){
 function viewShell(){
   var side, body, b = brand();
   /* развилка тренера: «Стажировка» или «Сопровождение»; СВ и руководители видят только сопровождение */
+  /* третья развилка «Сбор 2С» — только администратор */
+  if(S.role==='trainer' && tmMode()==='plan'){ if(tmAdmin()) return plShell(); S.ui.mode = 'team'; }
   if(S.role==='staff' || (S.role==='trainer' && tmMode()==='team')) return tmShell();
   if(S.role==='trainer' && !tmMode()) return tmChooser();
   if(S.role==='trainer' && S.view==='t-settings' && !S.adm) S.view = 't-access';
@@ -4519,10 +4521,12 @@ function tmChooser(){ var b = brand();
   return '<div class="login"><div class="login-card" style="max-width:560px"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+
     '<div class="stack" style="gap:6px"><h1>С чем работаем?</h1><p class="muted" style="margin:0">Выбор запомнится на этом устройстве. Переключиться можно в меню слева.</p></div>'+
     '<div class="stack" style="gap:12px"><button class="btn primary" type="button" data-act="tm-mode" data-m="intern" style="min-height:64px;justify-content:flex-start;text-align:left"><span class="stack" style="gap:2px"><b>Тренер для стажёров</b><small style="opacity:.8">Стажировка: группы, план, презентации, тесты, итоги</small></span></button>'+
-    '<button class="btn outline" type="button" data-act="tm-mode" data-m="team" style="min-height:64px;justify-content:flex-start;text-align:left"><span class="stack" style="gap:2px"><b>Сопровождение</b><small style="opacity:.8">Адаптация после стажировки, ротации, 2С</small></span></button></div>'+
+    '<button class="btn outline" type="button" data-act="tm-mode" data-m="team" style="min-height:64px;justify-content:flex-start;text-align:left"><span class="stack" style="gap:2px"><b>Сопровождение</b><small style="opacity:.8">Адаптация после стажировки, ротации, 2С</small></span></button>'+
+    (tmAdmin() ? '<button class="btn outline" type="button" data-act="tm-mode" data-m="plan" style="min-height:64px;justify-content:flex-start;text-align:left"><span class="stack" style="gap:2px"><b>Сбор 2С</b><small style="opacity:.8">План 2С на неделю: смены, обеды, черновик и правки — только администратор</small></span></button>' : '')+'</div>'+
     '<button class="btn" type="button" data-act="logout">Выйти</button></div></div>'; }
-function tmModeSwitch(){ if(S.role!=='trainer') return ''; var team = tmMode()==='team';
-  return '<button type="button" class="btn sm" data-act="tm-mode" data-m="'+(team?'intern':'team')+'" style="margin:0 0 12px;width:100%;background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.18)">'+(team?'← Стажировка':'Сопровождение →')+'</button>'; }
+function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() || 'intern';
+  var all = [['intern','← Стажировка'],['team','Сопровождение'],['plan','Сбор 2С']].filter(function(x){ return x[0]!==cur && (x[0]!=='plan' || tmAdmin()); });
+  return '<div class="stack" style="gap:6px;margin:0 0 12px">'+all.map(function(x){ return '<button type="button" class="btn sm" data-act="tm-mode" data-m="'+x[0]+'" style="width:100%;background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.18)">'+(x[0]==='intern' ? x[1] : x[1]+' →')+'</button>'; }).join('')+'</div>'; }
 var TM_NAV = [['tm-home','Сводка'],['tm-ad','Адаптация'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Контроль норм'],['tm-emp','Сотрудники'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; return true; }
 function tmShell(){
@@ -4544,7 +4548,7 @@ function tmShell(){
 
 /* ---------- действия ---------- */
 var TMA = {
-  'tm-mode': function(el){ tmModeSet(el.dataset.m); S.view = el.dataset.m==='team' ? 'tm-home' : 't-access'; render(); window.scrollTo(0,0); },
+  'tm-mode': function(el){ var m = el.dataset.m; tmModeSet(m); S.view = m==='team' ? 'tm-home' : m==='plan' ? 'pl-week' : 't-access'; render(); window.scrollTo(0,0); },
   'tm-sub': function(el){ S.ui['tmSub_'+el.dataset.k] = el.dataset.v; render(); },
   'tm-wk': function(el){ var n = Number(el.dataset.d); S.ui.tmWeek = n ? tmAdd(tmWeek(), n) : tmCurWeek(); render(); },
   'tm-card': function(el){ S.ui.tmCardBack = S.view==='tm-card' ? (S.ui.tmCardBack||'tm-emp') : S.view; S.ui.tmCard = el.dataset.id; S.view = 'tm-card'; render(); window.scrollTo(0,0); },
@@ -5109,8 +5113,9 @@ function tmXDetect(wb){ var n = wb.SheetNames.map(function(x){ return tmNorm(x);
   if(/ученик/.test(h) && /второго стула/.test(h)) return 'mb-fact';
   if(/сумма сбора/.test(h) && /план/.test(h)) return 'mb-plan';
   if(/фио/.test(h) && (/отдел|раздел/.test(h)) && /\|1\||\|01\|/.test('|'+h+'|')) return 'mb-sched';
+  if(wb.SheetNames.some(function(nm){ return plIsLunch(tmAoa(wb.Sheets[nm])); })) return 'kc-lunch';
   return ''; }
-var TM_XLABEL = {adapt:'Адаптация стажёров (ВЗ или КЦ)', rot:'План ротации', c2blank:'Бланк 2С (журнал, группы недели)', c2dept:'2С ВЗ / 2С КЦ (план 2С, группы, сотрудники, контроль)', 'mb-fact':'Метабейс 3917 «Проверка вторых стульев по графику»', 'mb-plan':'Метабейс 145 «AC Выполнение плана сбора по менеджерам»', 'mb-sched':'Метабейс «График смен» (970 ВЗ / 1007 КЦ)'};
+var TM_XLABEL = {adapt:'Адаптация стажёров (ВЗ или КЦ)', rot:'План ротации', c2blank:'Бланк 2С (журнал, группы недели)', c2dept:'2С ВЗ / 2С КЦ (план 2С, группы, сотрудники, контроль)', 'mb-fact':'Метабейс 3917 «Проверка вторых стульев по графику»', 'mb-plan':'Метабейс 145 «AC Выполнение плана сбора по менеджерам»', 'mb-sched':'Метабейс «График смен» (970 ВЗ / 1007 КЦ)', 'kc-lunch':'Обеденное расписание КЦ (Google-таблица)'};
 function tmXAdapt(wb, X){ var sh = function(n){ var k = wb.SheetNames.filter(function(x){ return tmNorm(x)===tmNorm(n); })[0]; return k ? tmAoa(wb.Sheets[k]) : null; };
   var dept = sh('Тест БП') || sh('Тест Софт') ? 'vz' : 'kc';
   var resp = sh('Ответственные'); if(resp){ var h = tmXHead(resp, ['ФИО','Роль']); if(h) resp.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'ФИО')); if(!nm) return; X.person(nm, tmXRole(h.get(l,'Роль')), dept, {prio:Number(h.get(l,'Приоритет'))||null, projects:tmXStr(h.get(l,'Проекты'))}); }); }
@@ -5227,23 +5232,23 @@ function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Операто
     var d = (X.E[eid]||{}).dept || 'vz'; var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; r[which] = Math.round(pct*10)/10; if(!(X.E[eid]||{}).mid && mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } n++; });
   X.n.wkrows += n; if(!n) X.warn.push('Ни один оператор из выгрузки не найден в группах недели '+tmDMY(mon)+'. Сначала соберите группы недели.'); }
 /* Метабейс: графики смен (970 / 1007) — храним по месяцам */
-function tmXSched(aoa, X, month){ var h = tmXHead(aoa, ['ФИО']); if(!h) return; var hd = aoa[h.row]; var dayCols = []; hd.forEach(function(c, i){ var s = tmXStr(c); if(/^\d{1,2}$/.test(s)) dayCols.push([Number(s), i]); });
+function tmXSched(aoa, X, month){ var h = tmXHead(aoa, ['ФИО']); if(!h) return; var hd = aoa[h.row]; var kcFile = hd.some(function(c){ return tmNorm(c)==='раздел'; }); var dayCols = []; hd.forEach(function(c, i){ var s = tmXStr(c); if(/^\d{1,2}$/.test(s)) dayCols.push([Number(s), i]); });
   var by = {}; aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'ФИО менеджера') || h.get(l,'ФИО')); if(!nm) return; var mid = tmXStr(h.get(l,'ИД менеджера') || h.get(l,'ID')); var dep = tmXStr(h.get(l,'Отдел') || h.get(l,'Раздел'));
-    var eid = tmFindEmp(nm.replace(/\s+(БП|Софт\+?|Hard|КЦ)$/i,''), null, mid); var d = eid ? (TM.emp[eid].dept||'vz') : (/кц/i.test(dep) ? 'kc' : 'vz'); var key = 'sched-'+d+'-'+month;
+    var eid = tmFindEmp(nm.replace(/\s+(БП|Софт\+?|Hard|КЦ)$/i,''), null, mid); var d = eid ? (TM.emp[eid].dept||'vz') : (kcFile || /кц/i.test(dep) ? 'kc' : 'vz'); var key = 'sched-'+d+'-'+month;
     var o = by[key] || (by[key] = {kind:'sched', dept:d, month:month, rows:[], at:Date.now()}); var days = {}; dayCols.forEach(function(dc){ var v = tmXStr(l[dc[1]]); if(v) days[dc[0]] = v; }); o.rows.push({name:nm, mid:mid, emp:eid||'', dept:dep, days:days, lunch:tmXNum(h.get(l,'Обед за период'))}); });
   Object.keys(by).forEach(function(k){ X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.sched += by[k].rows.length; }); }
 function tmXRun(file, opt){ return tmXlsx().then(function(){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ try{ res(XLSX.read(r.result, {type:'array', cellDates:false})); }catch(e){ rej({message:'Файл не читается как Excel/CSV: '+e.message}); } }; r.onerror = function(){ rej({message:'Не удалось прочитать файл'}); }; r.readAsArrayBuffer(file); }); })
   .then(function(wb){ var kind = opt.kind || tmXDetect(wb); if(!kind) throw {message:'Не понял, что это за файл. Поддерживаются таблицы адаптации, ротации, 2С и выгрузки Метабейса 145, 3917, 970, 1007.'}; return tmXBuild(kind, wb, null, opt, file.name); }); }
 function tmXBuild(kind, wb, aoa, opt, fname){ var X = tmXCtx(); var first = aoa || (wb ? tmAoa(wb.Sheets[wb.SheetNames[0]]) : []); var info = '';
   if(kind==='adapt') info = 'отдел '+tmDeptName(tmXAdapt(wb, X)); else if(kind==='rot') tmXRot(wb, X); else if(kind==='c2blank') tmXC2Blank(wb, X); else if(kind==='c2dept') info = 'отдел '+tmDeptName(tmXC2Dept(wb, X));
-  else if(kind==='mb-fact') tmXFact(first, X); else if(kind==='mb-plan') { tmXPlan(first, X, opt.which||'cur', opt.mon||tmWeek()); info = (opt.which==='start'?'старт':'текущий')+' % · неделя '+tmDMY(opt.mon||tmWeek()); } else if(kind==='mb-sched') { tmXSched(first, X, opt.month||tmToday().slice(0,7)); info = 'месяц '+(opt.month||tmToday().slice(0,7)); }
-  var n = X.n; var sum = [['Новых сотрудников', n.emp],['Новых ответственных', n.people],['Тестов добавлено', n.tests],['Недель адаптации (новых)', n.ad],['Дней трекера', n.track],['Ротаций', n.rot],['Записей 2С', n.c2],['Строк групп недели', n.wkrows],['Слотов плана 2С', n.sched],['Строк факта 2С', n.fact]].filter(function(x){ return x[1]; });
+  else if(kind==='mb-fact') tmXFact(first, X); else if(kind==='mb-plan') { tmXPlan(first, X, opt.which||'cur', opt.mon||tmWeek()); info = (opt.which==='start'?'старт':'текущий')+' % · неделя '+tmDMY(opt.mon||tmWeek()); } else if(kind==='kc-lunch') { info = plXLunch(wb, aoa, X, opt); } else if(kind==='mb-sched') { tmXSched(first, X, opt.month||tmToday().slice(0,7)); info = 'месяц '+(opt.month||tmToday().slice(0,7)); }
+  var n = X.n; var sum = [['Новых сотрудников', n.emp],['Новых ответственных', n.people],['Тестов добавлено', n.tests],['Недель адаптации (новых)', n.ad],['Дней трекера', n.track],['Ротаций', n.rot],['Записей 2С', n.c2],['Строк групп недели', n.wkrows],['Слотов плана 2С', n.sched],['Строк факта 2С', n.fact],['Строк обедов КЦ', n.lunch||0]].filter(function(x){ return x[1]; });
   return {kind:kind, label:TM_XLABEL[kind]+(info?' · '+info:''), file:fname||'', sum:sum, warn:X.warn.filter(function(v,i,a){ return a.indexOf(v)===i; }), docs:tmXRows(X).length, X:X}; }
 /* для загрузки строк, которые Claude забирает из Метабейса через браузер: tmImportRows('mb-fact', [[шапка],[строка]...], {which, mon, month}) */
-window.tmImportRows = function(kind, aoa, opt){ if(!tmAdmin()) return 'нужны права администратора'; TMX = tmXBuild(kind, null, aoa, opt||{}, 'Метабейс'); S.view = 'tm-imp'; render(); return TMX.sum; };
-function tmImpView(){ if(!tmAdmin()) return '<section class="card"><p class="muted" style="margin:0">Загрузка данных — только у администратора.</p></section>';
+window.tmImportRows = function(kind, aoa, opt){ if(!tmAdmin()) return 'нужны права администратора'; TMX = tmXBuild(kind, null, aoa, opt||{}, 'Метабейс'); if(tmMode()!=='plan') S.view = 'tm-imp'; render(); return TMX.sum; };
+function tmImpView(part){ if(!tmAdmin()) return '<section class="card"><p class="muted" style="margin:0">Загрузка данных — только у администратора.</p></section>';
   var x = TMX; var busy = S.ui.tmXBusy;
-  var pick = '<section class="card"><h2>Файл</h2><p class="hint" style="margin:0">Можно загружать: ваши таблицы «Адаптация стажёров ВЗ/КЦ», «План ротации», «Бланк 2С», «2С ВЗ / 2С КЦ» — и выгрузки из Метабейса (xlsx или csv): 3917 «Проверка вторых стульев по графику» (факт 2С), 145 «AC Выполнение плана сбора по менеджерам» (% плана), 970 «AC - График взыск» и 1007 «График смен КЦ». Тип файла определяется сам. Сначала покажу, что будет записано, — в базу ничего не попадёт, пока вы не нажмёте «Записать».</p>'+
+  var pick = '<section class="card"><h2>Файл</h2><p class="hint" style="margin:0">Можно загружать: ваши таблицы «Адаптация стажёров ВЗ/КЦ», «План ротации», «Бланк 2С», «2С ВЗ / 2С КЦ» — и выгрузки из Метабейса (xlsx или csv): 3917 «Проверка вторых стульев по графику» (факт 2С), 145 «AC Выполнение плана сбора по менеджерам» (% плана), 970 «AC - График взыск» и 1007 «График смен КЦ», а также «Обеденное расписание» КЦ (скачать из Google-таблицы как xlsx). Тип файла определяется сам. Сначала покажу, что будет записано, — в базу ничего не попадёт, пока вы не нажмёте «Записать».</p>'+
     '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Для выгрузки 145: какой %', tmSel('tx-which', [['cur','текущий'],['start','старт недели']], 'cur'), 160)+tmFld('Неделя для 145 (пн)', '<input id="tx-mon" class="input" data-keep type="date" value="'+esc(f('tx-mon', tmWeek()))+'">', 150)+tmFld('Месяц для графика смен', '<input id="tx-month" class="input" data-keep type="month" value="'+esc(f('tx-month', tmToday().slice(0,7)))+'">', 150)+'</div>'+
     '<div class="row">'+(busy ? '<span class="chip warn">Читаю файл…</span>' : '<label class="btn primary file">Выбрать файл<input type="file" accept=".xlsx,.xls,.csv" data-act-change="tm-x-file" aria-label="Файл Excel или CSV"></label>')+'</div></section>';
   var prev = x ? '<section class="card" style="border-color:var(--amber)"><h2>'+esc(x.label)+'</h2>'+(x.file?'<p class="small muted" style="margin:0">'+esc(x.file)+'</p>':'')+
@@ -5251,7 +5256,8 @@ function tmImpView(){ if(!tmAdmin()) return '<section class="card"><p class="mut
     (x.warn.length ? '<div class="stack" style="gap:4px"><b>Обратите внимание</b>'+x.warn.slice(0,30).map(function(w){ return '<span class="small">• '+esc(w)+'</span>'; }).join('')+'</div>' : '')+
     '<div class="row"><button class="btn primary" type="button" data-act="tm-x-go"'+(busy||!x.docs?' disabled':'')+'>Записать в базу</button><button class="btn" type="button" data-act="tm-x-cancel">Отмена</button><span class="small muted">Изменится записей в базе: '+x.docs+'</span></div></section>' : '';
   var hist = Object.keys(TM.imp).map(function(k){ return Object.assign({id:k}, TM.imp[k]); }).sort(function(a,b){ return (b.at||0)-(a.at||0); }).slice(0, 12);
-  return tmHead('Загрузка данных', 'Таблицы и выгрузки → сайт')+pick+prev+(hist.length ? '<section class="card"><h2>Загруженные выгрузки</h2><div class="table-wrap"><table><thead><tr><th>Что</th><th>Отдел</th><th>Период</th><th>Строк</th><th>Когда</th></tr></thead><tbody>'+hist.map(function(h){ return '<tr><td>'+esc(h.kind==='fact'?'Факт 2С':h.kind==='sched'?'График смен':h.kind)+'</td><td>'+esc(tmDeptName(h.dept))+'</td><td>'+esc(h.mon?'неделя '+tmDMY(h.mon):h.month||'')+'</td><td>'+((h.rows||[]).length)+'</td><td>'+(h.at?fmtTime(h.at):'')+'</td></tr>'; }).join('')+'</tbody></table></div></section>' : ''); }
+  if(part==='plan') return pick+prev;
+  return tmHead('Загрузка данных', 'Таблицы и выгрузки → сайт')+pick+prev+(hist.length ? '<section class="card"><h2>Загруженные выгрузки</h2><div class="table-wrap"><table><thead><tr><th>Что</th><th>Отдел</th><th>Период</th><th>Строк</th><th>Когда</th></tr></thead><tbody>'+hist.map(function(h){ return '<tr><td>'+esc(h.kind==='fact'?'Факт 2С':h.kind==='sched'?'График смен':h.kind==='kclunch'?'Обеды КЦ':h.kind)+'</td><td>'+esc(tmDeptName(h.dept))+'</td><td>'+esc(h.mon?'неделя '+tmDMY(h.mon):h.month||'')+'</td><td>'+((h.rows||[]).length)+'</td><td>'+(h.at?fmtTime(h.at):'')+'</td></tr>'; }).join('')+'</tbody></table></div></section>' : ''); }
 var TMA8 = {
   'tm-x-go': function(){ if(!TMX) return; S.ui.tmXBusy = true; render(); tmXWrite(TMX.X).then(function(n){ S.ui.tmXBusy = false; toast('Записано документов: '+n); TMX = null; render(); }, function(e){ S.ui.tmXBusy = false; toast('Не удалось записать: '+((e && e.message)||'ошибка')); render(); }); },
   'tm-x-cancel': function(){ TMX = null; render(); }
@@ -5261,8 +5267,133 @@ var TMC5 = {
     tmXRun(file, {which:f('tx-which','cur'), mon:tmMon(f('tx-mon', tmWeek()) || tmWeek()), month:f('tx-month', tmToday().slice(0,7))}).then(function(x){ S.ui.tmXBusy = false; TMX = x; render(); }, function(e){ S.ui.tmXBusy = false; toast((e && e.message) || 'Не удалось разобрать файл'); render(); }); }
 };
 
-Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8);
-Object.assign(TMC, TMC2, TMC5);
+/* ================= «Сбор 2С» — третья развилка, только администратор =================
+   Этап 1: источники недели (смены 970/1007, обеды КЦ, группы и % на старт, адаптация, ротации) и смены ответственных.
+   Настройки — tmset/plan: {resp:{pid:{from,to,lunch,mode}}, thr:{lt50,lt80,lt100}} */
+/* смены ответственных по умолчанию — из присланного графика на 14–18.12 (время КЗ, пн–пт) */
+var PL_RESP_DEF = {
+  'Абрамович Евгений':['11:00','21:00','','after'], 'Аманжан Нурганым':['11:00','21:00','15:00-15:45','fixed'], 'Шилов Станислав':['11:00','21:00','15:00-15:45','fixed'],
+  'Нуржанова Айгерим':['08:00','18:00','13:00-13:45','fixed'], 'Талышинская Исмира':['08:00','18:00','12:00-12:45','fixed'], 'Арзиева Нуржан':['09:00','19:00','12:30-13:15','fixed'],
+  'Калиев Дамир':['09:00','19:00','13:00-13:45','fixed'], 'Нестеров Даниил':['09:00','19:00','13:30-14:15','fixed'], 'Матвеев Егор':['08:00','18:00','','unknown'],
+  'Фортуна Николай':['11:00','21:00','15:00-16:00','fixed'], 'Жаикова Жанель':['09:00','19:00','','free'], 'Нирша Алексей':['11:00','20:00','','free'], 'Каталкин Денис':['11:00','20:00','','free']
+};
+var PL_LMODE = [['fixed','обед в указанное время'],['after','обед после всех 2С'],['free','без фиксированного времени'],['unknown','обед не известен']];
+var PL_BRIEFS = {vz:[['БП','09:00'],['Софт','09:30'],['Софт+','10:00']], kc:[]};
+var PL_THR = {lt50:5, lt80:3, lt100:2};
+function plSet(){ return (TM.set||{}).plan || {}; }
+function plThr(){ return Object.assign({}, PL_THR, plSet().thr||{}); }
+function plRange(s){ var m = String(s||'').match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/); if(!m) return null; var a = +m[1]*60 + +m[2], b = +m[3]*60 + +m[4]; if(b<=a) b += 1440; return [a, b]; }
+function plRanges(s){ var out = [], re = /(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g, m; while((m = re.exec(String(s||'')))){ var r = plRange(m[0]); if(r) out.push(r); } return out; }
+function plRTxt(r){ return r ? tmHm(r[0])+'–'+tmHm(r[1]%1440) : ''; }
+/* имена в метах и таблицах пишут по-разному: «Амердинова Гульсанам БП», «Рабилям Зурдинова БП», «Кучер Лиана (ст)» — сравниваем по двум словам в любом порядке */
+function plNameKey(n){ var t = tmNorm(String(n||'').replace(/\([^)]*\)/g, ' ')).split(' ').filter(function(w){ return w && !/^(бп|софт|hard|хард|кц|ст|стажер|к24)$/.test(w); }); return t.slice(0, 2).sort().join(' '); }
+function plEmpDeptDocs(dt){ return ['vz','kc'].map(function(d){ return TM.imp['sched-'+d+'-'+dt.slice(0,7)]; }).filter(Boolean); }
+/* смена сотрудника на дату: {from,to,busy:[[a,b]],src} или null */
+function plEmpShift(eid, dt){ var e = TM.emp[eid] || {}; var key = plNameKey(e.name); var day = String(+dt.slice(8)); var res = null;
+  plEmpDeptDocs(dt).some(function(doc){ var r = (doc.rows||[]).filter(function(x){ return x.emp===eid || (e.mid && x.mid && String(x.mid)===String(e.mid)); })[0] || (doc.rows||[]).filter(function(x){ return key && plNameKey(x.name)===key; })[0];
+    if(!r) return false; var v = (r.days||{})[day]; if(!v) { res = {off:true, src:doc.dept==='kc'?'1007':'970'}; return true; }
+    var rr = plRanges(v); if(!rr.length){ res = {off:true, src:doc.dept==='kc'?'1007':'970', raw:v}; return true; } res = {from:rr[0][0], to:rr[0][1], busy:rr.slice(1), src:doc.dept==='kc'?'1007':'970', raw:v}; return true; });
+  var lu = plLunchRow(e.name, dt);
+  if(lu){ var sh = plRange(lu.shift); if((!res || res.off) && sh) res = {from:sh[0], to:sh[1], busy:[], src:'обеды КЦ'}; if(res && !res.off) res.busy = res.busy.concat(lu.lunch.map(plRange).filter(Boolean)); if(res) res.lunchRow = true; }
+  return res; }
+function plLunchRow(name, dt){ var doc = TM.imp['kclunch-'+dt.slice(0,7)]; if(!doc) return null; var key = plNameKey(name); if(!key) return null;
+  return (doc.rows||[]).filter(function(r){ return r.date===dt && plNameKey(r.name)===key; })[0] || null; }
+/* смена ответственного: сохранённая настройка или присланный график по умолчанию */
+function plRespCfg(p){ var s = (plSet().resp||{})[p.id]; if(s) return Object.assign({saved:true}, s);
+  var k = Object.keys(PL_RESP_DEF).filter(function(n){ return plNameKey(n)===plNameKey(p.name); })[0]; if(!k) return null; var v = PL_RESP_DEF[k];
+  return {from:v[0], to:v[1], lunch:v[2], mode:v[3], days:[0,1,2,3,4], def:true}; }
+function plRespShift(p, dt){ var c = plRespCfg(p); if(!c || !c.from || !c.to) return null; if((c.days||[0,1,2,3,4]).indexOf(tmWd(dt))<0) return {off:true};
+  var a = tmMin(c.from), b = tmMin(c.to); if(b<=a) b += 1440; var l = c.mode==='fixed' ? plRange(c.lunch) : null; return {from:a, to:b, busy:l?[l]:[], mode:c.mode}; }
+/* ---------- загрузка обеденного расписания КЦ (Google-таблица: блоки «14.12.2026 — Понедельник», шапка «ФИО / Смена / Обед 1 / Обед 2») ---------- */
+function plIsLunch(a){ a = a || []; var date = false, head = false; a.slice(0, 40).forEach(function(l){ var c0 = tmXStr(l[0]); if(/^\d{2}\.\d{2}\.\d{4}/.test(c0)) date = true; if(l.some(function(c){ return tmNorm(c)==='обед 1'; })) head = true; }); return date && head; }
+function plLunchParse(a, src){ var out = [], dt = '', hd = null;
+  (a||[]).forEach(function(l){ var c0 = tmXStr(l[0]); var m = c0.match(/^(\d{2})\.(\d{2})\.(\d{4})/); if(m){ dt = m[3]+'-'+m[2]+'-'+m[1]; hd = null; return; }
+    var nl = l.map(function(c){ return tmNorm(c); }); if(nl.indexOf('фио')>=0){ hd = {}; nl.forEach(function(c, i){ hd[c] = i; }); return; }
+    if(!dt || !hd) return; var name = tmXStr(l[hd['фио']]); if(!name) return;
+    var lunch = [], brk = []; Object.keys(hd).forEach(function(k){ var v = tmXStr(l[hd[k]]); if(!plRange(v)) return; if(/^обед/.test(k)) lunch.push(v); else if(/^перерыв/.test(k)) brk.push(v); });
+    out.push({date:dt, name:name, shift:tmXStr(l[hd['смена']]), sched:tmXStr(l[hd['график']]), grp:tmXStr(l[hd['отдел']!=null ? hd['отдел'] : hd['язык']]), lunch:lunch, brk:brk, src:src||''}); });
+  return out; }
+function plXLunch(wb, aoa, X, opt){ var parts = [];
+  if(wb) wb.SheetNames.forEach(function(nm){ var a = tmAoa(wb.Sheets[nm]); if(plIsLunch(a)) parts.push([nm, a]); }); else parts.push([(opt||{}).src || 'таблица', aoa]);
+  var rows = []; parts.forEach(function(p){ rows = rows.concat(plLunchParse(p[1], p[0])); });
+  var by = {}; rows.forEach(function(r){ (by[r.date.slice(0,7)] = by[r.date.slice(0,7)] || []).push(r); });
+  Object.keys(by).forEach(function(mo){ var key = 'kclunch-'+mo; var nw = by[mo]; var cur = (X.imp[key] || TM.imp[key] || {}).rows || [];
+    var drop = {}; nw.forEach(function(r){ drop[r.src+'|'+r.date] = 1; }); var keep = cur.filter(function(r){ return !drop[r.src+'|'+r.date]; });
+    X.imp[key] = {kind:'kclunch', dept:'kc', month:mo, rows:keep.concat(nw), at:Date.now()}; X.mark('tmimp/'+key); });
+  X.n.lunch = (X.n.lunch||0) + rows.length; if(!rows.length) X.warn.push('В таблице не нашёл строк с обедами.');
+  return 'листы: '+parts.map(function(p){ return p[0]; }).join(', ')+' · месяцы: '+Object.keys(by).join(', '); }
+/* ---------- оболочка ---------- */
+var PL_NAV = [['pl-week','Неделя: источники'],['pl-resp','Смены и правила']];
+function plShell(){ var b = brand(); var d = tmDept();
+  if(!/^pl-/.test(S.view||'') || !PL_NAV.some(function(n){ return n[0]===S.view; })) S.view = 'pl-week';
+  var side = '<nav class="side" aria-label="Разделы сбора 2С"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сбор 2С</small></div></div>'+tmModeSwitch()+
+    '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>'+
+    '<div class="nav">'+PL_NAV.map(function(n){ return navItem(n[0], n[1]); }).join('')+'</div>'+
+    themeSw()+'<div class="me"><div class="ava amber">А</div><div class="who"><b>Администратор</b><small>Полные права</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
+  var body; try{ body = ({'pl-week':plWeekView, 'pl-resp':plRespView}[S.view] || plWeekView)(); }catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
+  return '<div class="shell">'+side+'<main class="main"><div class="wrap"><div class="stack" style="gap:16px">'+body+'</div></div></main></div>'; }
+/* ---------- неделя: что загружено ---------- */
+function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDays(mon); var wd = days.slice(0, 5); var w = tmWk(d, mon) || {}; var rows = w.rows || {};
+  var eids = Object.keys(rows); var withStart = eids.filter(function(e){ return rows[e].start!=null && rows[e].start!==''; }); var low = withStart.filter(function(e){ return +rows[e].start < 100; });
+  var ok = function(t){ return tmChip(t, 'ok'); }, bad = function(t){ return tmChip(t, 'bad'); }, warn = function(t){ return tmChip(t, 'warn'); };
+  var tr = [];
+  tr.push(['Группы недели', eids.length ? ok(eids.length+' сотрудн.') : bad('нет'), eids.length ? '' : 'Соберите группы недели (файл «2С '+tmDeptName(d)+'» или вручную в «Сопровождении»).', 'файл «2С '+tmDeptName(d)+'» / «Группы недели»']);
+  tr.push(['% плана на старт недели', !eids.length ? '—' : withStart.length===eids.length ? ok('у всех '+withStart.length) : withStart.length ? warn(withStart.length+' из '+eids.length) : bad('нет'), withStart.length ? 'ниже 100%: <b>'+low.length+'</b> — они идут в план; от 100% — резерв у руководителя направления' : '', d==='kc' ? 'мета 87 (дашборд 4)' : 'мета 145 (дашборд 11)']);
+  var cnt = wd.map(function(dt){ return eids.filter(function(e){ var s = plEmpShift(e, dt); return s && !s.off; }).length; });
+  var anyShift = eids.filter(function(e){ return wd.some(function(dt){ return !!plEmpShift(e, dt); }); });
+  var schedDocs = {}; days.forEach(function(dt){ plEmpDeptDocs(dt).forEach(function(doc){ if(doc.dept===d) schedDocs[doc.month] = doc; }); });
+  var sd = Object.keys(schedDocs).map(function(k){ return schedDocs[k]; });
+  tr.push(['Смены сотрудников', !sd.length ? bad('не загружены') : anyShift.length===eids.length ? ok('найдены у всех') : warn('найдены у '+anyShift.length+' из '+eids.length), 'в смене по дням: '+wd.map(function(dt, i){ return TM_DAYS[i]+' '+cnt[i]; }).join(' · ')+(sd.length ? '<br><span class="muted">загружено: '+sd.map(function(x){ return x.month+' — '+(x.at?fmtTime(x.at):''); }).join(', ')+'</span>' : ''), d==='kc' ? 'мета 1007 «График смен КЦ»' : 'мета 970 «AC - График взыск» (обеды внутри)']);
+  if(d==='kc'){ var ld = days.map(function(dt){ return TM.imp['kclunch-'+dt.slice(0,7)]; }).filter(function(v, i, a){ return v && a.indexOf(v)===i; });
+    var lc = wd.map(function(dt){ return eids.filter(function(e){ return !!plLunchRow((TM.emp[e]||{}).name, dt); }).length; });
+    tr.push(['Обеды КЦ', !ld.length ? bad('не загружены') : ok('загружены'), 'с обедом по дням: '+wd.map(function(dt, i){ return TM_DAYS[i]+' '+lc[i]; }).join(' · ')+(ld.length ? '<br><span class="muted">листы: '+esc([].concat.apply([], ld.map(function(x){ return (x.rows||[]).map(function(r){ return r.src; }); })).filter(function(v, i, a){ return v && a.indexOf(v)===i; }).join(', '))+'</span>' : ''), 'Google-таблица «Обеденное расписание»']); }
+  var ppl = tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }); var noCfg = ppl.filter(function(p){ return !plRespCfg(p); }); var defCfg = ppl.filter(function(p){ var c = plRespCfg(p); return c && c.def; });
+  var noLunch = ppl.filter(function(p){ var c = plRespCfg(p); return c && c.mode==='unknown'; });
+  tr.push(['Смены ответственных', noCfg.length ? warn('нет у '+noCfg.length+' из '+ppl.length) : ok('у всех '+ppl.length), (noCfg.length ? 'нет смены: '+esc(noCfg.map(function(p){ return p.name; }).join(', '))+'<br>' : '')+(noLunch.length ? 'обед не известен: '+esc(noLunch.map(function(p){ return p.name; }).join(', '))+'<br>' : '')+(defCfg.length ? '<span class="muted">из присланного графика, ещё не сохранены: '+defCfg.length+'</span>' : ''), '«Смены и правила»']);
+  var ads = tmAdList(d, mon); tr.push(['Адаптация недели', ads.length ? ok(ads.length+' стажёр.') : tmChip('нет'), ads.length ? 'часы ответственных на адаптации вычтутся из времени под 2С' : '', '«Сопровождение» → «Адаптация»']);
+  if(d==='vz'){ var sun = days[6]; var rots = Object.keys(TM.rot).map(function(k){ return TM.rot[k]; }).filter(function(r){ return r.start && r.start<=sun && (r.end||r.start)>=mon; }); tr.push(['Ротации недели', rots.length ? ok(rots.length) : tmChip('нет'), '', '«Сопровождение» → «Ротации»']); }
+  var miss = eids.filter(function(e){ return anyShift.indexOf(e)<0; });
+  var missCard = sd.length && miss.length ? '<section class="card"><h2>Не нашёл смену на пн–пт ('+miss.length+')</h2><p class="hint" style="margin:0">Сотрудник есть в группах недели, но в графике '+(d==='kc'?'1007 и в обедах КЦ':'970')+' его нет — или у него выходные всю неделю, или имя/ID записаны иначе. Сопоставляю по ID менеджера, потом по имени и фамилии в любом порядке.</p><p class="small" style="margin:0">'+esc(miss.map(function(e){ return tmEName(e); }).sort().join(', '))+'</p></section>' : '';
+  return tmHead('Сбор 2С · '+tmDeptName(d), 'Шаг 1 из 3: проверить, что все источники на неделю загружены. Дальше — черновик плана и правки.', tmWeekPick())+
+    '<section class="card"><h2>Источники на неделю</h2><div class="table-wrap"><table><thead><tr><th>Что</th><th>Состояние</th><th>Подробно</th><th>Откуда</th></tr></thead><tbody>'+tr.map(function(r){ return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td class="small">'+r[2]+'</td><td class="small muted">'+r[3]+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+    '<p class="hint" style="margin:0">Обновить из мет и Google-таблиц: напишите Claude «обнови» — он заберёт 970, 1007, обеды КЦ и % плана через ваш Chrome и загрузит сюда. Или загрузите файл ниже.</p></section>'+missCard+tmImpView('plan'); }
+/* ---------- смены ответственных и правила ---------- */
+function plRespView(){ var d = tmDept(); var ppl = tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }); var th = plThr();
+  var tr = ppl.map(function(p){ var c = plRespCfg(p) || {}; var k = 'pr-'+p.id+'-';
+    return '<tr><td><b>'+esc(p.name)+'</b><br><span class="small muted">'+esc(TM_ROLES[p.role]||'')+(p.projects&&p.projects.length?' · '+esc(p.projects.join(', ')):'')+'</span></td>'+
+      '<td><input id="'+k+'from" class="input" data-keep type="time" style="min-width:100px" value="'+esc(f(k+'from', c.from||''))+'" aria-label="Смена с"></td><td><input id="'+k+'to" class="input" data-keep type="time" style="min-width:100px" value="'+esc(f(k+'to', c.to||''))+'" aria-label="Смена по"></td>'+
+      '<td style="min-width:210px">'+tmSel(k+'mode', PL_LMODE, c.mode||'unknown')+'<div style="margin-top:6px">'+tmInp(k+'lunch', c.lunch||'', 'время обеда, напр. 13:00-13:45')+'</div></td>'+
+      '<td>'+(c.saved ? tmChip('сохранено','ok') : c.def ? tmChip('из графика','warn') : tmChip('нет','bad'))+'</td></tr>'; }).join('');
+  return tmHead('Смены ответственных и правила · '+tmDeptName(d), 'Время — по Казахстану. Смена одинаковая на пн–пт. Если у человека другой график на неделю — поправьте здесь перед сбором.')+
+    '<section class="card"><h2>Смены ответственных</h2><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>С</th><th>По</th><th>Обед</th><th></th></tr></thead><tbody>'+tr+'</tbody></table></div>'+
+    '<p class="hint" style="margin:0">«Из графика» — подставлено из присланного графика на 14–18.12, ещё не сохранено. «Обед после всех 2С» — черновик не ставит обед, он идёт после последней 2С. «Без фиксированного времени» — обед сам выбирает окно между 2С.</p>'+
+    '<div class="row"><button class="btn primary" type="button" data-act="pl-resp-save">Сохранить смены</button></div></section>'+
+    '<section class="card"><h2>Правила сбора</h2><div class="stack small" style="gap:6px">'+
+    '<span>• В план берём только тех, у кого на старте недели <b>ниже 100%</b>, начиная с самых низких. От 100% — резерв у руководителя направления, вне плана.</span>'+
+    '<span>• Каждая 2С — '+tmMain().slot+' мин, между 2С у ответственного — 20 мин. Тренер начинает с начала смены, СВ и руководитель — через 45 мин после начала.</span>'+
+    '<span>• Утром сначала стажёры и испытательные. Испытательные — к руководителям, «рост 20%», не меньше 3 встреч в неделю, утренние слоты.</span>'+
+    '<span>• Не ставим 2С на обеды (сотрудника и ответственного), брифы, адаптацию и вне смены. Последняя 2С заканчивается до конца смены сотрудника.</span>'+
+    (PL_BRIEFS[d].length ? '<span>• Брифы пн, ср, пт по 30 мин: '+PL_BRIEFS[d].map(function(b){ return b[0]+' '+b[1]; }).join(', ')+'.</span>' : '')+'</div>'+
+    '<h3 style="margin:8px 0 0">Сколько 2С в неделю по % на старте</h3><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+
+    tmFld('ниже 50%', '<input id="pl-thr-lt50" class="input" data-keep type="number" min="0" max="7" value="'+esc(f('pl-thr-lt50', th.lt50))+'">', 110)+
+    tmFld('50–80%', '<input id="pl-thr-lt80" class="input" data-keep type="number" min="0" max="7" value="'+esc(f('pl-thr-lt80', th.lt80))+'">', 110)+
+    tmFld('80–100%', '<input id="pl-thr-lt100" class="input" data-keep type="number" min="0" max="7" value="'+esc(f('pl-thr-lt100', th.lt100))+'">', 110)+
+    '<button class="btn primary" type="button" data-act="pl-thr-save">Сохранить</button></div></section>'; }
+function plSaveSet(patch){ var m = clone(plSet()); Object.keys(patch).forEach(function(k){ m[k] = patch[k]; }); return tmBackup('tmset/plan').then(function(){ return tmSave('tmset/plan', m); }); }
+var PLA = {
+  'pl-resp-save': function(){ var d = tmDept(); var all = clone(plSet().resp || {}); var bad = [];
+    tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).forEach(function(p){ var c = plRespCfg(p) || {}; var k = 'pr-'+p.id+'-';
+      var o = {from:f(k+'from', c.from||''), to:f(k+'to', c.to||''), mode:f(k+'mode', c.mode||'unknown'), lunch:f(k+'lunch', c.lunch||''), days:c.days||[0,1,2,3,4]};
+      if(!o.from && !o.to) return; if(o.mode==='fixed' && !plRange(o.lunch)) bad.push(p.name); all[p.id] = o; });
+    if(bad.length){ toast('Укажите время обеда (например 13:00-13:45): '+bad.join(', ')); return; }
+    plSaveSet({resp:all}).then(function(){ toast('Смены сохранены'); render(); }); },
+  'pl-thr-save': function(){ var t = {lt50:+f('pl-thr-lt50', plThr().lt50)||0, lt80:+f('pl-thr-lt80', plThr().lt80)||0, lt100:+f('pl-thr-lt100', plThr().lt100)||0};
+    plSaveSet({thr:t}).then(function(){ toast('Правила сохранены'); render(); }); }
+};
+var PLC = {};
+/* для загрузки строк, которые Claude забирает через Chrome: обеды КЦ — tmImportRows('kc-lunch', aoa, {src:'Обеды декабрь кр24'}) */
+Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, PLA);
+Object.assign(TMC, TMC2, TMC5, PLC);
 Object.assign(A, TMA); Object.assign(CHANGE, TMC);
 
 /* ---------- boot ---------- */
