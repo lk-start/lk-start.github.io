@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14a';
+var BUILD = '2026-12-14b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5274,12 +5274,12 @@ var TMC5 = {
 var PL_RESP_DEF = {
   'Абрамович Евгений':['11:00','21:00','','after'], 'Аманжан Нурганым':['11:00','21:00','15:00-15:45','fixed'], 'Шилов Станислав':['11:00','21:00','15:00-15:45','fixed'],
   'Нуржанова Айгерим':['08:00','18:00','13:00-13:45','fixed'], 'Талышинская Исмира':['08:00','18:00','12:00-12:45','fixed'], 'Арзиева Нуржан':['09:00','19:00','12:30-13:15','fixed'],
-  'Калиев Дамир':['09:00','19:00','13:00-13:45','fixed'], 'Нестеров Даниил':['09:00','19:00','13:30-14:15','fixed'], 'Матвеев Егор':['08:00','18:00','','unknown'],
+  'Калиев Дамир':['09:00','19:00','13:00-13:45','fixed'], 'Нестеров Даниил':['09:00','19:00','13:30-14:15','fixed'], 'Матвеев Егор':['08:00','18:00','12:00-13:40','window'],
   'Фортуна Николай':['11:00','21:00','15:00-16:00','fixed'], 'Жаикова Жанель':['09:00','19:00','','free'], 'Нирша Алексей':['11:00','20:00','','free'], 'Каталкин Денис':['11:00','20:00','','free']
 };
-var PL_LMODE = [['fixed','обед в указанное время'],['after','обед после всех 2С'],['free','без фиксированного времени'],['unknown','обед не известен']];
+var PL_LMODE = [['fixed','обед в указанное время'],['window','окно для обеда (черновик сам оставит 45 мин)'],['after','обед после всех 2С'],['free','без фиксированного времени'],['unknown','обед не известен']];
 var PL_BRIEFS = {vz:[['БП','09:00'],['Софт','09:30'],['Софт+','10:00']], kc:[]};
-var PL_THR = {lt50:5, lt80:3, lt100:2};
+var PL_THR = {lt50:5, lt80:3, lt100:1};
 function plSet(){ return (TM.set||{}).plan || {}; }
 function plThr(){ return Object.assign({}, PL_THR, plSet().thr||{}); }
 function plRange(s){ var m = String(s||'').match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/); if(!m) return null; var a = +m[1]*60 + +m[2], b = +m[3]*60 + +m[4]; if(b<=a) b += 1440; return [a, b]; }
@@ -5366,7 +5366,7 @@ function plRespView(){ var d = tmDept(); var ppl = tmPeople().filter(function(p)
       '<td>'+(c.saved ? tmChip('сохранено','ok') : c.def ? tmChip('из графика','warn') : tmChip('нет','bad'))+'</td></tr>'; }).join('');
   return tmHead('Смены ответственных и правила · '+tmDeptName(d), 'Время — по Казахстану. Смена одинаковая на пн–пт. Если у человека другой график на неделю — поправьте здесь перед сбором.')+
     '<section class="card"><h2>Смены ответственных</h2><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>С</th><th>По</th><th>Обед</th><th></th></tr></thead><tbody>'+tr+'</tbody></table></div>'+
-    '<p class="hint" style="margin:0">«Из графика» — подставлено из присланного графика на 14–18.12, ещё не сохранено. «Обед после всех 2С» — черновик не ставит обед, он идёт после последней 2С. «Без фиксированного времени» — обед сам выбирает окно между 2С.</p>'+
+    '<p class="hint" style="margin:0">«Из графика» — подставлено из присланного графика на 14–18.12, ещё не сохранено. «Обед после всех 2С» — черновик не ставит обед, он идёт после последней 2С. «Без фиксированного времени» — черновик обед не резервирует, человек обедает между 2С. «Окно для обеда» — в «Время обеда» укажите окно (например 12:00-13:40), черновик оставит в нём 45 минут без 2С. Перерывы КЦ по 10 минут черновик не учитывает, обходит только обеды.</p>'+
     '<div class="row"><button class="btn primary" type="button" data-act="pl-resp-save">Сохранить смены</button></div></section>'+
     '<section class="card"><h2>Правила сбора</h2><div class="stack small" style="gap:6px">'+
     '<span>• В план берём только тех, у кого на старте недели <b>ниже 100%</b>, начиная с самых низких. От 100% — резерв у руководителя направления, вне плана.</span>'+
@@ -5384,7 +5384,7 @@ var PLA = {
   'pl-resp-save': function(){ var d = tmDept(); var all = clone(plSet().resp || {}); var bad = [];
     tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).forEach(function(p){ var c = plRespCfg(p) || {}; var k = 'pr-'+p.id+'-';
       var o = {from:f(k+'from', c.from||''), to:f(k+'to', c.to||''), mode:f(k+'mode', c.mode||'unknown'), lunch:f(k+'lunch', c.lunch||''), days:c.days||[0,1,2,3,4]};
-      if(!o.from && !o.to) return; if(o.mode==='fixed' && !plRange(o.lunch)) bad.push(p.name); all[p.id] = o; });
+      if(!o.from && !o.to) return; if((o.mode==='fixed' || o.mode==='window') && !plRange(o.lunch)) bad.push(p.name); all[p.id] = o; });
     if(bad.length){ toast('Укажите время обеда (например 13:00-13:45): '+bad.join(', ')); return; }
     plSaveSet({resp:all}).then(function(){ toast('Смены сохранены'); render(); }); },
   'pl-thr-save': function(){ var t = {lt50:+f('pl-thr-lt50', plThr().lt50)||0, lt80:+f('pl-thr-lt80', plThr().lt80)||0, lt100:+f('pl-thr-lt100', plThr().lt100)||0};
