@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14c';
+var BUILD = '2026-12-14d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5333,11 +5333,20 @@ function plShell(){ var b = brand(); var d = tmDept();
   var body; try{ body = ({'pl-week':plWeekView, 'pl-resp':plRespView}[S.view] || plWeekView)(); }catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
   return '<div class="shell">'+side+'<main class="main"><div class="wrap"><div class="stack" style="gap:16px">'+body+'</div></div></main></div>'; }
 /* ---------- неделя: что загружено ---------- */
+/* занятость ответственных адаптацией по дням (как в «Контроле норм»: пн–вт полный день на группу, ср–пт по 1 ч на стажёра) */
+function plAdLoad(d, mon){ var m = tmMain(); var days = tmWeekDays(mon).slice(0, 5); var ads = tmAdList(d, mon); var by = {};
+  ads.forEach(function(a){ days.forEach(function(dt){ var p = tmAdRespOn(a, dt); if(p){ (by[p] = by[p] || {}); (by[p][dt] = by[p][dt] || []).push(a.emp); } }); });
+  return Object.keys(by).map(function(pid){ var h = days.map(function(dt, i){ var n = (by[pid][dt]||[]).length; return !n ? 0 : i<2 ? m.adFull : m.adShort*n; });
+    var names = [].concat.apply([], days.map(function(dt){ return by[pid][dt]||[]; })).filter(function(v, i, a){ return a.indexOf(v)===i; }).map(tmEName);
+    return {pid:pid, hours:h, txt:days.map(function(dt, i){ return h[i] ? TM_DAYS[i]+' '+tmH(h[i]) : ''; }).filter(Boolean).join(' · ')+' <span class="muted">('+esc(names.join(', '))+')</span>'}; })
+    .sort(function(a,b){ return tmPName(a.pid).localeCompare(tmPName(b.pid),'ru'); }); }
 function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDays(mon); var wd = days.slice(0, 5); var w = tmWk(d, mon) || {}; var rows = w.rows || {};
-  var eids = Object.keys(rows); var withStart = eids.filter(function(e){ return rows[e].start!=null && rows[e].start!==''; }); var low = withStart.filter(function(e){ return +rows[e].start < 100; });
+  /* стажёров адаптации ведут по плану адаптации: в план 2С и дельту не считаем, но показываем, чем занят ответственный */
+  var ads = tmAdList(d, mon); var adE = ads.map(function(a){ return a.emp; });
+  var eids = Object.keys(rows).filter(function(e){ return adE.indexOf(e)<0; }); var withStart = eids.filter(function(e){ return rows[e].start!=null && rows[e].start!==''; }); var low = withStart.filter(function(e){ return +rows[e].start < 100; });
   var ok = function(t){ return tmChip(t, 'ok'); }, bad = function(t){ return tmChip(t, 'bad'); }, warn = function(t){ return tmChip(t, 'warn'); };
   var tr = [];
-  tr.push(['Группы недели', eids.length ? ok(eids.length+' сотрудн.') : bad('нет'), eids.length ? '' : 'Соберите группы недели (файл «2С '+tmDeptName(d)+'» или вручную в «Сопровождении»).', 'файл «2С '+tmDeptName(d)+'» / «Группы недели»']);
+  tr.push(['Группы недели', eids.length ? ok(eids.length+' сотрудн.') : bad('нет'), eids.length ? (adE.length ? 'без '+adE.length+' стажёров адаптации' : '') : 'Соберите группы недели (файл «2С '+tmDeptName(d)+'» или вручную в «Сопровождении»).', 'файл «2С '+tmDeptName(d)+'» / «Группы недели»']);
   tr.push(['% плана на старт недели', !eids.length ? '—' : withStart.length===eids.length ? ok('у всех '+withStart.length) : withStart.length ? warn(withStart.length+' из '+eids.length) : bad('нет'), withStart.length ? 'ниже 100%: <b>'+low.length+'</b> — они идут в план; от 100% — резерв у руководителя направления' : '', d==='kc' ? 'мета 87 (дашборд 4)' : 'мета 145 (дашборд 11)']);
   var cnt = wd.map(function(dt){ return eids.filter(function(e){ var s = plEmpShift(e, dt); return s && !s.off; }).length; });
   var anyShift = eids.filter(function(e){ return wd.some(function(dt){ return !!plEmpShift(e, dt); }); });
@@ -5350,10 +5359,10 @@ function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDa
   var ppl = tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }); var noCfg = ppl.filter(function(p){ return !plRespCfg(p); }); var defCfg = ppl.filter(function(p){ var c = plRespCfg(p); return c && c.def; });
   var noLunch = ppl.filter(function(p){ var c = plRespCfg(p); return c && c.mode==='unknown'; });
   tr.push(['Смены ответственных', noCfg.length ? warn('нет у '+noCfg.length+' из '+ppl.length) : ok('у всех '+ppl.length), (noCfg.length ? 'нет смены: '+esc(noCfg.map(function(p){ return p.name; }).join(', '))+'<br>' : '')+(noLunch.length ? 'обед не известен: '+esc(noLunch.map(function(p){ return p.name; }).join(', '))+'<br>' : '')+(defCfg.length ? '<span class="muted">из присланного графика, ещё не сохранены: '+defCfg.length+'</span>' : ''), '«Смены и правила»']);
-  var ads = tmAdList(d, mon); tr.push(['Адаптация недели', ads.length ? ok(ads.length+' стажёр.') : tmChip('нет'), ads.length ? 'часы ответственных на адаптации вычтутся из времени под 2С' : '', '«Сопровождение» → «Адаптация»']);
+  tr.push(['Адаптация недели', ads.length ? ok(ads.length+' стажёр.') : tmChip('нет'), ads.length ? 'ведут по плану адаптации — в план 2С и дельту не входят, но время ответственного занято:<br>'+plAdLoad(d, mon).map(function(x){ return '<b>'+esc(tmPName(x.pid))+'</b>: '+x.txt; }).join('<br>') : '', '«Сопровождение» → «Адаптация»']);
   if(d==='vz'){ var sun = days[6]; var rots = Object.keys(TM.rot).map(function(k){ return TM.rot[k]; }).filter(function(r){ return r.start && r.start<=sun && (r.end||r.start)>=mon; }); tr.push(['Ротации недели', rots.length ? ok(rots.length) : tmChip('нет'), '', '«Сопровождение» → «Ротации»']); }
   var miss = eids.filter(function(e){ return anyShift.indexOf(e)<0; });
-  var missCard = sd.length && miss.length ? '<section class="card"><h2>Не нашёл смену на пн–пт ('+miss.length+')</h2><p class="hint" style="margin:0">Сотрудник есть в группах недели, но в графике '+(d==='kc'?'1007 и в обедах КЦ':'970')+' его нет — или у него выходные всю неделю, или имя/ID записаны иначе. Сопоставляю по ID менеджера, потом по имени и фамилии в любом порядке.</p><p class="small" style="margin:0">'+esc(miss.map(function(e){ return tmEName(e); }).sort().join(', '))+'</p></section>' : '';
+  var missCard = sd.length && miss.length ? '<section class="card"><h2>Не нашёл смену на пн–пт ('+miss.length+')</h2><p class="hint" style="margin:0">Сотрудник есть в группах недели, но в графике '+(d==='kc'?'1007 и в обедах КЦ':'970')+' его нет — или у него выходные всю неделю, или имя/ID записаны иначе. Сопоставляю по ID менеджера, потом по имени и фамилии в любом порядке. Если это стажёры адаптации — заведите их в «Сопровождение» → «Адаптация»: тогда они уйдут из плана 2С и отсюда.</p><p class="small" style="margin:0">'+esc(miss.map(function(e){ return tmEName(e); }).sort().join(', '))+'</p></section>' : '';
   return tmHead('Сбор 2С · '+tmDeptName(d), 'Шаг 1 из 3: проверить, что все источники на неделю загружены. Дальше — черновик плана и правки.', tmWeekPick())+
     '<section class="card"><h2>Источники на неделю</h2><div class="table-wrap"><table><thead><tr><th>Что</th><th>Состояние</th><th>Подробно</th><th>Откуда</th></tr></thead><tbody>'+tr.map(function(r){ return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td class="small">'+r[2]+'</td><td class="small muted">'+r[3]+'</td></tr>'; }).join('')+'</tbody></table></div>'+
     '<p class="hint" style="margin:0">Обновить из мет и Google-таблиц: напишите Claude «обнови» — он заберёт 970, 1007, обеды КЦ и % плана через ваш Chrome и загрузит сюда. Или загрузите файл ниже.</p></section>'+missCard+tmImpView('plan'); }
