@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14l';
+var BUILD = '2026-12-14m';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5468,15 +5468,18 @@ function plBuild(d, mon, abs){ var absOn = function(who, id, dt){ return (abs||[
   var load = {}; var pref = {1:[0,1,2,3,4], 2:[0,3,1,4,2], 3:[0,2,4,1,3], 4:[0,1,3,4,2], 5:[0,1,2,3,4]};
   var cap = function(pid, dt){ var r = RD[pid][dt]; if(!r || r.full) return 0; var len = r.to - r.start - r.busy.filter(function(x){ return x[2]==='обед'; }).reduce(function(s, x){ return s + (x[1]-x[0]); }, 0) - (r.win ? PL_WIN : 0); return Math.max(0, Math.floor((len - r.adH*60 + PL_GAP) / (L + PL_GAP))); };
   var used = function(pid, dt){ return (load[pid+'|'+dt]||0); };
+  /* норма: 2С + адаптация/ротация не больше нормы ответственного — 2С сверх нормы не ставим (приоритет — стажёры/испытательные, потом самый низкий %) */
+  var wk = tmWk(d, mon) || {}; var adL = plAdLoad(d, mon); var adSum = function(pid){ return ((adL.filter(function(x){ return x.pid===pid; })[0] || {}).hours || []).reduce(function(s, v){ return s + v; }, 0); };
+  var budget = {}; Object.keys(people).forEach(function(pid){ budget[pid] = Math.max(0, Math.floor((tmNormOf(people[pid], wk) - adSum(pid)) * 60 / L)); }); var planned = {};
   /* 1) дни: свободные у обоих, сначала по шаблону (3 — пн/ср/пт), при одной встрече — где у ответственного меньше всего */
   var want = []; cand.forEach(function(c){ var av = days.filter(function(dt){ return ED[c.emp][dt] && RD[c.resp][dt]; });
     var order = (pref[c.need] || pref[5]).map(function(i){ return days[i]; }).filter(function(dt){ return av.indexOf(dt)>=0; });
     if(c.need===1) order.sort(function(x, y){ return used(c.resp, x) - used(c.resp, y); });
-    var pick = []; order.forEach(function(dt){ if(pick.length < c.need && used(c.resp, dt) < cap(c.resp, dt)){ pick.push(dt); load[c.resp+'|'+dt] = used(c.resp, dt) + 1; } });
+    var pick = []; c.over = 0; order.forEach(function(dt){ if(pick.length >= c.need) return; if((planned[c.resp]||0) >= budget[c.resp]){ c.over++; return; } if(used(c.resp, dt) < cap(c.resp, dt)){ pick.push(dt); planned[c.resp] = (planned[c.resp]||0) + 1; load[c.resp+'|'+dt] = used(c.resp, dt) + 1; } });
     c.av = av; c.pick = pick; c.full = order.filter(function(dt){ return pick.indexOf(dt)<0; }); pick.forEach(function(dt){ want.push({c:c, date:dt}); }); });
   /* 2) время: по каждому ответственному и дню — сначала стажёры и испытательные, потом по % снизу; самое раннее свободное время */
   var slots = []; var miss = [];
-  var place = function(c, dt){ var r = RD[c.resp][dt], e = ED[c.emp][dt]; if(!r || !e || r.full) return false; var mine = slots.filter(function(o){ return o.resp===c.resp && o.date===dt; }).map(function(o){ var a = tmMin(o.from); return [a, a+L]; });
+  var place = function(c, dt){ var r = RD[c.resp][dt], e = ED[c.emp][dt]; if(!r || !e || r.full) return false; if(slots.filter(function(o){ return o.resp===c.resp; }).length >= budget[c.resp]) return false; var mine = slots.filter(function(o){ return o.resp===c.resp && o.date===dt; }).map(function(o){ var a = tmMin(o.from); return [a, a+L]; });
     for(var t = Math.max(r.start, e.from); t + L <= Math.min(r.to, e.to); t += 5){ var b = t + L;
       if(r.busy.some(function(x){ return plOver(t, b, x[0], x[1]); }) || e.busy.some(function(x){ return plOver(t, b, x[0], x[1]); })) continue;
       if(mine.some(function(x){ return plOver(t - PL_GAP, b + PL_GAP, x[0], x[1]); })) continue; if(!plWinOk(r.win, mine.concat([[t, b]]))) continue;
@@ -5486,13 +5489,13 @@ function plBuild(d, mon, abs){ var absOn = function(who, id, dt){ return (abs||[
   want.filter(function(w){ return w.fail; }).forEach(function(w){ var c = w.c; var has = slots.filter(function(o){ return o.emp===c.emp; }).map(function(o){ return o.date; });
     var alt = c.av.filter(function(dt){ return has.indexOf(dt)<0 && dt!==w.date; }); if(!alt.some(function(dt){ return place(c, dt); })) miss.push({emp:c.emp, resp:c.resp, date:w.date}); });
   cand.forEach(function(c){ var n = slots.filter(function(o){ return o.emp===c.emp; }).length; if(n >= c.need) return; var why = [];
-    if(c.av.length < c.need) why.push('смены у обоих совпадают только '+c.av.length+' дн. из '+c.need);
-    var full = c.full.filter(function(dt){ return !slots.some(function(o){ return o.emp===c.emp && o.date===dt; }); }); if(full.length) why.push('у ответственного нет места: '+full.map(function(dt){ return TM_DAYS[tmWd(dt)]; }).join(', ')+(RD[c.resp][full[0]] && RD[c.resp][full[0]].adH ? ' (адаптация)' : ''));
+    if(c.over) why.push('норма ответственного уже набрана (2С + адаптация/ротация)'); else if(c.av.length < c.need) why.push('смены у обоих совпадают только '+c.av.length+' дн. из '+c.need);
+    var full = c.over ? [] : c.full.filter(function(dt){ return !slots.some(function(o){ return o.emp===c.emp && o.date===dt; }); }); if(full.length) why.push('у ответственного нет места: '+full.map(function(dt){ return TM_DAYS[tmWd(dt)]; }).join(', ')+(RD[c.resp][full[0]] && RD[c.resp][full[0]].adH ? ' (адаптация)' : ''));
     if(why.length) miss.push({emp:c.emp, resp:c.resp, why:'стоит '+n+' из '+c.need+' — '+why.join('; ')}); });
   /* 4) добор до нормы: ответственному с незакрытой нормой (2С + адаптация) — ещё 2С со своими людьми ниже 100%, самый низкий % первым, в самые свободные дни */
-  var wk = tmWk(d, mon) || {}; var adL = plAdLoad(d, mon); var short = [];
+  var short = [];
   Object.keys(people).filter(function(pid){ var p = people[pid]; return p.dept===d && p.active!==false; }).forEach(function(pid){ var p = people[pid]; var norm = tmNormOf(p, wk);
-    var adH = ((adL.filter(function(x){ return x.pid===pid; })[0] || {}).hours || []).reduce(function(s, v){ return s + v; }, 0);
+    var adH = adSum(pid);
     var pool = cand.filter(function(c){ return c.resp===pid; }).sort(function(a, b){ return a.pct - b.pct; });
     var cnt = function(dt){ return slots.filter(function(o){ return o.resp===pid && (!dt || o.date===dt); }).length; }; var hrs = function(){ return cnt() * L / 60 + adH; };
     for(var g = 0; g < 60 && hrs() < norm; g++){ var ok = false;
@@ -5548,7 +5551,7 @@ function plDraftView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekD
   var w = tmWk(d, mon) || {}; var ad = plAdLoad(d, mon);
   var rtab = '<section class="card"><h2>Ответственные: нормы</h2><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>2С</th><th>Адаптация</th><th>Итого / норма</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+'</th>'; }).join('')+'</tr></thead><tbody>'+ppl.map(function(p){
       var my = slots.filter(function(s){ return s.resp===p.id; }); var h2 = my.length * L / 60; var a = ad.filter(function(x){ return x.pid===p.id; })[0]; var ha = a ? a.hours.reduce(function(s, v){ return s + v; }, 0) : 0; var nm = tmNormOf(p, w); var tot = h2 + ha;
-      return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+tmH(h2)+'</td><td>'+(ha ? tmH(ha) : '—')+'</td><td>'+tmChip(tmH(tot)+' / '+nm+' ч', tot >= nm ? 'ok' : 'bad')+'</td>'+days.map(function(dt){ var n = my.filter(function(s){ return s.date===dt; }).length; return '<td class="small">'+(n||'<span class="muted">0</span>')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div></section>';
+      return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+tmH(h2)+'</td><td>'+(ha ? tmH(ha) : '—')+'</td><td>'+tmChip(tmH(tot)+' / '+nm+' ч', tot < nm ? 'bad' : tot===nm ? 'ok' : tot <= nm+3 ? 'warn' : 'bad')+(tot > nm+3 && ha > nm ? '<br><span class="small muted">сверх нормы из-за адаптации/ротации — 2С не ставлю</span>' : tot > nm+3 ? '<br><span class="small muted">сверх нормы на '+tmH(tot-nm)+'</span>' : '')+'</td>'+days.map(function(dt){ var n = my.filter(function(s){ return s.date===dt; }).length; return '<td class="small">'+(n||'<span class="muted">0</span>')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div></section>';
   var miss = (dr.miss||[]).length ? '<section class="card"><h2>Не поместилось при сборке ('+dr.miss.length+')</h2><div class="stack small" style="gap:2px">'+dr.miss.map(function(m){ return '<span>• '+esc(tmEName(m.emp))+' → '+esc(tmPName(m.resp))+(m.date ? ': '+TM_DAYS[tmWd(m.date)]+' '+tmDM(m.date)+' — нет свободного окна у обоих' : ': '+m.why)+'</span>'; }).join('')+'</div></section>' : '';
   var shortC = (dr.short||[]).length ? '<section class="card"><h2>Норма не закрыта ('+dr.short.length+')</h2><div class="stack small" style="gap:2px">'+dr.short.map(function(x){ return '<span>• <b>'+esc(tmPName(x.pid))+'</b>: '+tmH(x.h)+' из '+x.norm+' ч — '+(x.pool ? 'свободных окон больше нет — ни у ответственного, ни у людей группы ниже 100%' : 'в группе нет людей ниже 100% с % на старт')+'</span>'; }).join('')+'</div></section>' : '';
   var nbad = Object.keys(bad).length;
