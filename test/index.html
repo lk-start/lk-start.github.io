@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-13g';
+var BUILD = '2026-12-13h';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2026,7 +2026,7 @@ function attnList(gid){
 function attnCard(gid){
   var l = attnList(gid); var open = S.ui.attnOpen!==false;
   return '<section class="card" aria-labelledby="h-attn"><div class="row between"><h2 id="h-attn">Требуют внимания'+(l.length?' · '+l.length:'')+'</h2>'+(l.length?'<button class="linkbtn small" type="button" data-act="attn-toggle" aria-expanded="'+open+'">'+(open?'Свернуть':'Показать')+'</button>':'')+'</div>'+
-    (!l.length ? '<span class="small muted">Всё в порядке: все на перекличке, тесты не провалены, все заходили за последние сутки.</span>' :
+    (!l.length ? '<span class="small muted">Всё в порядке: все на перекличке, тесты не провалены, никто не пропустил вход в кабинет в рабочий день (пн–пт).</span>' :
      (open ? '<div>'+l.map(function(x){ return '<div class="attn-row"><b>'+esc(x.i.name)+'</b><span class="why">'+x.why.map(function(w){ return '<span class="chip '+w[0]+'">'+esc(w[1])+'</span>'; }).join('')+'<button class="btn sm" type="button" data-act="attn-go" data-id="'+esc(x.i.id)+'">Карта</button></span></div>'; }).join('')+'</div>' : ''))+'</section>';
 }
 function tAccess(){ var h = tAccessMain(); var i = h.indexOf('</header>'); return i<0 ? requestsBlock()+h : h.slice(0, i+9)+requestsBlock()+h.slice(i+9); }
