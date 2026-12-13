@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14b';
+var BUILD = '2026-12-14c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5236,13 +5236,13 @@ function tmXSched(aoa, X, month){ var h = tmXHead(aoa, ['ФИО']); if(!h) retur
   var by = {}; aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'ФИО менеджера') || h.get(l,'ФИО')); if(!nm) return; var mid = tmXStr(h.get(l,'ИД менеджера') || h.get(l,'ID')); var dep = tmXStr(h.get(l,'Отдел') || h.get(l,'Раздел'));
     var eid = tmFindEmp(nm.replace(/\s+(БП|Софт\+?|Hard|КЦ)$/i,''), null, mid); var d = eid ? (TM.emp[eid].dept||'vz') : (kcFile || /кц/i.test(dep) ? 'kc' : 'vz'); var key = 'sched-'+d+'-'+month;
     var o = by[key] || (by[key] = {kind:'sched', dept:d, month:month, rows:[], at:Date.now()}); var days = {}; dayCols.forEach(function(dc){ var v = tmXStr(l[dc[1]]); if(v) days[dc[0]] = v; }); o.rows.push({name:nm, mid:mid, emp:eid||'', dept:dep, days:days, lunch:tmXNum(h.get(l,'Обед за период'))}); });
-  Object.keys(by).forEach(function(k){ X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.sched += by[k].rows.length; }); }
+  Object.keys(by).forEach(function(k){ X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.shifts = (X.n.shifts||0) + by[k].rows.length; }); }
 function tmXRun(file, opt){ return tmXlsx().then(function(){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ try{ res(XLSX.read(r.result, {type:'array', cellDates:false})); }catch(e){ rej({message:'Файл не читается как Excel/CSV: '+e.message}); } }; r.onerror = function(){ rej({message:'Не удалось прочитать файл'}); }; r.readAsArrayBuffer(file); }); })
   .then(function(wb){ var kind = opt.kind || tmXDetect(wb); if(!kind) throw {message:'Не понял, что это за файл. Поддерживаются таблицы адаптации, ротации, 2С и выгрузки Метабейса 145, 3917, 970, 1007.'}; return tmXBuild(kind, wb, null, opt, file.name); }); }
 function tmXBuild(kind, wb, aoa, opt, fname){ var X = tmXCtx(); var first = aoa || (wb ? tmAoa(wb.Sheets[wb.SheetNames[0]]) : []); var info = '';
   if(kind==='adapt') info = 'отдел '+tmDeptName(tmXAdapt(wb, X)); else if(kind==='rot') tmXRot(wb, X); else if(kind==='c2blank') tmXC2Blank(wb, X); else if(kind==='c2dept') info = 'отдел '+tmDeptName(tmXC2Dept(wb, X));
   else if(kind==='mb-fact') tmXFact(first, X); else if(kind==='mb-plan') { tmXPlan(first, X, opt.which||'cur', opt.mon||tmWeek()); info = (opt.which==='start'?'старт':'текущий')+' % · неделя '+tmDMY(opt.mon||tmWeek()); } else if(kind==='kc-lunch') { info = plXLunch(wb, aoa, X, opt); } else if(kind==='mb-sched') { tmXSched(first, X, opt.month||tmToday().slice(0,7)); info = 'месяц '+(opt.month||tmToday().slice(0,7)); }
-  var n = X.n; var sum = [['Новых сотрудников', n.emp],['Новых ответственных', n.people],['Тестов добавлено', n.tests],['Недель адаптации (новых)', n.ad],['Дней трекера', n.track],['Ротаций', n.rot],['Записей 2С', n.c2],['Строк групп недели', n.wkrows],['Слотов плана 2С', n.sched],['Строк факта 2С', n.fact],['Строк обедов КЦ', n.lunch||0]].filter(function(x){ return x[1]; });
+  var n = X.n; var sum = [['Новых сотрудников', n.emp],['Новых ответственных', n.people],['Тестов добавлено', n.tests],['Недель адаптации (новых)', n.ad],['Дней трекера', n.track],['Ротаций', n.rot],['Записей 2С', n.c2],['Строк групп недели', n.wkrows],['Слотов плана 2С', n.sched],['Строк факта 2С', n.fact],['Строк обедов КЦ', n.lunch||0],['Строк графика смен', n.shifts||0]].filter(function(x){ return x[1]; });
   return {kind:kind, label:TM_XLABEL[kind]+(info?' · '+info:''), file:fname||'', sum:sum, warn:X.warn.filter(function(v,i,a){ return a.indexOf(v)===i; }), docs:tmXRows(X).length, X:X}; }
 /* для загрузки строк, которые Claude забирает из Метабейса через браузер: tmImportRows('mb-fact', [[шапка],[строка]...], {which, mon, month}) */
 window.tmImportRows = function(kind, aoa, opt){ if(!tmAdmin()) return 'нужны права администратора'; TMX = tmXBuild(kind, null, aoa, opt||{}, 'Метабейс'); if(tmMode()!=='plan') S.view = 'tm-imp'; render(); return TMX.sum; };
@@ -5343,7 +5343,7 @@ function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDa
   var anyShift = eids.filter(function(e){ return wd.some(function(dt){ return !!plEmpShift(e, dt); }); });
   var schedDocs = {}; days.forEach(function(dt){ plEmpDeptDocs(dt).forEach(function(doc){ if(doc.dept===d) schedDocs[doc.month] = doc; }); });
   var sd = Object.keys(schedDocs).map(function(k){ return schedDocs[k]; });
-  tr.push(['Смены сотрудников', !sd.length ? bad('не загружены') : anyShift.length===eids.length ? ok('найдены у всех') : warn('найдены у '+anyShift.length+' из '+eids.length), 'в смене по дням: '+wd.map(function(dt, i){ return TM_DAYS[i]+' '+cnt[i]; }).join(' · ')+(sd.length ? '<br><span class="muted">загружено: '+sd.map(function(x){ return x.month+' — '+(x.at?fmtTime(x.at):''); }).join(', ')+'</span>' : ''), d==='kc' ? 'мета 1007 «График смен КЦ»' : 'мета 970 «AC - График взыск» (обеды внутри)']);
+  tr.push(['Смены сотрудников', !sd.length ? bad('не загружены') : !eids.length ? ok('загружены') : anyShift.length===eids.length ? ok('найдены у всех') : warn('найдены у '+anyShift.length+' из '+eids.length), 'в смене по дням: '+wd.map(function(dt, i){ return TM_DAYS[i]+' '+cnt[i]; }).join(' · ')+(sd.length ? '<br><span class="muted">загружено: '+sd.map(function(x){ return x.month+' — '+(x.at?fmtTime(x.at):''); }).join(', ')+'</span>' : ''), d==='kc' ? 'мета 1007 «График смен КЦ»' : 'мета 970 «AC - График взыск» (обеды внутри)']);
   if(d==='kc'){ var ld = days.map(function(dt){ return TM.imp['kclunch-'+dt.slice(0,7)]; }).filter(function(v, i, a){ return v && a.indexOf(v)===i; });
     var lc = wd.map(function(dt){ return eids.filter(function(e){ return !!plLunchRow((TM.emp[e]||{}).name, dt); }).length; });
     tr.push(['Обеды КЦ', !ld.length ? bad('не загружены') : ok('загружены'), 'с обедом по дням: '+wd.map(function(dt, i){ return TM_DAYS[i]+' '+lc[i]; }).join(' · ')+(ld.length ? '<br><span class="muted">листы: '+esc([].concat.apply([], ld.map(function(x){ return (x.rows||[]).map(function(r){ return r.src; }); })).filter(function(v, i, a){ return v && a.indexOf(v)===i; }).join(', '))+'</span>' : ''), 'Google-таблица «Обеденное расписание»']); }
