@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14g';
+var BUILD = '2026-12-14h';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5227,7 +5227,7 @@ function tmXFact(aoa, X){ var h = tmXHead(aoa, ['Дата','Тренер','Уч�
   Object.keys(by).forEach(function(k){ var old = (TM.imp[k]||{}).rows || []; var dates = {}; by[k].rows.forEach(function(r){ dates[r.date] = 1; }); by[k].rows = old.filter(function(r){ return !dates[r.date]; }).concat(by[k].rows); X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.fact += by[k].rows.length; }); }
 /* Метабейс: 145 — план сбора, % в группы недели (старт или текущий) */
 function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Оператор','Сумма сбора']); if(!h) return; var n = 0;
-  aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm) return; var eid = tmFindEmp(nm, null, mid); if(!eid) return;
+  aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm) return; var eid = tmFindEmp(nm, null, mid) || plFindByKey(nm); if(!eid) return;
     var sum = tmXNum(h.get(l,'Сумма сбора')), plan = tmXNum(h.get(l,'План')); var pct = plan ? sum/plan*100 : tmXPct(h.get(l,'Выполнение')); if(pct==null || pct==='') return;
     var d = (X.E[eid]||{}).dept || 'vz'; var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; r[which] = Math.round(pct*10)/10; if(!(X.E[eid]||{}).mid && mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } n++; });
   X.n.wkrows += n; if(!n) X.warn.push('Ни один оператор из выгрузки не найден в группах недели '+tmDMY(mon)+'. Сначала соберите группы недели.'); }
@@ -5340,6 +5340,11 @@ function plAdLoad(d, mon){ var m = tmMain(); var days = tmWeekDays(mon).slice(0,
     var names = [].concat.apply([], days.map(function(dt){ return by[pid][dt]||[]; })).filter(function(v, i, a){ return a.indexOf(v)===i; }).map(tmEName);
     return {pid:pid, hours:h, txt:days.map(function(dt, i){ return h[i] ? TM_DAYS[i]+' '+tmH(h[i]) : ''; }).filter(Boolean).join(' · ')+' <span class="muted">('+esc(names.join(', '))+')</span>'}; })
     .sort(function(a,b){ return tmPName(a.pid).localeCompare(tmPName(b.pid),'ru'); }); }
+/* период «% на старт»: с 1-го числа по понедельник недели; если понедельник в первые 7 дней месяца — весь прошлый месяц */
+/* сотрудник по имени в любом порядке слов и без приписок проекта («Рабилям Зурдинова БП») */
+function plFindByKey(nm){ var k = plNameKey(nm); if(!k) return null; var hit = Object.keys(TM.emp).filter(function(e){ return plNameKey(TM.emp[e].name)===k; }); return hit.length===1 ? hit[0] : null; }
+function plStartPeriod(mon){ if(+mon.slice(8) <= 7){ var last = tmAdd(mon.slice(0,8)+'01', -1); return [last.slice(0,8)+'01', last]; } return [mon.slice(0,8)+'01', mon]; }
+function plStartTxt(mon){ var p = plStartPeriod(mon); return tmDMY(p[0])+'–'+tmDMY(p[1]); }
 function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDays(mon); var wd = days.slice(0, 5); var w = tmWk(d, mon) || {}; var rows = w.rows || {};
   /* стажёров адаптации ведут по плану адаптации: в план 2С и дельту не считаем, но показываем, чем занят ответственный */
   var ads = tmAdList(d, mon); var adE = ads.map(function(a){ return a.emp; });
@@ -5347,7 +5352,7 @@ function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDa
   var ok = function(t){ return tmChip(t, 'ok'); }, bad = function(t){ return tmChip(t, 'bad'); }, warn = function(t){ return tmChip(t, 'warn'); };
   var tr = [];
   tr.push(['Группы недели', eids.length ? ok(eids.length+' сотрудн.') : bad('нет'), eids.length ? (adE.length ? 'без '+adE.length+' стажёров адаптации' : '') : 'Соберите группы недели (файл «2С '+tmDeptName(d)+'» или вручную в «Сопровождении»).', 'файл «2С '+tmDeptName(d)+'» / «Группы недели»']);
-  tr.push(['% плана на старт недели', !eids.length ? '—' : withStart.length===eids.length ? ok('у всех '+withStart.length) : withStart.length ? warn(withStart.length+' из '+eids.length) : bad('нет'), withStart.length ? 'ниже 100%: <b>'+low.length+'</b> — они идут в план; от 100% — резерв у руководителя направления' : '', d==='kc' ? 'мета 87 (дашборд 4)' : 'мета 145 (дашборд 11)']);
+  tr.push(['% плана на старт недели', !eids.length ? '—' : withStart.length===eids.length ? ok('у всех '+withStart.length) : withStart.length ? warn(withStart.length+' из '+eids.length) : bad('нет'), (withStart.length ? 'ниже 100%: <b>'+low.length+'</b> — они идут в план; от 100% — резерв у руководителя направления<br>' : '')+'<span class="muted">период для выгрузки «старт»: '+plStartTxt(mon)+'</span>', d==='kc' ? 'мета 87 (дашборд 4)' : 'мета 145 (дашборд 11)']);
   var cnt = wd.map(function(dt){ return eids.filter(function(e){ var s = plEmpShift(e, dt); return s && !s.off; }).length; });
   var anyShift = eids.filter(function(e){ return wd.some(function(dt){ return !!plEmpShift(e, dt); }); });
   var schedDocs = {}; days.forEach(function(dt){ plEmpDeptDocs(dt).forEach(function(doc){ if(doc.dept===d) schedDocs[doc.month] = doc; }); });
