@@ -750,7 +750,7 @@ function attUnl(tt){ return attMax(tt)===Infinity; }
 function attLeft(tt, r){ return attMax(tt) - ((r && r.attempts)||0); }
 function attOut(tt, r){ return !!r && !r.passed && attLeft(tt, r) <= 0; }
 /* Тест не сдан и требует внимания: при безлимитных попытках — сразу после неудачи, иначе — когда попытки кончились. */
-function testFailed(tt, r){ return !!r && !r.passed && (attUnl(tt) || attOut(tt, r)); }
+function testFailed(tt, r){ if(r && r.oral) return r.verdict==='fail'; return !!r && !r.passed && (attUnl(tt) || attOut(tt, r)); }
 function gateDone(it, iid){ var r = P(iid).tests && P(iid).tests[it.test]; if(gateTried(r)) return true; var m = S.interns[iid||S.iid]; return !!(m && m.gateSkip && m.gateSkip[it.id]); }
 function gatePending(iid){ return gateList(iid).filter(function(x){ return isOpen(x.it, iid) && !gateAbsent(x, iid) && !gateDone(x.it, iid); })[0] || null; }
 /* Стажёр не видит переклички, поэтому тренерский кабинет записывает пропущенные дни в interns/<id>.absent (после переклички и правок посещаемости) */
@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-13f';
+var BUILD = '2026-12-13g';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2016,7 +2016,7 @@ function attnList(gid){
   return internsOf(gid).map(function(i){ var why = [];
     if(!i.suspended && !isRefused(i.id)){
       if(today && (today.roll.list||[]).some(function(x){ return x.iid===i.id; }) && !rollHas(today.roll, i.id)) why.push(['bad', today.roll.live ? 'ещё не отметился на перекличке' : 'не был на сегодняшней перекличке']);
-      ti.forEach(function(t){ var r = testRec(i.id, t.test); var tt = test(t.test)||{}; if(testFailed(tt, r)) why.push(['bad', 'не сдал «'+t.title+'» — '+(attUnl(tt) ? 'обязательно пройти · попыток: '+(r.attempts||0) : 'попытки исчерпаны')]); });
+      ti.forEach(function(t){ var r = testRec(i.id, t.test); var tt = test(t.test)||{}; if(testFailed(tt, r)) why.push(['bad', r.oral ? 'не прошёл «'+t.title+'» — решение тренера' : 'не сдал «'+t.title+'» — '+(attUnl(tt) ? 'обязательно пройти · попыток: '+(r.attempts||0) : 'попытки исчерпаны')]); });
       var seen = P(i.id).seen; if(!seen || workGap(seen) >= 1) why.push(['warn', seen ? 'не заходил в кабинет с '+fmtDay(seen)+' (пропущено рабочих дней: '+workGap(seen)+')' : 'ни разу не входил в кабинет']);
       if(simTestActive(i.id)) why.push(['warn', 'не завершил тест в симуляторе']);
     }
@@ -2649,8 +2649,9 @@ function attBtn(iid, d, di, big){ var v = attOf(iid, d.id); var auto = v && !man
 function attText(v){ return v==='yes'?'присутствовал':(v==='no'?'отсутствовал':''); }
 function fmtDT(t){ if(!t) return ''; var d = mskD(t); function z(n){ return (n<10?'0':'')+n; } return z(d.getUTCDate())+'.'+z(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()+' '+z(d.getUTCHours())+':'+z(d.getUTCMinutes()); }
 function testRec(iid, tid){ var r = P(iid).tests && P(iid).tests[tid]; if(r) return r;
-  var fr = S.role==='trainer' ? finRec(iid, tid) : null; if(!fr) return r; var c = finCount(fr); if(!c.ans) return r; var pct = Math.round(c.ok/c.ans*100); var tt = test(tid) || {};
-  return {best:pct, last:pct, attempts:1, passed:pct >= (tt.pass||0), at:fr.at, oral:true}; }
+  var fr = S.role==='trainer' ? finRec(iid, tid) : null; if(!fr) return r; var c = finCount(fr); var vd = fr.verdict==='pass' || fr.verdict==='fail' ? fr.verdict : ''; if(!c.ans && !vd) return r; var pct = c.ans ? Math.round(c.ok/c.ans*100) : 0;
+  /* устный финал: прошёл или нет — решает тренер вручную (кнопки в карточке), процент только подсказка; пока решения нет — «ждёт решения», не «не сдал» */
+  return {best:pct, last:pct, attempts:1, passed:vd==='pass', pending:!vd, verdict:vd, at:fr.vat||fr.at, oral:true}; }
 /* Устное финальное тестирование: тренер задаёт вопросы теста с пометкой «Устный финал» и отмечает ответы.
    Отметки — в profiles/<id>.fin[<testId>] (стажёр их не видит), счёт сразу идёт в итог: finQ = отвечено, finOk = верно. */
 function oralItems(iid){ return allItems(iid).filter(function(it){ return it.oral && it.type==='test' && it.test && test(it.test) && trkOk(it, iid); }); }
@@ -2658,6 +2659,12 @@ function finRec(iid, tid){ var f0 = prof(iid).fin; return (f0 && f0[tid]) || nul
 function finCount(fr){ var mk = (fr && fr.marks) || {}; var ans = 0, ok = 0; Object.keys(mk).forEach(function(k){ if(mk[k]===1){ ans++; ok++; } else if(mk[k]===0.5){ ans++; ok += 0.5; } else if(mk[k]===0) ans++; }); return {ans:ans, ok:ok}; }
 /* 0,5 балла за частичный ответ — число показываем с запятой */
 function numRu(n){ return String(n).replace('.', ','); }
+/* итог устного финала — вручную: «Прошёл» / «Не прошёл», повторное нажатие снимает решение */
+function finVerdict(iid, tid, fr){ var v = (fr && fr.verdict) || '';
+  return '<div class="row" style="gap:10px;flex-wrap:wrap;padding:12px;border-radius:12px;border:2px solid '+(v==='pass'?'var(--ok)':(v==='fail'?'var(--danger)':'var(--amber)'))+'"><b>Итог финального опроса:</b>'+
+    '<button class="btn sm'+(v==='pass'?' primary':'')+'" type="button" data-act="fin-verdict" data-id="'+esc(iid)+'" data-v="pass" aria-pressed="'+(v==='pass')+'">✓ Прошёл</button>'+
+    '<button class="btn sm'+(v==='fail'?' danger':'')+'" type="button" data-act="fin-verdict" data-id="'+esc(iid)+'" data-v="fail" aria-pressed="'+(v==='fail')+'">✕ Не прошёл</button>'+
+    '<span class="small muted">'+(v ? 'Решение принято'+(fr.vat?' · '+esc(fmtDT(fr.vat)):'')+'. Нажмите ещё раз, чтобы снять.' : 'Решение ставите вы (вместе с руководителем) — процент правильных ответов только подсказка.')+'</span></div>'; }
 function finCard(iid){
   var list = oralItems(iid); if(!list.length) return '';
   var it = list[0]; var tt = test(it.test); var qs = tt.questions||[]; var fr = finRec(iid, it.test) || {}; var mk = fr.marks || {}; var c = finCount(fr);
@@ -2668,7 +2675,7 @@ function finCard(iid){
     return '<div class="rollrow" style="align-items:flex-start;gap:12px;border-radius:10px;padding-left:10px;padding-right:10px'+(v===1?';background:var(--ok-soft)':(v===0.5?';background:var(--warn-soft)':(v===0?';background:var(--danger-soft)':'')))+'"><div class="stack" style="gap:4px;min-width:0;flex:1"><b>'+(i+1)+'. '+esc(q.q)+'</b><span class="small" style="white-space:pre-line"><span class="muted">Правильный ответ:</span> '+esc(right==null||right===''?'—':right)+'</span>'+(q.src?'<span class="small muted">'+esc(q.src)+'</span>':'')+'</div>'+
       '<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm'+(v===1?' primary':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="1" aria-pressed="'+(v===1)+'">✓ Верно</button><button class="btn sm'+(v===0.5?' primary':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="0.5" aria-pressed="'+(v===0.5)+'" title="Ответ неполный — 0,5 балла" aria-label="Частично, 0,5 балла">½</button><button class="btn sm'+(v===0?' danger':'')+'" type="button" data-act="fin-mark" data-id="'+esc(iid)+'" data-q="'+i+'" data-v="0" aria-pressed="'+(v===0)+'">✕ Неверно</button></span></div>'; }).join('');
   return '<section class="card" aria-labelledby="h-fin">'+hd+'<div class="meter"><i style="width:'+(qs.length?Math.round(c.ans/qs.length*100):0)+'%"></i></div><div>'+rows+'</div>'+
-    '<div class="row"><button class="btn" type="button" data-act="fin-close">Свернуть</button><span class="small muted">Каждая отметка сохраняется сразу. Повторное нажатие снимает отметку. «½» — ответ неполный, 0,5 балла. В итог стажировки попадает: задано '+c.ans+', правильных '+numRu(c.ok)+'.</span></div></section>';
+    finVerdict(iid, it.test, fr)+'<div class="row"><button class="btn" type="button" data-act="fin-close">Свернуть</button><span class="small muted">Каждая отметка сохраняется сразу. Повторное нажатие снимает отметку. «½» — ответ неполный, 0,5 балла. В итог стажировки попадает: задано '+c.ans+', правильных '+numRu(c.ok)+'.</span></div></section>';
 }
 function internStatus(iid){
   var ti = testItems(); var rs = ti.map(function(i){ return testRec(iid, i.test); });
@@ -2681,7 +2688,7 @@ function internStatus(iid){
   return {key:'warn', label:'Сдано '+passed+' из '+ti.length};
 }
 function statusChipR(st){ return '<span class="chip '+(st.key||'')+'">'+esc(st.label)+'</span>'; }
-function pctCell(r, tt){ if(!r) return '<td class="num muted">—</td>'; return '<td class="num '+(r.passed?'pct-ok':'pct-bad')+'">'+r.best+'%<span class="small muted" style="font-weight:400"> ×'+(r.attempts||0)+'</span></td>'; }
+function pctCell(r, tt){ if(!r) return '<td class="num muted">—</td>'; return '<td class="num '+(r.pending?'':(r.passed?'pct-ok':'pct-bad'))+'"'+(r.oral?' title="'+(r.pending?'Решение по устному финалу ещё не принято':(r.passed?'Прошёл — решение тренера':'Не прошёл — решение тренера'))+'"':'')+'>'+r.best+'%<span class="small muted" style="font-weight:400"> ×'+(r.attempts||0)+'</span></td>'; }
 function activeOf(gid){ return internsOf(gid).filter(function(i){ return !i.suspended; }); }
 function groupStats(gid){
   var all = internsOf(gid); var list = all.filter(function(i){ return !i.suspended; }); var ti = testItems();
@@ -3857,6 +3864,9 @@ var A = {
   'pl-done': function(){ var p = S.player; if(!p || !p.itemId) return; var patch={items:{}}; patch.items[p.itemId]={status:'done', at:Date.now()}; saveProgress(patch); var slot = document.getElementById('pl-done-slot'); if(slot) slot.innerHTML = '<span class="chip ok">Выполнено</span>'; },
   'fin-open': function(el){ S.ui.finOpen = el.dataset.id; render(); },
   'fin-close': function(){ S.ui.finOpen = null; render(); },
+  'fin-verdict': function(el){ var iid = el.dataset.id; var it = oralItems(iid)[0]; if(!it) return; var fr = finRec(iid, it.test) || {}; var v = fr.verdict===el.dataset.v ? null : el.dataset.v;
+    var fin = {}; fin[it.test] = {marks:fr.marks||{}, at:fr.at||Date.now(), verdict:v, vat:v?Date.now():null};
+    saveProfile(iid, {fin:fin}).then(function(){ toast(v==='pass' ? 'Отмечено: прошёл' : (v==='fail' ? 'Отмечено: не прошёл' : 'Решение снято')); render(); }); },
   'fin-mark': function(el){ var iid = el.dataset.id; var it = oralItems(iid)[0]; if(!it) return; var q = Number(el.dataset.q), v = Number(el.dataset.v);
     var fr = finRec(iid, it.test); var mk = clone((fr && fr.marks) || {}); mk[q] = mk[q]===v ? null : v; var c = finCount({marks:mk});
     var fin = {}; fin[it.test] = {marks:mk, at:Date.now()};
