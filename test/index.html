@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14h';
+var BUILD = '2026-12-14i';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5286,13 +5286,15 @@ function plRange(s){ var m = String(s||'').match(/(\d{1,2}):(\d{2})\s*[-–—]\
 function plRanges(s){ var out = [], re = /(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g, m; while((m = re.exec(String(s||'')))){ var r = plRange(m[0]); if(r) out.push(r); } return out; }
 function plRTxt(r){ return r ? tmHm(r[0])+'–'+tmHm(r[1]%1440) : ''; }
 /* имена в метах и таблицах пишут по-разному: «Амердинова Гульсанам БП», «Рабилям Зурдинова БП», «Кучер Лиана (ст)» — сравниваем по двум словам в любом порядке */
-function plNameKey(n){ var t = tmNorm(String(n||'').replace(/\([^)]*\)/g, ' ')).split(' ').filter(function(w){ return w && !/^(бп|софт|hard|хард|кц|ст|стажер|к24)$/.test(w); }); return t.slice(0, 2).sort().join(' '); }
+function plNameKey(n){ var t = tmNorm(String(n||'').replace(/\([^)]*\)/g, ' ')).split(' ').filter(function(w){ return w && !/^(бп|софт|плюс|hard|хард|кц|ст|стажер|к24|ру|кз)$/.test(w); }); return t.slice(0, 2).sort().join(' '); }
 function plEmpDeptDocs(dt){ return ['vz','kc'].map(function(d){ return TM.imp['sched-'+d+'-'+dt.slice(0,7)]; }).filter(Boolean); }
 /* смена сотрудника на дату: {from,to,busy:[[a,b]],src} или null */
-function plEmpShift(eid, dt){ var e = TM.emp[eid] || {}; var key = plNameKey(e.name); var day = String(+dt.slice(8)); var res = null;
-  plEmpDeptDocs(dt).some(function(doc){ var r = (doc.rows||[]).filter(function(x){ return x.emp===eid || (e.mid && x.mid && String(x.mid)===String(e.mid)); })[0] || (doc.rows||[]).filter(function(x){ return key && plNameKey(x.name)===key; })[0];
-    if(!r) return false; var v = (r.days||{})[day]; if(!v) { res = {off:true, src:doc.dept==='kc'?'1007':'970'}; return true; }
-    var rr = plRanges(v); if(!rr.length){ res = {off:true, src:doc.dept==='kc'?'1007':'970', raw:v}; return true; } res = {from:rr[0][0], to:rr[0][1], busy:rr.slice(1), src:doc.dept==='kc'?'1007':'970', raw:v}; return true; });
+/* у человека после ротации в 970 бывает несколько строк с разными ID («Кузьменко Максим» в Софт РУ и в Софт+ РУ) — берём ту, где на этот день есть смена */
+function plEmpShift(eid, dt){ var e = TM.emp[eid] || {}; var key = plNameKey(e.name); var day = String(+dt.slice(8)); var res = null; var found = [];
+  plEmpDeptDocs(dt).forEach(function(doc){ var src = doc.dept==='kc' ? '1007' : '970'; (doc.rows||[]).forEach(function(x){ var byId = x.emp===eid || (e.mid && x.mid && String(x.mid)===String(e.mid)); if(byId || (key && plNameKey(x.name)===key)) found.push({r:x, src:src, id:byId}); }); });
+  found.sort(function(a, b){ return b.id - a.id; });
+  found.some(function(o){ var v = (o.r.days||{})[day]; var rr = plRanges(v); if(!rr.length) return false; res = {from:rr[0][0], to:rr[0][1], busy:rr.slice(1), src:o.src, raw:v}; return true; });
+  if(!res && found.length) res = {off:true, src:found[0].src};
   var lu = plLunchRow(e.name, dt);
   if(lu){ var sh = plRange(lu.shift); if((!res || res.off) && sh) res = {from:sh[0], to:sh[1], busy:[], src:'обеды КЦ'}; if(res && !res.off) res.busy = res.busy.concat(lu.lunch.map(plRange).filter(Boolean)); if(res) res.lunchRow = true; }
   return res; }
