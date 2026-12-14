@@ -80,6 +80,17 @@ h3{font-size:16px;font-weight:600}
 .chip.ok{background:var(--ok-soft);color:var(--ok-ink)}
 .chip.warn{background:var(--warn-soft);color:var(--warn-ink)}
 .chip.bad{background:var(--danger-soft);color:var(--danger)}
+.rtc{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.rtg{display:grid;grid-template-columns:repeat(5,minmax(84px,1fr));gap:8px;flex:0 1 560px}
+.rtd{border:1px solid var(--line);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;min-width:0}
+.rtd-d{font-size:12px;color:var(--muted)}
+.rtd-t{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+.rtd-e{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rtd-k{font-size:12px;margin-top:2px}
+.rtd.now{border:2px solid var(--amber);background:var(--amber-soft)}
+.rtd.now .rtd-d{color:var(--amber-ink);font-weight:600}
+.rtd.past{opacity:.5}
+@media (max-width:760px){.rtg{grid-template-columns:repeat(5,minmax(0,1fr));flex-basis:100%;gap:4px}.rtd{padding:6px 2px}.rtd-t{font-size:16px}.rtd-d,.rtd-e,.rtd-k{font-size:11px}.rtd-x{display:none}}
 .adg{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:0;min-width:0}
 .adg-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:10px}
 .adg-h b{font-size:16px}
@@ -856,7 +867,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ab';
+var BUILD = '2026-12-14ac';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4939,15 +4950,17 @@ function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().s
   var dayOf = function(r){ if(!(r.start<=today && (r.end||r.start)>=today)) return ''; var n = 0; for(var dt = r.start; dt<=today; dt = tmAdd(dt, 1)) if(tmWd(dt) < 5) n++; var tot = 0; for(var d2 = r.start; d2<=(r.end||r.start); d2 = tmAdd(d2, 1)) if(tmWd(d2) < 5) tot++;
     return 'день '+n+' из '+tot+' · '+(today===(r.end||r.start) ? 'срез' : n<=2 ? 'общее занятие' : 'индивидуально'); };
   /* время занятий по дням — тем же расчётом, что в «Сборе 2С» (свободное окно тренера, когда ротант на смене), чтобы не мешать 2С тренера (решение 14.12) */
+  /* график справа в карточке: клетка на каждый учебный день — день, крупно время, тип; сегодня — жёлтая рамка, прошедшие — бледные (решение 14.12) */
   var times = function(r){ if((r.end||r.start) < today) return ''; var p = tmPerson(r.trainer); if(!p) return ''; var out = [];
     for(var dt = r.start; dt<=(r.end||r.start); dt = tmAdd(dt, 1)){ if(tmWd(dt) > 4) continue; var rd = plRespDay('vz', tmAdd(dt, -tmWd(dt)), p, dt);
       var b = rd && rd.busy.filter(function(x){ return x[3]==='ad' && (/общее занятие/.test(x[2]) || x[2]==='ротация: '+tmEName(r.emp)); })[0];
-      var txt = TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+' '+(b ? plRTxt(b)+(/общее/.test(b[2]) ? ' общее' : ' индив.') : (rd ? '—' : 'нет смены тренера'));
-      out.push(dt===today ? '<b>'+esc(txt)+'</b>' : esc(txt)); }
-    return out.length ? '<span class="small">Время занятий: '+out.join(' · ')+'</span>' : ''; };
-  var card = function(r){ var st = tmRotState(r); var dd = tmDir(r.dir) || {}; var isOpen = open===r.id; var dn = dayOf(r);
-    return '<section class="card'+(isOpen?' focus':'')+'"><div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+times(r)+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
-      '<div class="row" style="gap:6px;flex-wrap:wrap">'+(dn?tmChip(dn, 'warn'):'')+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+tmChip(st.t, st.k)+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+(isOpen ? tmRotBody(r) : '')+'</section>'; };
+      var kind = dt===(r.end||r.start) ? 'срез' : b ? (/общее/.test(b[2]) ? 'общее, 2 ч' : 'индивид., 1 ч') : '';
+      out.push('<div class="rtd'+(dt===today?' now':dt<today?' past':'')+'"'+(dt===today?' aria-current="date"':'')+'><span class="rtd-d">'+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+(dt===today?'<span class="rtd-x"> · сегодня</span>':'')+'</span>'+
+        (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(rd ? 'нет окна' : 'нет смены')+'</span>')+(kind?'<span class="rtd-k">'+kind+'</span>':'')+'</div>'); }
+    return out.length ? '<div class="rtg" role="group" aria-label="Время занятий по дням">'+out.join('')+'</div>' : ''; };
+  var card = function(r){ var st = tmRotState(r); var dd = tmDir(r.dir) || {}; var isOpen = open===r.id; var dn = dayOf(r); var tg = times(r);
+    return '<section class="card'+(isOpen?' focus':'')+'"><div class="rtc'+(tg?' has-g':'')+'"><div class="stack" style="gap:6px;min-width:0"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
+      '<div class="row" style="gap:6px;flex-wrap:wrap">'+(dn?tmChip(dn, 'warn'):'')+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+tmChip(st.t, st.k)+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+tg+'</div>'+(isOpen ? tmRotBody(r) : '')+'</section>'; };
   /* сверху — идут сейчас, потом впереди, завершённые — свёрнуты внизу, новые первыми (решение 14.12) */
   var nowL = list.filter(function(r){ return r.start<=today && (r.end||r.start)>=today; }), nextL = list.filter(function(r){ return r.start>today; }), pastL = list.filter(function(r){ return (r.end||r.start)<today; }).sort(function(a,b){ return a.start<b.start?1:a.start>b.start?-1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
   var grp = function(t, l){ return l.length ? '<h2 style="margin:6px 0 0">'+t+' · '+l.length+'</h2>'+l.map(card).join('') : ''; };
