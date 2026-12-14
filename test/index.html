@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ap';
+var BUILD = '2026-12-14aq';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4716,7 +4716,7 @@ function tmEmpIssues(d){ var all = tmEmpsOf(d); var work = all.filter(function(e
   var g = {}; all.forEach(function(e){ var k = nk(e.name); (g[k] = g[k] || []).push(e); }); Object.keys(g).forEach(function(k){ if(g[k].length > 1) out.push({kind:'dup', ids:g[k].map(function(e){ return e.id; }), txt:'Записан дважды: '+g[k].map(function(e){ return e.name+' ('+[e.project||'без проекта', e.cat||'без категории', e.status||'Работает'].join(', ')+')'; }).join(' и ')}); });
   work.forEach(function(e){ var miss = [!e.project ? 'проекта' : '', !e.cat ? 'категории' : ''].filter(Boolean); if(miss.length) out.push({kind:'empty', ids:[e.id], txt:e.name+': нет '+miss.join(' и ')}); });
   var t = tmToday(), mon = tmMon(t); var sch = TM.imp['sched-'+d+'-'+t.slice(0,7)]; if(d==='vz' && sch && sch.rows){ var byK = {}; sch.rows.forEach(function(r){ var k = nk(String(r.name).replace(/\s+(БП|Софт\+?|Hard|КЦ|КЗ|РУ)$/i, '')); (byK[k] = byK[k] || []).push(r); });
-    work.forEach(function(e){ var rr = byK[nk(e.name)]; if(!rr || !e.project) return; var gp = rr.map(function(r){ return tmGraphProj(r.dept); }).filter(Boolean); if(!gp.length || gp.indexOf(e.project)>=0) return; out.push({kind:'proj', ids:[e.id], v:gp[0], txt:e.name+': на сайте '+e.project+', в графике '+rr.map(function(r){ return r.dept; }).join(' / ')}); }); }
+    work.forEach(function(e){ var rr = byK[nk(e.name)]; if(!rr || !e.project) return; var gp = rr.map(function(r){ return tmGraphProj(r.dept); }).filter(Boolean); if(!gp.length || gp.indexOf(e.project)>=0) return; var pk = rr.map(function(r){ return r.dept; }).join(' / ')+'|'+e.project; if(e.projOk===pk) return; /* «На сайте верно» (решение 14.12): график устарел — скрываем, пока не поменяется график или проект */ out.push({kind:'proj', ids:[e.id], v:gp[0], key:pk, txt:e.name+': на сайте '+e.project+', в графике '+rr.map(function(r){ return r.dept; }).join(' / ')}); }); }
   var ad = {}; tmAdList(d, mon).forEach(function(a){ ad[a.emp] = 1; }); var wd = tmWeekDays(mon).slice(0, 5);
   if(sch) work.forEach(function(e){ if(ad[e.id] || /стаж/i.test(e.cat||'') || e.cat==='Резерв') return; var on = wd.some(function(dt){ var s = plEmpShift(e.id, dt); return s && !s.off; }); if(!on) out.push({kind:'noshift', ids:[e.id], txt:e.name+' ('+(e.cat||'—')+'): нет смен в графике на неделю '+tmDM(wd[0])+'–'+tmDM(wd[4])}); });
   var st = TM.imp['mbstat-'+d]; if(st && st.fired) st.fired.forEach(function(id){ var e = TM.emp[id]; if(e && (e.status||'Работает')==='Работает') out.push({kind:'fired', ids:[id], txt:e.name+': в выгрузке «Выполнение плана» ('+tmDMY(new Date(st.at).toISOString().slice(0,10))+') статус «Уволен», у нас «Работает»'}); });
@@ -4725,7 +4725,7 @@ function tmEmpIssuesCard(d, can){ var L = tmEmpIssues(d); if(!L.length) return '
   var lbl = {fired:'Уволен в Метабейсе', dup:'Дубль', proj:'Проект не как в графике', empty:'Не заполнено', noshift:'Нет в графике'}; var ord = ['fired','dup','proj','empty','noshift'];
   L.sort(function(a,b){ return ord.indexOf(a.kind) - ord.indexOf(b.kind); });
   var btn = function(x){ if(!can) return ''; if(x.kind==='fired') return '<button class="btn sm danger" type="button" data-act="tm-e-fire" data-id="'+esc(x.ids[0])+'">Пометить уволенным</button>';
-    if(x.kind==='proj') return '<button class="btn sm" type="button" data-act="tm-e-proj" data-id="'+esc(x.ids[0])+'" data-v="'+esc(x.v)+'">Поставить '+esc(x.v)+'</button>';
+    if(x.kind==='proj') return '<button class="btn sm" type="button" data-act="tm-e-projok" data-id="'+esc(x.ids[0])+'" data-v="'+esc(x.key)+'" title="Проект на сайте правильный, устарел график — убрать из списка">На сайте верно</button><button class="btn sm" type="button" data-act="tm-e-proj" data-id="'+esc(x.ids[0])+'" data-v="'+esc(x.v)+'">Поставить '+esc(x.v)+'</button>';
     return x.ids.map(function(id){ return '<button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(id)+'">Открыть'+(x.ids.length>1 ? ' '+esc(tmEName(id).split(' ')[0]) : '')+'</button>'; }).join(''); };
   return '<section class="card" style="border-color:var(--amber)"><details data-keep-open="emp-issues"'+(L.length<=8?' open':'')+'><summary style="cursor:pointer"><b>Требует внимания · '+L.length+'</b> <span class="small muted">сверка с графиком смен и выгрузкой «Выполнение плана»</span></summary><div style="margin-top:8px">'+
     L.map(function(x){ return '<div class="adr">'+tmChip(lbl[x.kind], x.kind==='fired'||x.kind==='dup'?'bad':'warn')+'<span style="flex:1 1 260px">'+esc(x.txt)+'</span>'+btn(x)+'</div>'; }).join('')+'</div></details></section>'; }
@@ -4894,6 +4894,7 @@ var TMA2 = {
   'tm-rd-save': function(){ var doc = tmRotDoc(); tmSaveTests(doc).then(function(){ tmClr('tr-'); toast('Направление сохранено'); render(); }); },
   'tm-e-ed': function(el){ S.ui.tmEEd = el.dataset.id; tmClr('te-'+el.dataset.id+'-'); render(); window.scrollTo(0,0); },
   'tm-e-cancel': function(){ S.ui.tmEEd = null; render(); },
+  'tm-e-projok': function(el){ var id = el.dataset.id; if(!TM.emp[id]) return; tmPatch('tmemp/'+id, {projOk:el.dataset.v}).then(function(){ toast('Отмечено: на сайте верно'); render(); }); },
   'tm-e-proj': function(el){ var id = el.dataset.id, v = el.dataset.v; if(!TM.emp[id] || !v) return; tmBackup('tmemp/'+id).then(function(){ return tmPatch('tmemp/'+id, {project:v}); }).then(function(){ toast('Проект: '+v); render(); }); },
   'tm-e-fire': function(el){ var id = el.dataset.id; var e = TM.emp[id]; if(!e) return; var d = e.dept||'vz'; var mon = tmMon(tmToday()); var wid = tmWkId(d, mon); var w = TM.wk[wid];
     var fut = ((w||{}).sched||[]).filter(function(s){ return s.emp===id && !s.cancel && s.date>=tmToday(); }).length;
