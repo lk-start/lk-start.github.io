@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ar';
+var BUILD = '2026-12-14as';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5317,7 +5317,7 @@ function tmNormView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
     /* повторы: больше одной 2С с одним человеком в один день */
     var uniq = {}, dayKey = {}; mine.forEach(function(s){ uniq[s.emp] = 1; var k = s.date+'|'+s.emp; dayKey[k] = (dayKey[k]||0) + 1; }); var nPpl = Object.keys(uniq).length;
     var rep = Object.keys(dayKey).reduce(function(s, k){ return s + Math.max(0, dayKey[k]-1); }, 0);
-    var meetCell = meet ? meet+'<div class="small '+(rep?'warn-ink':'muted')+'">'+nPpl+' '+plural(nPpl, 'человек', 'человека', 'человек')+(rep ? ' · повторов в день: '+rep : '')+'</div>' : '0';
+    var meetCell = meet ? meet+'<div class="small '+(rep?'warn-ink':'muted')+'">'+nPpl+' '+plural(nPpl, 'человек', 'человека', 'человек')+(rep ? ' · повторно в тот же день: '+rep : '')+'</div>' : '0';
     return '<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+(((w.intern||{})[p.id])?' · ведёт стажировку':'')+'</div></td><td>'+tmH(norm)+'</td><td>'+(adH?tmH(adH)+' <span class="small muted">('+adLbl+')</span>':'—')+'</td><td style="min-width:130px">'+meetCell+'</td><td>'+tmH(c2)+'</td>'+
       '<td style="min-width:170px"><b class="'+(pct!=null && pct<100?'bad-ink':'ok-ink')+'">план '+tmPct(pct)+'</b>'+(rep && pct>=100 ? ' '+tmChip('с повторами','warn') : '')+'<div class="small '+(lag>0?'bad-ink':'muted')+'">'+factLn+'</div></td>'+
       per.map(function(x, i){ var low = i<5 && x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join('')+'</tr>'; }).join('');
