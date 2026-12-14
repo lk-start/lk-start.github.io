@@ -113,6 +113,7 @@ button.rtd:hover{border-color:var(--accent)}
 .twd{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
 .twd.up{color:var(--ok-ink)}.twd.down{color:var(--danger)}
 .adg.twres{background:transparent;border-style:dashed}
+.adg.twnone{border-color:var(--danger)}
 .sim-bonus{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;background:var(--warn-soft);color:var(--warn-ink)}
 .sim-bonus.ok{background:var(--ok-soft);color:var(--ok-ink)}
 
@@ -879,7 +880,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14af';
+var BUILD = '2026-12-14ag';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4726,23 +4727,27 @@ function tmWeekView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
     var t = !p && !j ? 'без 2С' : p ? '2С: '+j+' из '+p : '2С: '+j+' вне плана'; var k = !p && !j ? '' : j>=p ? 'ok' : j ? 'warn' : '';
     return '<span class="chip'+(k?' '+k:'')+'" title="'+esc(tip)+'">'+t+(fc!=null?' · факт '+fc:'')+'</span>'; };
   var row = function(id){ var r = rows[id]; var e = tmEmp(id)||{}; var st = stat[id] || {};
-    return '<div class="twr'+(adm?'':' ro')+'"><div class="nm">'+tmEmpLink(id)+'<span class="small muted">'+esc([e.project, adm ? '' : (r.cat||e.cat)].filter(Boolean).join(' · '))+'</span></div>'+
+    return '<div class="twr'+(adm?'':' ro')+'"><div class="nm">'+tmEmpLink(id)+'<span class="small muted">'+esc([e.project, adm ? '' : (r.cat||e.cat), (!adm && r.resp && isRes(id)) ? 'закреплён: '+tmPName(r.resp) : ''].filter(Boolean).join(' · '))+'</span></div>'+
       (adm ? '<select class="input sm" style="width:100%" data-act-change="tm-w-cat" data-id="'+esc(id)+'" aria-label="Тип: '+esc(tmEName(id))+'">'+tmOpts(m.cats, r.cat||e.cat, '—')+'</select>' : '')+
       '<div class="stack" style="gap:1px">'+arrow(r)+'</div><div>'+stChip(st)+'</div>'+
-      (adm ? '<select class="input sm" style="width:100%" data-act-change="tm-w-resp" data-id="'+esc(id)+'" aria-label="Перевести к ответственному: '+esc(tmEName(id))+'">'+tmOpts(tmPeopleOpts(d), r.resp, '— резерв / без 2С —')+'</select><button class="iconbtn danger" type="button" data-act="tm-w-rm" data-id="'+esc(id)+'" aria-label="Убрать из недели: '+esc(tmEName(id))+'" title="Убрать из недели">×</button>' : '')+'</div>'; };
+      (adm ? '<select class="input sm" style="width:100%" data-act-change="tm-w-resp" data-id="'+esc(id)+'" aria-label="Перевести к ответственному: '+esc(tmEName(id))+'">'+tmOpts(tmPeopleOpts(d), r.resp, '— без ответственного —')+'</select><button class="iconbtn danger" type="button" data-act="tm-w-rm" data-id="'+esc(id)+'" aria-label="Убрать из недели: '+esc(tmEName(id))+'" title="Убрать из недели">×</button>' : '')+'</div>'; };
   var grpSum = function(list){ var p = 0, j = 0, ds = []; list.forEach(function(id){ var st = stat[id]||{}; p += st.plan||0; j += st.jr||0; var v = dOf(rows[id]); if(v!=null) ds.push(v); });
     var avg = ds.length ? Math.round(ds.reduce(function(a,b){ return a+b; }, 0)/ds.length*10)/10 : null;
     return (p ? '2С записано '+j+' из '+p : '2С в плане нет')+(avg!=null ? ' · средний рост '+(avg>0?'+':'')+String(avg).replace('-','−')+' п.п.' : ''); };
   var me = tmMe(); var closed = S.ui.twClosed || {};
-  var groups = {}; ids.forEach(function(id){ var k = rows[id].resp || ''; (groups[k] = groups[k] || []).push(id); });
-  var keys = Object.keys(groups).filter(Boolean).sort(function(a,b){ return (me && a===me.id ? -1 : me && b===me.id ? 1 : 0) || tmPName(a).localeCompare(tmPName(b),'ru'); });
-  var block = function(k, list, isRes){ var open = isRes ? !!(S.ui.twResOpen) : !closed[k]; var n = list.length;
-    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+(isRes ? ' twres' : '')+'"><button type="button" class="adg-h twh" data-act="tw-grp" data-k="'+esc(isRes ? '__res' : k)+'" aria-expanded="'+(open?'true':'false')+'"><b>'+(open?'▾ ':'▸ ')+esc(isRes ? 'Резерв' : tmPName(k))+' · '+n+' '+plural(n, 'человек', 'человека', 'человек')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+(isRes ? '≥ 100% на старте недели — без ответственного, вне плана 2С' : grpSum(list))+'</span></button>'+(open ? list.map(row).join('') : '')+'</section>'; };
-  var tr = keys.map(function(k){ return block(k, groups[k], false); }).join('') + (groups[''] ? block('', groups[''], true) : '');
+  /* резерв — по типу «Резерв» или ≥ 100% на старте недели: отдельный свёрнутый блок, вне групп; без ответственного — отдельный блок сверху, это надо исправить (решение 14.12) */
+  var isRes = function(id){ var r = rows[id]; var e = tmEmp(id)||{}; return (r.cat||e.cat)==='Резерв' || (r.start!=null && r.start>=100); };
+  var groups = {}, resList = [], noResp = []; ids.forEach(function(id){ if(isRes(id)) resList.push(id); else if(!rows[id].resp) noResp.push(id); else { var k = rows[id].resp; (groups[k] = groups[k] || []).push(id); } });
+  var keys = Object.keys(groups).sort(function(a,b){ return (me && a===me.id ? -1 : me && b===me.id ? 1 : 0) || tmPName(a).localeCompare(tmPName(b),'ru'); });
+  var block = function(k, list, kind){ var open = kind==='res' ? !!S.ui.twResOpen : kind==='none' ? !closed.__none : !closed[k]; var n = list.length;
+    var title = kind==='res' ? 'Резерв' : kind==='none' ? 'Без ответственного' : tmPName(k);
+    var sub = kind==='res' ? '≥ 100% на старте недели — вне групп и плана 2С' : kind==='none' ? 'Не закреплены ни за кем — 2С им не ставятся. Выберите ответственного справа' : grpSum(list);
+    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+(kind==='res' ? ' twres' : kind==='none' ? ' twnone' : '')+'"><button type="button" class="adg-h twh" data-act="tw-grp" data-k="'+esc(kind==='res' ? '__res' : kind==='none' ? '__none' : k)+'" aria-expanded="'+(open?'true':'false')+'"><b>'+(open?'▾ ':'▸ ')+esc(title)+' · '+n+' '+plural(n, 'человек', 'человека', 'человек')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+sub+'</span></button>'+(open ? list.map(row).join('') : '')+'</section>'; };
+  var tr = (noResp.length ? block('', noResp, 'none') : '') + keys.map(function(k){ return block(k, groups[k], ''); }).join('') + (resList.length ? block('', resList, 'res') : '');
   var addRow = adm ? '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Добавить в неделю', tmSel('tw-add', tmEmpOpts(d, function(e){ return !rows[e.id] && (e.status||'Работает')==='Работает'; }), '', 'выберите сотрудника'), 260)+tmFld('Ответственный', tmSel('tw-resp', tmPeopleOpts(d), '', '— резерв —'), 220)+'<button class="btn sm primary" type="button" data-act="tm-w-add">Добавить</button>'+
     (!ids.length ? '<button class="btn sm" type="button" data-act="tm-w-copy">Скопировать прошлую неделю</button><button class="btn sm" type="button" data-act="tm-w-all">Добавить всех работающих</button>' : '')+'</div>' : '';
   var intern = adm ? '<details data-keep-open="wk-intern" style="margin-top:6px"><summary class="small" style="cursor:pointer">Тренеры, которые на этой неделе ведут стажировку (норма '+tmFmtSum(m.norms.trainerIntern)+' ч)</summary><div class="row" style="flex-wrap:wrap;gap:12px;margin-top:8px">'+tmPeople().filter(function(p){ return p.dept===d && p.role==='trainer'; }).map(function(p){ var on = !!((w||{}).intern||{})[p.id]; return '<label class="check"><input type="checkbox" data-act-change="tm-w-intern" data-id="'+esc(p.id)+'"'+(on?' checked':'')+'> '+esc(p.name)+'</label>'; }).join('')+'</div></details>' : '';
-  return tmHead('Группы недели · '+tmDeptName(d), 'Кто чей на эту неделю. Резерв (≥ 100% на старте недели) — без ответственного, вне плана 2С.', tmWeekPick())+
+  return tmHead('Группы недели · '+tmDeptName(d), 'Кто чей на эту неделю. Резерв (≥ 100% на старте недели) — отдельным блоком внизу, вне групп и плана 2С.', tmWeekPick())+
     (adm ? '<section class="card">'+addRow+intern+'</section>' : '')+(tr ? '<div class="stack" style="gap:12px">'+tr+'</div>' : '<section class="card"><p class="muted" style="margin:0">На эту неделю группы ещё не собраны.</p></section>')+
     '<p class="hint" style="margin:0">Стрелка — рост % выполнения плана за неделю: старт недели → сейчас (выгрузка «AC Выполнение плана сбора по менеджерам»). «2С: 2 из 3» — записано в журнал из стоящих в плане; зелёный — все, жёлтый — часть. Факт появится после загрузки выгрузки «Проверка вторых стульев по графику». Наведите на значок — будут подробности.</p>'; }
 /* по каждому сотруднику недели: сколько 2С в плане, по факту (выгрузка 3917) и в журнале */
@@ -4830,7 +4835,7 @@ var TMA2 = {
   'tm-e-del': function(el){ S.ui.confirm = null; tmDel('tmemp/'+el.dataset.id).then(function(){ S.ui.tmEEd = null; render(); }); },
   'tm-w-add': function(){ var id = f('tw-add'); if(!id) return; var p = {rows:{}}; p.rows[id] = {resp:f('tw-resp')||'', cat:(tmEmp(id)||{}).cat||''}; tmWkPatch(p).then(function(){ delete S.form['tw-add']; render(); }); },
   'tm-w-rm': function(el){ var w = clone(tmWk()||{}); if(!w.rows) return; delete w.rows[el.dataset.id]; tmSave('tmwk/'+tmWkId(), tmWkBase(w)); },
-  'tw-grp': function(el){ var k = el.dataset.k; if(k==='__res') S.ui.twResOpen = !S.ui.twResOpen; else { S.ui.twClosed = S.ui.twClosed || {}; S.ui.twClosed[k] = !S.ui.twClosed[k]; } render(); },
+  'tw-grp': function(el){ var k = el.dataset.k; if(k==='__res') S.ui.twResOpen = !S.ui.twResOpen; else if(k==='__none'){ S.ui.twClosed = S.ui.twClosed || {}; S.ui.twClosed.__none = !S.ui.twClosed.__none; } else { S.ui.twClosed = S.ui.twClosed || {}; S.ui.twClosed[k] = !S.ui.twClosed[k]; } render(); },
   'tm-w-copy': function(){ var prev = tmWk(tmDept(), tmAdd(tmWeek(), -7)); if(!prev || !prev.rows){ toast('Прошлая неделя пустая'); return; } var rows = {}; Object.keys(prev.rows).forEach(function(k){ var e = tmEmp(k); if(e && (e.status||'Работает')==='Работает') rows[k] = {resp:prev.rows[k].resp||'', cat:prev.rows[k].cat||e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Скопировано: '+Object.keys(rows).length); }); },
   'tm-w-all': function(){ var rows = {}; tmEmpsOf().forEach(function(e){ if((e.status||'Работает')==='Работает') rows[e.id] = {resp:'', cat:e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Добавлено: '+Object.keys(rows).length); }); }
 };
