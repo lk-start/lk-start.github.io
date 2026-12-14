@@ -88,7 +88,7 @@ h3{font-size:16px;font-weight:600}
 .adbar{display:inline-flex;gap:3px;align-items:center}
 .adbar i{display:inline-block;width:22px;height:7px;border-radius:4px;background:var(--line2)}
 .adbar i.done{background:var(--ok-ink)}.adbar i.now{background:var(--amber)}.adbar i.miss{background:var(--danger-soft)}
-.adg.me{border-color:var(--amber)}
+.adg.mine{border-color:var(--amber)}
 .adr-body{padding:4px 0 14px}
 .sim-bonus{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;background:var(--warn-soft);color:var(--warn-ink)}
 .sim-bonus.ok{background:var(--ok-soft);color:var(--ok-ink)}
@@ -856,7 +856,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14u';
+var BUILD = '2026-12-14v';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4853,7 +4853,7 @@ function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); 
   var cards = keys.map(function(k){ var own = by[k] || [], tmp = temp[k] || []; var n = own.length;
     var sub = arch ? 'завершили: '+n : (n ? 'пн–вт группой весь день · ср–пт по '+tmFmtSum(m0.adShort)+' ч с каждым' : '');
     var tmpLine = !arch && tmp.length ? '<div class="adr small"><span class="muted">Ведёт '+TM_DAYS[0]+'–'+TM_DAYS[tmWd(tmp[0].resp0To)]+', дальше у других:</span> '+tmp.map(function(a){ return tmEmpLink(a.emp)+' <span class="muted">→ '+esc(tmPName(a.resp)||'—')+'</span>'; }).join(', ')+'</div>' : '';
-    return '<section class="adg'+(me && k===me.id ? ' me' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'Без ответственного')+(n ? ' · '+n+' '+plural(n, 'стажёр', 'стажёра', 'стажёров') : '')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+sub+'</span></div>'+own.map(row).join('')+tmpLine+'</section>'; }).join('');
+    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'Без ответственного')+(n ? ' · '+n+' '+plural(n, 'стажёр', 'стажёра', 'стажёров') : '')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+sub+'</span></div>'+own.map(row).join('')+tmpLine+'</section>'; }).join('');
   var mine = me ? list.filter(function(a){ return tmAdHas(a, me.id); }).length : 0;
   return tmHead('Адаптация · '+tmDeptName(d), arch ? 'Завершившие адаптацию' : 'Пн–вт весь день с ответственным, ср–пт по '+tmFmtSum(tmMain().adShort)+' ч индивидуально, в пятницу — устный тест, контрольный звонок и решение'+(mine?' · у вас: '+mine:''), arch ? '' : tmWeekPick())+
     tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch?'Архив пуст.':'На эту неделю стажёров на адаптации нет.')+'</p></section>'); }
