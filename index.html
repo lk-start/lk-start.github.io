@@ -105,6 +105,14 @@ button.rtd:hover{border-color:var(--accent)}
 .adbar i.done{background:var(--ok-ink)}.adbar i.now{background:var(--amber)}.adbar i.miss{background:var(--danger-soft)}
 .adg.mine{border-color:var(--amber)}
 .adr-body{padding:4px 0 14px}
+.twr{display:grid;grid-template-columns:minmax(170px,1.5fr) 150px 130px 120px minmax(170px,1fr) 32px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.twr.ro{grid-template-columns:minmax(170px,2fr) 140px 1fr}
+.twr .nm{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left}
+@media (max-width:1180px){.twr,.twr.ro{grid-template-columns:1fr 1fr;row-gap:6px}.twr .nm{grid-column:1/-1}}
+.twh{width:100%;background:none;border:0;padding:0 0 10px;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.twd{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.twd.up{color:var(--ok-ink)}.twd.down{color:var(--danger)}
+.adg.twres{background:transparent;border-style:dashed}
 .sim-bonus{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;background:var(--warn-soft);color:var(--warn-ink)}
 .sim-bonus.ok{background:var(--ok-soft);color:var(--ok-ink)}
 
@@ -871,7 +879,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ae';
+var BUILD = '2026-12-14af';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4709,23 +4717,37 @@ function tmWeekRows(d, mon){ var w = tmWk(d, mon); return w && w.rows ? w.rows :
 function tmRespOf(empId, d, mon){ var r = tmWeekRows(d, mon)[empId]; return r ? r.resp : ''; }
 function tmWeekView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon); var rows = w && w.rows ? w.rows : {}; var adm = tmAdmin(); var m = tmMain();
   var stat = tmWeekStats(d, mon);
-  var ids = Object.keys(rows).sort(function(a,b){ var ra = tmPName(rows[a].resp), rb = tmPName(rows[b].resp); return ra.localeCompare(rb,'ru') || tmEName(a).localeCompare(tmEName(b),'ru'); });
-  var tr = ids.map(function(id){ var r = rows[id]; var e = tmEmp(id)||{}; var st = stat[id] || {};
-    var dlt = (r.cur!=null && r.start!=null) ? (r.cur - r.start) : null;
-    return '<tr><td>'+(adm ? '<select class="input sm" style="min-width:210px" data-act-change="tm-w-resp" data-id="'+esc(id)+'" aria-label="Ответственный">'+tmOpts(tmPeopleOpts(d), r.resp, '— резерв / без 2С —')+'</select>' : esc(tmPName(r.resp)||'резерв'))+'</td>'+
-      '<td>'+tmEmpLink(id)+'</td><td>'+esc(e.project||'')+'</td><td>'+(adm ? '<select class="input sm" style="min-width:170px" data-act-change="tm-w-cat" data-id="'+esc(id)+'" aria-label="Категория">'+tmOpts(m.cats, r.cat||e.cat, '—')+'</select>' : esc(r.cat||e.cat||''))+'</td>'+
-      '<td>'+tmPct(r.start)+'</td><td>'+tmPct(r.cur)+'</td><td class="'+(dlt>0?'ok-ink':dlt<0?'bad-ink':'')+'">'+(dlt==null?'—':(dlt>0?'+':'')+Math.round(dlt*10)/10+' п.п.')+'</td>'+
-      '<td>'+(st.plan||0)+'</td><td>'+(st.fact!=null?st.fact:'—')+'</td><td>'+(st.jr||0)+'</td><td>'+((st.fact||st.jr)?tmChip('да','ok'):tmChip('нет'))+'</td>'+
-      (adm?'<td><button class="iconbtn danger" type="button" data-act="tm-w-rm" data-id="'+esc(id)+'" aria-label="Убрать из недели" title="Убрать из недели">×</button></td>':'')+'</tr>'; }).join('');
+  var ids = Object.keys(rows).sort(function(a,b){ return tmEName(a).localeCompare(tmEName(b),'ru'); });
+  /* блоки по ответственным, резерв — свёрнут внизу; 2С одним значком, рост — стрелкой (решение 14.12) */
+  var dOf = function(r){ return (r.cur!=null && r.start!=null) ? Math.round((r.cur - r.start)*10)/10 : null; };
+  var arrow = function(r){ var v = dOf(r); var pp = (r.start!=null || r.cur!=null) ? '<span class="small muted">'+tmPct(r.start)+' → '+tmPct(r.cur)+'</span>' : '';
+    return '<span class="twd'+(v>0?' up':v<0?' down':'')+'" title="Рост за неделю: % выполнения плана на старте недели и сейчас">'+(v==null ? '—' : (v>0?'▲ +':v<0?'▼ ':'● ')+String(v).replace('-','−')+' п.п.')+'</span>'+pp; };
+  var stChip = function(st){ var p = st.plan||0, j = st.jr||0, fc = st.fact; var tip = 'В плане: '+p+' · в журнале: '+j+' · факт по выгрузке: '+(fc==null?'нет данных':fc);
+    var t = !p && !j ? 'без 2С' : p ? '2С: '+j+' из '+p : '2С: '+j+' вне плана'; var k = !p && !j ? '' : j>=p ? 'ok' : j ? 'warn' : '';
+    return '<span class="chip'+(k?' '+k:'')+'" title="'+esc(tip)+'">'+t+(fc!=null?' · факт '+fc:'')+'</span>'; };
+  var row = function(id){ var r = rows[id]; var e = tmEmp(id)||{}; var st = stat[id] || {};
+    return '<div class="twr'+(adm?'':' ro')+'"><div class="nm">'+tmEmpLink(id)+'<span class="small muted">'+esc([e.project, adm ? '' : (r.cat||e.cat)].filter(Boolean).join(' · '))+'</span></div>'+
+      (adm ? '<select class="input sm" style="width:100%" data-act-change="tm-w-cat" data-id="'+esc(id)+'" aria-label="Тип: '+esc(tmEName(id))+'">'+tmOpts(m.cats, r.cat||e.cat, '—')+'</select>' : '')+
+      '<div class="stack" style="gap:1px">'+arrow(r)+'</div><div>'+stChip(st)+'</div>'+
+      (adm ? '<select class="input sm" style="width:100%" data-act-change="tm-w-resp" data-id="'+esc(id)+'" aria-label="Перевести к ответственному: '+esc(tmEName(id))+'">'+tmOpts(tmPeopleOpts(d), r.resp, '— резерв / без 2С —')+'</select><button class="iconbtn danger" type="button" data-act="tm-w-rm" data-id="'+esc(id)+'" aria-label="Убрать из недели: '+esc(tmEName(id))+'" title="Убрать из недели">×</button>' : '')+'</div>'; };
+  var grpSum = function(list){ var p = 0, j = 0, ds = []; list.forEach(function(id){ var st = stat[id]||{}; p += st.plan||0; j += st.jr||0; var v = dOf(rows[id]); if(v!=null) ds.push(v); });
+    var avg = ds.length ? Math.round(ds.reduce(function(a,b){ return a+b; }, 0)/ds.length*10)/10 : null;
+    return (p ? '2С записано '+j+' из '+p : '2С в плане нет')+(avg!=null ? ' · средний рост '+(avg>0?'+':'')+String(avg).replace('-','−')+' п.п.' : ''); };
+  var me = tmMe(); var closed = S.ui.twClosed || {};
+  var groups = {}; ids.forEach(function(id){ var k = rows[id].resp || ''; (groups[k] = groups[k] || []).push(id); });
+  var keys = Object.keys(groups).filter(Boolean).sort(function(a,b){ return (me && a===me.id ? -1 : me && b===me.id ? 1 : 0) || tmPName(a).localeCompare(tmPName(b),'ru'); });
+  var block = function(k, list, isRes){ var open = isRes ? !!(S.ui.twResOpen) : !closed[k]; var n = list.length;
+    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+(isRes ? ' twres' : '')+'"><button type="button" class="adg-h twh" data-act="tw-grp" data-k="'+esc(isRes ? '__res' : k)+'" aria-expanded="'+(open?'true':'false')+'"><b>'+(open?'▾ ':'▸ ')+esc(isRes ? 'Резерв' : tmPName(k))+' · '+n+' '+plural(n, 'человек', 'человека', 'человек')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+(isRes ? '≥ 100% на старте недели — без ответственного, вне плана 2С' : grpSum(list))+'</span></button>'+(open ? list.map(row).join('') : '')+'</section>'; };
+  var tr = keys.map(function(k){ return block(k, groups[k], false); }).join('') + (groups[''] ? block('', groups[''], true) : '');
   var addRow = adm ? '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Добавить в неделю', tmSel('tw-add', tmEmpOpts(d, function(e){ return !rows[e.id] && (e.status||'Работает')==='Работает'; }), '', 'выберите сотрудника'), 260)+tmFld('Ответственный', tmSel('tw-resp', tmPeopleOpts(d), '', '— резерв —'), 220)+'<button class="btn sm primary" type="button" data-act="tm-w-add">Добавить</button>'+
     (!ids.length ? '<button class="btn sm" type="button" data-act="tm-w-copy">Скопировать прошлую неделю</button><button class="btn sm" type="button" data-act="tm-w-all">Добавить всех работающих</button>' : '')+'</div>' : '';
   var intern = adm ? '<details data-keep-open="wk-intern" style="margin-top:6px"><summary class="small" style="cursor:pointer">Тренеры, которые на этой неделе ведут стажировку (норма '+tmFmtSum(m.norms.trainerIntern)+' ч)</summary><div class="row" style="flex-wrap:wrap;gap:12px;margin-top:8px">'+tmPeople().filter(function(p){ return p.dept===d && p.role==='trainer'; }).map(function(p){ var on = !!((w||{}).intern||{})[p.id]; return '<label class="check"><input type="checkbox" data-act-change="tm-w-intern" data-id="'+esc(p.id)+'"'+(on?' checked':'')+'> '+esc(p.name)+'</label>'; }).join('')+'</div></details>' : '';
   return tmHead('Группы недели · '+tmDeptName(d), 'Кто чей на эту неделю. Резерв (≥ 100% на старте недели) — без ответственного, вне плана 2С.', tmWeekPick())+
-    '<section class="card">'+addRow+intern+(tr ? '<div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Сотрудник</th><th>Проект</th><th>Тип</th><th>Старт</th><th>Текущий</th><th>Δ</th><th>В плане</th><th>Факт 2С</th><th>В журнале</th><th>Был на 2С</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+tr+'</tbody></table></div>' : '<p class="muted" style="margin:0">На эту неделю группы ещё не собраны.</p>')+
-    '<p class="hint" style="margin:0">Старт и текущий % — из выгрузки «AC Выполнение плана сбора по менеджерам» (раздел «Загрузка данных»). Факт 2С — из выгрузки «Проверка вторых стульев по графику», журнал — записи ответственных на сайте.</p></section>'; }
+    (adm ? '<section class="card">'+addRow+intern+'</section>' : '')+(tr ? '<div class="stack" style="gap:12px">'+tr+'</div>' : '<section class="card"><p class="muted" style="margin:0">На эту неделю группы ещё не собраны.</p></section>')+
+    '<p class="hint" style="margin:0">Стрелка — рост % выполнения плана за неделю: старт недели → сейчас (выгрузка «AC Выполнение плана сбора по менеджерам»). «2С: 2 из 3» — записано в журнал из стоящих в плане; зелёный — все, жёлтый — часть. Факт появится после загрузки выгрузки «Проверка вторых стульев по графику». Наведите на значок — будут подробности.</p>'; }
 /* по каждому сотруднику недели: сколько 2С в плане, по факту (выгрузка 3917) и в журнале */
 function tmWeekStats(d, mon){ var out = {}; var w = tmWk(d, mon); var days = tmWeekDays(mon); var g = function(id){ return out[id] || (out[id] = {plan:0, fact:null, jr:0}); };
-  ((w||{}).sched||[]).forEach(function(s){ g(s.emp).plan++; });
+  ((w||{}).sched||[]).forEach(function(s){ if(!s.cancel) g(s.emp).plan++; });
   var fx = tmFact(d, mon); if(fx) fx.forEach(function(r){ if(r.emp && tmIsDone(r.status)){ var o = g(r.emp); o.fact = (o.fact||0)+1; } });
   if(fx) Object.keys(out).forEach(function(k){ if(out[k].fact==null) out[k].fact = 0; });
   Object.keys(TM.c2).forEach(function(k){ var c = TM.c2[k]; if(c.date>=days[0] && c.date<=tmAdd(mon,6) && c.emp) g(c.emp).jr++; });
@@ -4808,6 +4830,7 @@ var TMA2 = {
   'tm-e-del': function(el){ S.ui.confirm = null; tmDel('tmemp/'+el.dataset.id).then(function(){ S.ui.tmEEd = null; render(); }); },
   'tm-w-add': function(){ var id = f('tw-add'); if(!id) return; var p = {rows:{}}; p.rows[id] = {resp:f('tw-resp')||'', cat:(tmEmp(id)||{}).cat||''}; tmWkPatch(p).then(function(){ delete S.form['tw-add']; render(); }); },
   'tm-w-rm': function(el){ var w = clone(tmWk()||{}); if(!w.rows) return; delete w.rows[el.dataset.id]; tmSave('tmwk/'+tmWkId(), tmWkBase(w)); },
+  'tw-grp': function(el){ var k = el.dataset.k; if(k==='__res') S.ui.twResOpen = !S.ui.twResOpen; else { S.ui.twClosed = S.ui.twClosed || {}; S.ui.twClosed[k] = !S.ui.twClosed[k]; } render(); },
   'tm-w-copy': function(){ var prev = tmWk(tmDept(), tmAdd(tmWeek(), -7)); if(!prev || !prev.rows){ toast('Прошлая неделя пустая'); return; } var rows = {}; Object.keys(prev.rows).forEach(function(k){ var e = tmEmp(k); if(e && (e.status||'Работает')==='Работает') rows[k] = {resp:prev.rows[k].resp||'', cat:prev.rows[k].cat||e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Скопировано: '+Object.keys(rows).length); }); },
   'tm-w-all': function(){ var rows = {}; tmEmpsOf().forEach(function(e){ if((e.status||'Работает')==='Работает') rows[e.id] = {resp:'', cat:e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Добавлено: '+Object.keys(rows).length); }); }
 };
@@ -5830,7 +5853,7 @@ Object.assign(A, TMA); Object.assign(CHANGE, TMC);
    2) Поля ввода выключены, кроме фильтров и переключателей из RO_CHG.
    3) Любая запись в базу (docs, rpc, картинки) останавливается ещё на сайте; база её тоже не примет (нет политик записи). */
 var RO_ACT = {};
-('nav theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
+('nav theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode tw-grp '+
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
