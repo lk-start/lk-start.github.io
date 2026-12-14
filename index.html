@@ -90,6 +90,10 @@ h3{font-size:16px;font-weight:600}
 .rtd.now{border:2px solid var(--amber);background:var(--amber-soft)}
 .rtd.now .rtd-d{color:var(--amber-ink);font-weight:600}
 .rtd.past{opacity:.5}
+button.rtd{font:inherit;color:inherit;background:none;cursor:pointer}
+button.rtd:hover{border-color:var(--accent)}
+.rtd.sel{outline:2px solid var(--accent);outline-offset:1px}
+.rtd-m{font-size:11px;color:var(--accent-ink)}
 @media (max-width:760px){.rtg{grid-template-columns:repeat(5,minmax(0,1fr));flex-basis:100%;gap:4px}.rtd{padding:6px 2px}.rtd-t{font-size:16px}.rtd-d,.rtd-e,.rtd-k{font-size:11px}.rtd-x{display:none}}
 .adg{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:0;min-width:0}
 .adg-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:10px}
@@ -867,7 +871,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ad';
+var BUILD = '2026-12-14ae';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4951,16 +4955,23 @@ function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().s
     return 'день '+n+' из '+tot+' · '+(today===(r.end||r.start) ? 'срез' : n<=2 ? 'общее занятие' : 'индивидуально'); };
   /* время занятий по дням — тем же расчётом, что в «Сборе 2С» (свободное окно тренера, когда ротант на смене), чтобы не мешать 2С тренера (решение 14.12) */
   /* график справа в карточке: клетка на каждый учебный день — день, крупно время, тип; сегодня — жёлтая рамка, прошедшие — бледные (решение 14.12) */
+  var canAt = tmAdmin() && !S.ro;
   var times = function(r){ if((r.end||r.start) < today) return ''; var p = tmPerson(r.trainer); if(!p) return ''; var out = [];
     for(var dt = r.start; dt<=(r.end||r.start); dt = tmAdd(dt, 1)){ if(tmWd(dt) > 4) continue; var rd = plRespDay('vz', tmAdd(dt, -tmWd(dt)), p, dt);
       var b = rd && rd.busy.filter(function(x){ return x[3]==='ad' && (/общее занятие/.test(x[2]) || x[2]==='ротация: '+tmEName(r.emp)); })[0];
       var kind = dt===(r.end||r.start) ? 'срез' : b ? (/общее/.test(b[2]) ? 'общее, 2 ч' : 'индивид., 1 ч') : '';
-      out.push('<div class="rtd'+(dt===today?' now':dt<today?' past':'')+'"'+(dt===today?' aria-current="date"':'')+'><span class="rtd-d">'+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+(dt===today?'<span class="rtd-x"> · сегодня</span>':'')+'</span>'+
-        (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(rd ? 'нет окна' : 'нет смены')+'</span>')+(kind?'<span class="rtd-k">'+kind+'</span>':'')+'</div>'); }
+      /* администратор может задать время занятия на день вручную (решение 14.12: только администратор) */
+      var ed = canAt && dt>=today; var man = r.at && r.at[dt]; var sel = S.ui.tmRotAt===r.id+'|'+dt; var tag = ed ? 'button' : 'div';
+      out.push('<'+tag+' class="rtd'+(dt===today?' now':dt<today?' past':'')+(sel?' sel':'')+'"'+(ed?' type="button" data-act="tm-rot-at" data-id="'+esc(r.id)+'" data-d="'+dt+'" title="Изменить время занятия" aria-expanded="'+(sel?'true':'false')+'"':'')+(dt===today?' aria-current="date"':'')+'><span class="rtd-d">'+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+(dt===today?'<span class="rtd-x"> · сегодня</span>':'')+'</span>'+
+        (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(rd ? 'нет окна' : 'нет смены')+'</span>')+(kind?'<span class="rtd-k">'+kind+'</span>':'')+(man?'<span class="rtd-m">вручную</span>':'')+'</'+tag+'>'); }
     return out.length ? '<div class="rtg" role="group" aria-label="Время занятий по дням">'+out.join('')+'</div>' : ''; };
+  var atForm = function(r){ var v = String(S.ui.tmRotAt||'').split('|'); if(v[0]!==r.id || !v[1]) return ''; var dt = v[1]; var both = tmWd(dt) < 2;
+    return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><label class="stack" style="gap:2px"><span class="small">Начало занятия, '+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+'</span><input id="rta-time" class="input" data-keep type="time" style="min-width:120px" value="'+esc(f('rta-time', (r.at||{})[dt]||''))+'"></label>'+
+      '<button class="btn sm primary" type="button" data-act="tm-rot-at-save" data-id="'+esc(r.id)+'" data-d="'+dt+'">Сохранить</button>'+((r.at||{})[dt]?'<button class="btn sm" type="button" data-act="tm-rot-at-save" data-id="'+esc(r.id)+'" data-d="'+dt+'" data-clear="1">Вернуть расчёт</button>':'')+'<button class="btn sm" type="button" data-act="tm-rot-at" data-id="'+esc(r.id)+'" data-d="'+dt+'">Отмена</button>'+
+      '<span class="small muted" style="flex-basis:100%">'+(both ? 'Пн–вт занятие общее — время поменяется у всех ротантов этого тренера.' : 'Ср–пт занятие индивидуальное — время поменяется только у этого ротанта.')+' Длительность прежняя, 2С тренера в плане не двигаются — проверьте «План 2С».</span></div>'; };
   var card = function(r){ var st = tmRotState(r); var dd = tmDir(r.dir) || {}; var isOpen = open===r.id; var dn = dayOf(r); var tg = times(r);
     return '<section class="card'+(isOpen?' focus':'')+'"><div class="rtc'+(tg?' has-g':'')+'"><div class="stack" style="gap:6px;min-width:0"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
-      '<div class="row" style="gap:6px;flex-wrap:wrap">'+(dn?tmChip(dn, 'warn'):'')+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+tmChip(st.t, st.k)+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+tg+'</div>'+(isOpen ? tmRotBody(r) : '')+'</section>'; };
+      '<div class="row" style="gap:6px;flex-wrap:wrap">'+(dn?tmChip(dn, 'warn'):'')+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+tmChip(st.t, st.k)+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+tg+'</div>'+atForm(r)+(isOpen ? tmRotBody(r) : '')+'</section>'; };
   /* сверху — идут сейчас, потом впереди, завершённые — свёрнуты внизу, новые первыми (решение 14.12) */
   var nowL = list.filter(function(r){ return r.start<=today && (r.end||r.start)>=today; }), nextL = list.filter(function(r){ return r.start>today; }), pastL = list.filter(function(r){ return (r.end||r.start)<today; }).sort(function(a,b){ return a.start<b.start?1:a.start>b.start?-1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
   var grp = function(t, l){ return l.length ? '<h2 style="margin:6px 0 0">'+t+' · '+l.length+'</h2>'+l.map(card).join('') : ''; };
@@ -4987,6 +4998,13 @@ function tmRotBody(r){ var adm = tmAdmin(); var pg = tmProg(r.dir) || {}; var k 
 var TMA4 = {
   'tm-mon': function(el){ S.ui.tmMonth = el.dataset.m; render(); },
   'tm-rot-open': function(el){ S.ui.tmRotOpen = S.ui.tmRotOpen===el.dataset.id ? null : el.dataset.id; render(); },
+  'tm-rot-at': function(el){ if(!tmAdmin()) return; var k = el.dataset.id+'|'+el.dataset.d; S.ui.tmRotAt = S.ui.tmRotAt===k ? null : k; delete S.form['rta-time']; render(); },
+  /* время занятия на день вручную: пн–вт общее — всем ротантам этого тренера в этот день, ср–пт — только этому (решение 14.12) */
+  'tm-rot-at-save': function(el){ if(!tmAdmin()) return; var id = el.dataset.id, dt = el.dataset.d; var r = TM.rot[id]; if(!r) return; var v = el.dataset.clear ? '' : String(f('rta-time', '')).trim();
+    if(!el.dataset.clear && !/^\d\d:\d\d$/.test(v)){ toast('Укажите время начала'); return; }
+    var ids = tmWd(dt) < 2 ? Object.keys(TM.rot).filter(function(k){ var x = TM.rot[k]; return x.trainer===r.trainer && x.start<=dt && (x.end||x.start)>=dt; }) : [id];
+    ids.reduce(function(pr, k){ return pr.then(function(){ var at = clone(TM.rot[k].at || {}); if(v) at[dt] = v; else delete at[dt]; return tmBackup('tmrot/'+k).then(function(){ return tmPatch('tmrot/'+k, {at:at}); }); }); }, Promise.resolve())
+      .then(function(){ S.ui.tmRotAt = null; delete S.form['rta-time']; toast(v ? 'Время занятия: '+tmDM(dt)+' с '+v : 'Время снова по расчёту'); render(); }); },
   'tm-rot-new': function(){ S.ui.tmRotNew = !S.ui.tmRotNew; tmClr('tr-new-'); render(); },
   'tm-rot-create': function(){ var emp = f('tr-new-emp'), dir = f('tr-new-dir'), st = f('tr-new-start'), en = f('tr-new-end');
     if(!emp || !dir || !st){ toast('Выберите менеджера, направление и дату старта'); return; }
@@ -5478,6 +5496,8 @@ function plShell(){ var b = brand(); var d = tmDept();
 /* занятость ответственных адаптацией по дням (как в «Контроле норм»: пн–вт полный день на группу, ср–пт по 1 ч на стажёра) */
 /* кто у ответственного на адаптации и ротации по дням недели. Ротация: из «Сопровождение → Ротации» (trainer, start–end), а пока имён нет — число из «Смены и правила» (rotN на неделю) */
 function plRotOn(pid, dt){ return Object.keys(TM.rot).filter(function(k){ var r = TM.rot[k]; return r.trainer===pid && r.start && r.start<=dt && (r.end||r.start)>=dt; }).map(function(k){ return TM.rot[k].emp; }); }
+/* время занятия ротации, заданное вручную на день (tmrot.at[дата] = 'ЧЧ:ММ'), например по просьбе тренера — вместо расчёта свободного окна (решение 14.12) */
+function plRotFix(dt, emps){ var v = null; Object.keys(TM.rot).forEach(function(k){ var r = TM.rot[k]; if(v==null && r.at && r.at[dt] && emps.indexOf(r.emp)>=0) v = tmMin(r.at[dt]); }); return v; }
 function plRotN(mon, pid){ return +(((plSet().rotN||{})[mon]||{})[pid]) || 0; }
 function plRotEmps(d, mon){ var days = tmWeekDays(mon).slice(0, 5); var out = []; tmPeople().filter(function(p){ return p.dept===d; }).forEach(function(p){ days.forEach(function(dt){ plRotOn(p.id, dt).forEach(function(e){ if(out.indexOf(e)<0) out.push(e); }); }); }); return out; }
 function plAdLoad(d, mon){ var m = tmMain(); var days = tmWeekDays(mon).slice(0, 5); var by = {};
@@ -5501,10 +5521,10 @@ function plRotWin(d, dt, emps, len, start, to, busy){ var eds = (d && dt) ? emps
 function plAdBlocks(x, i, from, to, start, busy, L, d, dt){ if(!x || !x.n) return {full:false, blocks:[]}; var tag = x.ad.length ? 'адаптация' : 'ротация';
   if(i < 2 && x.ad.length) return {full:true, blocks:[[Math.max(from, PL_AD_FULL[0]), Math.min(to, PL_AD_FULL[1]), tag+' (весь день)', 'ad']]};
   /* ротация пн–вт: общее занятие со всеми ротантами rotFull ч одним блоком в свободное время тренера и ротантов (решение 14.12); остальное время — 2С */
-  if(i < 2){ var len = Math.round((tmMain().rotFull || 2) * 60); var t0 = plRotWin(d, dt, x.rot, len, start, to, busy);
+  if(i < 2){ var len = Math.round((tmMain().rotFull || 2) * 60); var fx = plRotFix(dt, x.rot); var t0 = fx!=null ? fx : plRotWin(d, dt, x.rot, len, start, to, busy);
     return {full:false, blocks:[[t0, t0+len, 'ротация: общее занятие ('+(x.rot.length || x.rotN)+' чел.)', 'ad']]}; }
   /* ротация ср–пт: по часу с каждым ротантом — когда свободен тренер и этот ротант на смене */
-  if(!x.ad.length && x.rot.length){ var ob = []; x.rot.forEach(function(e){ var t1 = plRotWin(d, dt, [e], L, start, to, busy.concat(ob)); ob.push([t1, t1+L, 'ротация: '+tmEName(e), 'ad']); }); return {full:false, blocks:ob}; }
+  if(!x.ad.length && x.rot.length){ var ob = []; x.rot.forEach(function(e){ var fx = plRotFix(dt, [e]); var t1 = fx!=null ? fx : plRotWin(d, dt, [e], L, start, to, busy.concat(ob)); ob.push([t1, t1+L, 'ротация: '+tmEName(e), 'ad']); }); return {full:false, blocks:ob}; }
   var names = x.ad.map(function(e){ return 'адаптация: '+tmEName(e); }).concat(x.rot.length ? x.rot.map(function(e){ return 'ротация: '+tmEName(e); }) : Array.apply(null, Array(x.rotN)).map(function(_, k){ return 'ротация: ротант '+(k+1); }));
   var t = Math.max(start, PL_AD_FROM); var out = [];
   names.forEach(function(nm){ var moved = true; while(moved){ moved = false; busy.concat(out).forEach(function(b){ if(plOver(t, t+L, b[0], b[1])){ t = b[1]; moved = true; } }); } out.push([t, t+L, nm, 'ad']); t += L; });
