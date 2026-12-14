@@ -856,7 +856,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14r';
+var BUILD = '2026-12-14s';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5133,6 +5133,7 @@ function tmXDetect(wb){ var n = wb.SheetNames.map(function(x){ return tmNorm(x);
   var a = tmAoa(wb.Sheets[wb.SheetNames[0]]); var h = (a[0]||[]).map(tmNorm).join('|');
   if(/ученик/.test(h) && /второго стула/.test(h)) return 'mb-fact';
   if(/сумма сбора/.test(h) && /план/.test(h)) return 'mb-plan';
+  if(/выполнение всего/.test(h) && /план всего/.test(h)) return 'mb-plan'; /* 87 КЦ «Выполнение плана выдачи» */
   if(/фио/.test(h) && (/отдел|раздел/.test(h)) && /\|1\||\|01\|/.test('|'+h+'|')) return 'mb-sched';
   if(wb.SheetNames.some(function(nm){ return plIsLunch(tmAoa(wb.Sheets[nm])); })) return 'kc-lunch';
   return ''; }
@@ -5143,7 +5144,7 @@ function tmXAdList(aoa, X, mon, dept){ var h = tmXHead(aoa, ['ФИО стажё�
     a.resp = X.person(h.get(l,'Ответственный'), '', dept); var r0 = tmXStr(h.get(l,'Ответственный пн–вт')); var to = tmXStr(h.get(l,'До'));
     if(r0 && to){ a.resp0 = X.person(r0, '', dept); a.resp0To = to; } });
   return tmDeptName(dept)+' · неделя '+tmDMY(mon); }
-var TM_XLABEL = {adlist:'Список адаптации на неделю', adapt:'Адаптация стажёров (ВЗ или КЦ)', rot:'План ротации', c2blank:'Бланк 2С (журнал, группы недели)', c2dept:'2С ВЗ / 2С КЦ (план 2С, группы, сотрудники, контроль)', 'mb-fact':'Метабейс 3917 «Проверка вторых стульев по графику»', 'mb-plan':'Метабейс 145 «AC Выполнение плана сбора по менеджерам»', 'mb-sched':'Метабейс «График смен» (970 ВЗ / 1007 КЦ)', 'kc-lunch':'Обеденное расписание КЦ (Google-таблица)'};
+var TM_XLABEL = {adlist:'Список адаптации на неделю', adapt:'Адаптация стажёров (ВЗ или КЦ)', rot:'План ротации', c2blank:'Бланк 2С (журнал, группы недели)', c2dept:'2С ВЗ / 2С КЦ (план 2С, группы, сотрудники, контроль)', 'mb-fact':'Метабейс 3917 «Проверка вторых стульев по графику»', 'mb-plan':'Метабейс 145 «AC Выполнение плана сбора по менеджерам» (ВЗ) или 87 «Выполнение плана выдачи КЦ»', 'mb-sched':'Метабейс «График смен» (970 ВЗ / 1007 КЦ)', 'kc-lunch':'Обеденное расписание КЦ (Google-таблица)'};
 function tmXAdapt(wb, X){ var sh = function(n){ var k = wb.SheetNames.filter(function(x){ return tmNorm(x)===tmNorm(n); })[0]; return k ? tmAoa(wb.Sheets[k]) : null; };
   var dept = sh('Тест БП') || sh('Тест Софт') ? 'vz' : 'kc';
   var resp = sh('Ответственные'); if(resp){ var h = tmXHead(resp, ['ФИО','Роль']); if(h) resp.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'ФИО')); if(!nm) return; X.person(nm, tmXRole(h.get(l,'Роль')), dept, {prio:Number(h.get(l,'Приоритет'))||null, projects:tmXStr(h.get(l,'Проекты'))}); }); }
@@ -5254,9 +5255,10 @@ function tmXFact(aoa, X){ var h = tmXHead(aoa, ['Дата','Тренер','Уч�
     o.rows.push({date:dt, resp:X.person(tmXStr(h.get(l,'Тренер')), '', d), emp:eid, from:tmXTime(h.get(l,'График второго стула с')), to:tmXTime(h.get(l,'График второго стула по')), ffrom:tmXTime(h.get(l,'Факт второго стула с')), fto:tmXTime(h.get(l,'Факт второго стула по')), status:tmXStr(h.get(l,'Статус'))}); });
   Object.keys(by).forEach(function(k){ var old = (TM.imp[k]||{}).rows || []; var dates = {}; by[k].rows.forEach(function(r){ dates[r.date] = 1; }); by[k].rows = old.filter(function(r){ return !dates[r.date]; }).concat(by[k].rows); X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.fact += by[k].rows.length; }); }
 /* Метабейс: 145 — план сбора, % в группы недели (старт или текущий) */
-function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Оператор','Сумма сбора']); if(!h) return; var n = 0;
-  aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm) return; var eid = tmFindEmp(nm, null, mid) || plFindByKey(nm); if(!eid) return;
-    var sum = tmXNum(h.get(l,'Сумма сбора')), plan = tmXNum(h.get(l,'План')); var pct = plan ? sum/plan*100 : tmXPct(h.get(l,'Выполнение')); if(pct==null || pct==='') return;
+/* 145 (ВЗ, сбор) или 87 (КЦ, выдача): у 87 процент = «Выдача всего» / «План всего» (колонка «Выполнение всего», решение 14.12) */
+function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Оператор','Сумма сбора']); var kc = !h; if(kc) h = tmXHead(aoa, ['ID','Оператор','Выполнение всего']); if(!h) return; var n = 0;
+  aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm || /^(всего|бот)$/i.test(nm)) return; var eid = tmFindEmp(nm, null, mid) || plFindByKey(nm); if(!eid) return;
+    var sum = tmXNum(h.get(l, kc ? 'Выдача всего' : 'Сумма сбора')), plan = tmXNum(h.get(l, kc ? 'План всего' : 'План')); var pct = plan ? sum/plan*100 : tmXPct(h.get(l, kc ? 'Выполнение всего' : 'Выполнение')); if(pct==null || pct==='') return;
     var d = (X.E[eid]||{}).dept || 'vz'; var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; r[which] = Math.round(pct*10)/10; if(!(X.E[eid]||{}).mid && mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } n++; });
   X.n.wkrows += n; if(!n) X.warn.push('Ни один оператор из выгрузки не найден в группах недели '+tmDMY(mon)+'. Сначала соберите группы недели.'); }
 /* Метабейс: графики смен (970 / 1007) — храним по месяцам */
@@ -5266,7 +5268,7 @@ function tmXSched(aoa, X, month){ var h = tmXHead(aoa, ['ФИО']); if(!h) retur
     var o = by[key] || (by[key] = {kind:'sched', dept:d, month:month, rows:[], at:Date.now()}); var days = {}; dayCols.forEach(function(dc){ var v = tmXStr(l[dc[1]]); if(v) days[dc[0]] = v; }); o.rows.push({name:nm, mid:mid, emp:eid||'', dept:dep, days:days, lunch:tmXNum(h.get(l,'Обед за период'))}); });
   Object.keys(by).forEach(function(k){ X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.shifts = (X.n.shifts||0) + by[k].rows.length; }); }
 function tmXRun(file, opt){ return tmXlsx().then(function(){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ try{ res(XLSX.read(r.result, {type:'array', cellDates:false})); }catch(e){ rej({message:'Файл не читается как Excel/CSV: '+e.message}); } }; r.onerror = function(){ rej({message:'Не удалось прочитать файл'}); }; r.readAsArrayBuffer(file); }); })
-  .then(function(wb){ var kind = opt.kind || tmXDetect(wb); if(!kind) throw {message:'Не понял, что это за файл. Поддерживаются таблицы адаптации, ротации, 2С и выгрузки Метабейса 145, 3917, 970, 1007.'}; return tmXBuild(kind, wb, null, opt, file.name); }); }
+  .then(function(wb){ var kind = opt.kind || tmXDetect(wb); if(!kind) throw {message:'Не понял, что это за файл. Поддерживаются таблицы адаптации, ротации, 2С и выгрузки Метабейса 145, 87, 3917, 970, 1007.'}; return tmXBuild(kind, wb, null, opt, file.name); }); }
 function tmXBuild(kind, wb, aoa, opt, fname){ var X = tmXCtx(); var first = aoa || (wb ? tmAoa(wb.Sheets[wb.SheetNames[0]]) : []); var info = '';
   if(kind==='adapt') info = 'отдел '+tmDeptName(tmXAdapt(wb, X)); else if(kind==='rot') tmXRot(wb, X); else if(kind==='c2blank') tmXC2Blank(wb, X); else if(kind==='c2dept') info = 'отдел '+tmDeptName(tmXC2Dept(wb, X));
   else if(kind==='adlist') info = tmXAdList(first, X, opt.mon||tmWeek(), opt.dept||'vz');
@@ -5277,8 +5279,8 @@ function tmXBuild(kind, wb, aoa, opt, fname){ var X = tmXCtx(); var first = aoa 
 window.tmImportRows = function(kind, aoa, opt){ if(!tmAdmin()) return 'нужны права администратора'; TMX = tmXBuild(kind, null, aoa, opt||{}, 'Метабейс'); if(tmMode()!=='plan') S.view = 'tm-imp'; render(); return TMX.sum; };
 function tmImpView(part){ if(!tmAdmin()) return '<section class="card"><p class="muted" style="margin:0">Загрузка данных — только у администратора.</p></section>';
   var x = TMX; var busy = S.ui.tmXBusy;
-  var pick = '<section class="card"><h2>Файл</h2><p class="hint" style="margin:0">Можно загружать: ваши таблицы «Адаптация стажёров ВЗ/КЦ», «План ротации», «Бланк 2С», «2С ВЗ / 2С КЦ» — и выгрузки из Метабейса (xlsx или csv): 3917 «Проверка вторых стульев по графику» (факт 2С), 145 «AC Выполнение плана сбора по менеджерам» (% плана), 970 «AC - График взыск» и 1007 «График смен КЦ», а также «Обеденное расписание» КЦ (скачать из Google-таблицы как xlsx). Тип файла определяется сам. Сначала покажу, что будет записано, — в базу ничего не попадёт, пока вы не нажмёте «Записать».</p>'+
-    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Для выгрузки 145: какой %', tmSel('tx-which', [['cur','текущий'],['start','старт недели']], 'cur'), 160)+tmFld('Неделя для 145 (пн)', '<input id="tx-mon" class="input" data-keep type="date" value="'+esc(f('tx-mon', tmWeek()))+'">', 150)+tmFld('Месяц для графика смен', '<input id="tx-month" class="input" data-keep type="month" value="'+esc(f('tx-month', tmToday().slice(0,7)))+'">', 150)+'</div>'+
+  var pick = '<section class="card"><h2>Файл</h2><p class="hint" style="margin:0">Можно загружать: ваши таблицы «Адаптация стажёров ВЗ/КЦ», «План ротации», «Бланк 2С», «2С ВЗ / 2С КЦ» — и выгрузки из Метабейса (xlsx или csv): 3917 «Проверка вторых стульев по графику» (факт 2С), 145 «AC Выполнение плана сбора по менеджерам» (% плана ВЗ), 87 «Выполнение плана выдачи КЦ» (% плана КЦ), 970 «AC - График взыск» и 1007 «График смен КЦ», а также «Обеденное расписание» КЦ (скачать из Google-таблицы как xlsx). Тип файла определяется сам. Сначала покажу, что будет записано, — в базу ничего не попадёт, пока вы не нажмёте «Записать».</p>'+
+    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Для выгрузки 145 / 87: какой %', tmSel('tx-which', [['cur','текущий'],['start','старт недели']], 'cur'), 160)+tmFld('Неделя для 145 / 87 (пн)', '<input id="tx-mon" class="input" data-keep type="date" value="'+esc(f('tx-mon', tmWeek()))+'">', 150)+tmFld('Месяц для графика смен', '<input id="tx-month" class="input" data-keep type="month" value="'+esc(f('tx-month', tmToday().slice(0,7)))+'">', 150)+'</div>'+
     '<div class="row">'+(busy ? '<span class="chip warn">Читаю файл…</span>' : '<label class="btn primary file">Выбрать файл<input type="file" accept=".xlsx,.xls,.csv" data-act-change="tm-x-file" aria-label="Файл Excel или CSV"></label>')+'</div></section>';
   var prev = x ? '<section class="card" style="border-color:var(--amber)"><h2>'+esc(x.label)+'</h2>'+(x.file?'<p class="small muted" style="margin:0">'+esc(x.file)+'</p>':'')+
     (x.sum.length && x.docs ? '<div class="kpis">'+x.sum.map(function(s){ return '<div class="kpi card tight"><div class="v">'+s[1]+'</div><div class="small muted">'+esc(s[0])+'</div></div>'; }).join('')+'</div>' : '<p style="margin:0">Нового в файле нет — всё уже загружено, записывать нечего.</p>')+
