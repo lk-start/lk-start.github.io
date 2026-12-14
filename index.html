@@ -94,6 +94,10 @@ button.rtd{font:inherit;color:inherit;background:none;cursor:pointer}
 button.rtd:hover{border-color:var(--accent)}
 .rtd.sel{outline:2px solid var(--accent);outline-offset:1px}
 .rtd-m{font-size:11px;color:var(--accent-ink)}
+.rtd.h-yes{border-color:var(--ok-ink);border-width:2px}.rtd.h-no{border-color:var(--danger);border-width:2px}.rtd.h-moved{border-color:var(--amber);border-width:2px}
+.rtd-h{font-size:11px;font-weight:700}.rtd.h-yes .rtd-h{color:var(--ok-ink)}.rtd.h-no .rtd-h{color:var(--danger)}.rtd.h-moved .rtd-h{color:var(--warn-ink)}
+.card.rgone{border-color:var(--danger);border-left-width:4px;background:linear-gradient(rgba(180,35,24,.08),rgba(180,35,24,.08)),var(--surface)}
+.card.rgone .rtc b a,.card.rgone .rtc b .linkbtn{text-decoration:line-through}
 @media (max-width:760px){.rtg{grid-template-columns:repeat(5,minmax(0,1fr));flex-basis:100%;gap:4px}.rtd{padding:6px 2px}.rtd-t{font-size:16px}.rtd-d,.rtd-e,.rtd-k{font-size:11px}.rtd-x{display:none}}
 .adg{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:0;min-width:0}
 .adg-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:10px}
@@ -887,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ao';
+var BUILD = '2026-12-14ap';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5071,8 +5075,10 @@ var TMA3 = {
 };
 
 /* ---------- Ротации ---------- */
+/* учебные дни ротации: будни от старта до финала */
+function tmRotDays(r){ var out = []; if(!r || !r.start) return out; for(var dt = r.start; dt<=(r.end||r.start) && out.length<15; dt = tmAdd(dt, 1)) if(tmWd(dt) < 5) out.push(dt); return out; }
 function tmRotTid(r){ return (r.test && r.test.tid) || ((tmDir(r.dir)||{}).test) || ''; }
-function tmRotState(r){ var sc = tmScore(tmRotTid(r), (r.test||{}).ans); if(sc.done) return {t: sc.pass ? 'Допущен' : 'Не допущен', k: sc.pass ? 'ok' : 'bad', sc:sc}; if(sc.n) return {t:'срез идёт', k:'warn', sc:sc}; return {t:'нет среза', k:'', sc:sc}; }
+function tmRotState(r){ var sc = tmScore(tmRotTid(r), (r.test||{}).ans); if(r.early && r.early.at) return {t:'Вернули досрочно', k:'bad', sc:sc}; if(sc.done) return {t: sc.pass ? 'Допущен' : 'Не допущен', k: sc.pass ? 'ok' : 'bad', sc:sc}; if(sc.n) return {t:'срез идёт', k:'warn', sc:sc}; return {t:'нет среза', k:'', sc:sc}; }
 function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().slice(0,7);
   var list = Object.keys(TM.rot).map(function(k){ return Object.assign({id:k}, TM.rot[k]); }).filter(function(r){ return String(r.start||'').slice(0,7)===mon || String(r.end||'').slice(0,7)===mon; }).sort(function(a,b){ return a.start<b.start?-1:a.start>b.start?1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
   var mp = function(n){ var p = mon.split('-'); var dt = new Date(Date.UTC(+p[0], +p[1]-1+n, 1)); return dt.toISOString().slice(0,7); };
@@ -5086,22 +5092,22 @@ function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().s
   /* время занятий по дням — тем же расчётом, что в «Сборе 2С» (свободное окно тренера, когда ротант на смене), чтобы не мешать 2С тренера (решение 14.12) */
   /* график справа в карточке: клетка на каждый учебный день — день, крупно время, тип; сегодня — жёлтая рамка, прошедшие — бледные (решение 14.12) */
   var canAt = tmAdmin() && !S.ro;
-  var times = function(r){ if((r.end||r.start) < today) return ''; var p = tmPerson(r.trainer); if(!p) return ''; var out = [];
+  var times = function(r){ if((r.end||r.start) < today || (r.early && r.early.at)) return ''; var p = tmPerson(r.trainer); if(!p) return ''; var out = [];
     for(var dt = r.start; dt<=(r.end||r.start); dt = tmAdd(dt, 1)){ if(tmWd(dt) > 4) continue; var rd = plRespDay('vz', tmAdd(dt, -tmWd(dt)), p, dt);
       var b = rd && rd.busy.filter(function(x){ return x[3]==='ad' && (/общее занятие/.test(x[2]) || x[2]==='ротация: '+tmEName(r.emp)); })[0];
       var kind = dt===(r.end||r.start) ? 'срез' : b ? (/общее/.test(b[2]) ? 'общее, 2 ч' : 'индивид., 1 ч') : '';
       /* администратор может задать время занятия на день вручную (решение 14.12: только администратор) */
-      var ed = canAt && dt>=today; var man = r.at && r.at[dt]; var sel = S.ui.tmRotAt===r.id+'|'+dt; var tag = ed ? 'button' : 'div';
-      out.push('<'+tag+' class="rtd'+(dt===today?' now':dt<today?' past':'')+(sel?' sel':'')+'"'+(ed?' type="button" data-act="tm-rot-at" data-id="'+esc(r.id)+'" data-d="'+dt+'" title="Изменить время занятия" aria-expanded="'+(sel?'true':'false')+'"':'')+(dt===today?' aria-current="date"':'')+'><span class="rtd-d">'+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+(dt===today?'<span class="rtd-x"> · сегодня</span>':'')+'</span>'+
-        (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(rd ? 'нет окна' : 'нет смены')+'</span>')+(kind?'<span class="rtd-k">'+kind+'</span>':'')+(man?'<span class="rtd-m">вручную</span>':'')+'</'+tag+'>'); }
+      var ed = canAt && dt>=today; var man = r.at && r.at[dt]; var sel = S.ui.tmRotAt===r.id+'|'+dt; var tag = ed ? 'button' : 'div'; var hm = ((r.days||{})[dt]||{}).held; var HM = {yes:'✔ проведено', no:'✖ не проведено', moved:'↻ перенесли'};
+      out.push('<'+tag+' class="rtd'+(dt===today?' now':dt<today?' past':'')+(sel?' sel':'')+(HM[hm]?' h-'+hm:'')+'"'+(ed?' type="button" data-act="tm-rot-at" data-id="'+esc(r.id)+'" data-d="'+dt+'" title="Изменить время занятия" aria-expanded="'+(sel?'true':'false')+'"':'')+(dt===today?' aria-current="date"':'')+'><span class="rtd-d">'+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+(dt===today?'<span class="rtd-x"> · сегодня</span>':'')+'</span>'+
+        (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(rd ? 'нет окна' : 'нет смены')+'</span>')+(kind?'<span class="rtd-k">'+kind+'</span>':'')+(man?'<span class="rtd-m">вручную</span>':'')+(HM[hm]?'<span class="rtd-h">'+HM[hm]+'</span>':'')+'</'+tag+'>'); }
     return out.length ? '<div class="rtg" role="group" aria-label="Время занятий по дням">'+out.join('')+'</div>' : ''; };
   var atForm = function(r){ var v = String(S.ui.tmRotAt||'').split('|'); if(v[0]!==r.id || !v[1]) return ''; var dt = v[1]; var both = tmWd(dt) < 2;
     return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><label class="stack" style="gap:2px"><span class="small">Начало занятия, '+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+'</span><input id="rta-time" class="input" data-keep type="time" style="min-width:120px" value="'+esc(f('rta-time', (r.at||{})[dt]||''))+'"></label>'+
       '<button class="btn sm primary" type="button" data-act="tm-rot-at-save" data-id="'+esc(r.id)+'" data-d="'+dt+'">Сохранить</button>'+((r.at||{})[dt]?'<button class="btn sm" type="button" data-act="tm-rot-at-save" data-id="'+esc(r.id)+'" data-d="'+dt+'" data-clear="1">Вернуть расчёт</button>':'')+'<button class="btn sm" type="button" data-act="tm-rot-at" data-id="'+esc(r.id)+'" data-d="'+dt+'">Отмена</button>'+
       '<span class="small muted" style="flex-basis:100%">'+(both ? 'Пн–вт занятие общее — время поменяется у всех ротантов этого тренера.' : 'Ср–пт занятие индивидуальное — время поменяется только у этого ротанта.')+' Длительность прежняя, 2С тренера в плане не двигаются — проверьте «План 2С».</span></div>'; };
-  var card = function(r){ var st = tmRotState(r); var dd = tmDir(r.dir) || {}; var isOpen = open===r.id; var dn = dayOf(r); var tg = times(r);
-    return '<section class="card'+(isOpen?' focus':'')+'"><div class="rtc'+(tg?' has-g':'')+'"><div class="stack" style="gap:6px;min-width:0"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
-      '<div class="row" style="gap:6px;flex-wrap:wrap">'+(dn?tmChip(dn, 'warn'):'')+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+tmChip(st.t, st.k)+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+tg+'</div>'+atForm(r)+(isOpen ? tmRotBody(r) : '')+'</section>'; };
+  var card = function(r){ var st = tmRotState(r); var early = !!(r.early && r.early.at); var nd = tmRotDays(r), nh = nd.filter(function(dt){ return ((r.days||{})[dt]||{}).held==='yes'; }).length, nm = nd.filter(function(dt){ return (r.days||{})[dt]; }).length; var dd = tmDir(r.dir) || {}; var isOpen = open===r.id; var dn = dayOf(r); var tg = times(r);
+    return '<section class="card'+(isOpen?' focus':'')+(early?' rgone':'')+'"><div class="rtc'+(tg?' has-g':'')+'"><div class="stack" style="gap:6px;min-width:0"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
+      '<div class="row" style="gap:6px;flex-wrap:wrap">'+(dn && !early?tmChip(dn, 'warn'):'')+(nm?tmChip('проведено '+nh+' из '+nd.length, nh<nm?'bad':'ok'):'')+(early?'<span class="adgone">✖ Вернули досрочно · '+tmDM(r.early.at)+'</span>':'')+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+(early?'':tmChip(st.t, st.k))+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+tg+'</div>'+atForm(r)+(isOpen ? tmRotBody(r) : '')+'</section>'; };
   /* сверху — идут сейчас, потом впереди, завершённые — свёрнуты внизу, новые первыми (решение 14.12) */
   var nowL = list.filter(function(r){ return r.start<=today && (r.end||r.start)>=today; }), nextL = list.filter(function(r){ return r.start>today; }), pastL = list.filter(function(r){ return (r.end||r.start)<today; }).sort(function(a,b){ return a.start<b.start?1:a.start>b.start?-1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
   var grp = function(t, l){ return l.length ? '<h2 style="margin:6px 0 0">'+t+' · '+l.length+'</h2>'+l.map(card).join('') : ''; };
@@ -5122,7 +5128,26 @@ function tmRotBody(r){ var adm = tmAdmin(); var pg = tmProg(r.dir) || {}; var k 
     tmFld('Старт', '<input id="'+k+'start" class="input" data-keep type="date" value="'+esc(f(k+'start', r.start))+'">', 140)+tmFld('Финал', '<input id="'+k+'end" class="input" data-keep type="date" value="'+esc(f(k+'end', r.end))+'">', 140)+
     '<button class="btn sm" type="button" data-act="tm-rot-edit" data-id="'+esc(r.id)+'">Сохранить</button>'+(st.sc.n ? '<button class="btn sm" type="button" data-act="tm-rot-reset" data-id="'+esc(r.id)+'">Сбросить срез</button>' : '')+
     (S.ui.confirm==='trot:'+r.id ? '<button class="btn sm danger" type="button" data-act="tm-rot-del" data-id="'+esc(r.id)+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="trot:'+esc(r.id)+'">Удалить</button>')+'</div></details>' : '';
-  return '<div class="stack" style="gap:14px;margin-top:12px">'+(prog ? '<div class="stack" style="gap:8px"><h3 style="margin:0">Программа</h3>'+rules+prog+'</div>' : '<p class="muted small" style="margin:0">Программа направления не заполнена (Настройка → Ротации).</p>')+
+  /* решение 14.12: сверху — «Вернули в отдел досрочно» (как «Ушёл / уволен» в адаптации), потом отметки по дням (проведено ли занятие + ротант за день), программа свёрнута */
+  var can = !S.ro; var days = tmRotDays(r); var dm = r.days || {}; var early = r.early && r.early.at ? r.early : null; var ask = S.ui.rotEarly===r.id;
+  var nh = days.filter(function(dt){ return (dm[dt]||{}).held==='yes'; }).length;
+  var quick = early ? '<div class="adq bad"><b>Вернули в отдел досрочно</b><span class="small">'+tmDMY(early.at)+(early.by ? ' · отметил(а): '+esc(early.by==='admin' || !tmPName(early.by) || tmPName(early.by)==='—' ? 'администратор' : tmPName(early.by)) : '')+(early.why ? ' · '+esc(early.why) : '')+'</span>'+(can ? '<button class="btn sm" type="button" data-act="tm-rot-early-undo" data-id="'+esc(r.id)+'">Отменить отметку</button>' : '')+'</div>'
+    : ask ? '<div class="adq warn"><b>Вернуть в отдел досрочно?</b><span class="small">Ротация закроется сегодняшним днём, со следующего дня часы тренера на ротанта не считаются. Отменить можно здесь же.</span><div class="row" style="gap:8px;flex-wrap:wrap;width:100%">'+tmInp(k+'earlyWhy', '', 'причина (необязательно), напр.: не тянет практику')+'<button class="btn sm danger" type="button" data-act="tm-rot-early-ok" data-id="'+esc(r.id)+'">Да, вернуть</button><button class="btn sm" type="button" data-act="tm-rot-early-no">Отмена</button></div></div>'
+    : '<div class="adq"><span class="small muted">Проведено занятий: '+nh+' из '+days.length+'</span><span style="flex:1"></span>'+(can ? '<span class="small muted">Если ротант не тянет или сам отказался:</span><button class="btn sm" type="button" data-act="tm-rot-early" data-id="'+esc(r.id)+'">Вернули в отдел досрочно</button>' : '')+'</div>';
+  var HELD = [['yes','Проведено'],['no','Не проведено'],['moved','Перенесли']], ATT = ['был','опоздал','не был'], HW = ['сдал','не сдал','не задавали'];
+  var hTxt = function(v){ return v==='yes' ? tmChip('проведено','ok') : v==='no' ? tmChip('не проведено','bad') : v==='moved' ? tmChip('перенесли','warn') : '<span class="muted">—</span>'; };
+  var today = tmToday(); var dsel = f(k+'day', days.indexOf(today)>=0 ? today : (days.filter(function(dt){ return !dm[dt] && dt<=today; })[0] || days[0]));
+  var cur = dm[dsel] || {};
+  var trows = days.map(function(dt, i){ var x = dm[dt]; return '<tr'+(dt===dsel?' style="background:var(--line2)"':'')+'><td><button type="button" class="linkbtn" data-act="tm-rot-day" data-id="'+esc(r.id)+'" data-d="'+dt+'">'+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+'</button><div class="small muted">'+(dt===(r.end||r.start) ? 'срез' : i<2 ? 'общее занятие' : 'индивидуально')+'</div></td>'+
+    (x ? '<td>'+hTxt(x.held)+(x.held==='moved' && x.movedTo ? '<div class="small">на '+tmDM(x.movedTo)+'</div>' : '')+'</td><td>'+esc(x.att||'—')+'</td><td>'+esc(x.hw||'—')+'</td><td style="max-width:340px;white-space:pre-wrap">'+esc(x.note||'')+'</td><td class="small muted">'+esc(x.by==='admin' || (x.by && (!tmPName(x.by) || tmPName(x.by)==='—')) ? 'администратор' : tmPName(x.by)||'')+'</td>' : '<td colspan="5" class="muted">'+(dt>today ? 'ещё впереди' : 'не отмечено')+'</td>')+'</tr>'; }).join('');
+  var form = can && !early ? '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('День', tmSel(k+'day', days.map(function(dt){ return [dt, TM_DAYS[tmWd(dt)]+' '+tmDM(dt)]; }), dsel, null, ' data-act-change="tm-rr"'), 110)+
+      tmFld('Занятие', tmSel(k+'held', HELD, cur.held||'', '—'), 140)+tmFld('Перенесли на', '<input id="'+k+'movedTo" class="input" data-keep type="date" value="'+esc(f(k+'movedTo', cur.movedTo||''))+'">', 140)+
+      tmFld('Ротант', tmSel(k+'att', ATT, cur.att||'', '—'), 110)+tmFld('ДЗ', tmSel(k+'hw', HW, cur.hw||'', '—'), 130)+'</div>'+
+      tmFld('Что прошли / слабые места', tmTa(k+'note', cur.note, 'например: прошли возражения; путается в пролонгации', 2), 400)+
+      '<div class="row"><button class="btn primary sm" type="button" data-act="tm-rot-mark" data-id="'+esc(r.id)+'">Сохранить день</button></div>' : '';
+  var marks = '<div class="stack" style="gap:8px"><h3 style="margin:0">По дням</h3><div class="table-wrap"><table><thead><tr><th>День</th><th>Занятие</th><th>Ротант</th><th>ДЗ</th><th>Что прошли / слабые места</th><th>Кто</th></tr></thead><tbody>'+trows+'</tbody></table></div>'+form+'</div>';
+  var progB = prog ? '<details data-keep-open="rprog-'+esc(r.id)+'"><summary style="cursor:pointer"><b>Программа по дням</b> <span class="small muted">— нажмите, чтобы развернуть</span></summary><div class="stack" style="gap:8px;margin-top:8px">'+rules+prog+'</div></details>' : '<p class="muted small" style="margin:0">Программа направления не заполнена (Настройка → Ротации).</p>';
+  return '<div class="stack" style="gap:14px;margin-top:12px">'+quick+marks+progB+
     '<div class="stack" style="gap:8px"><h3 style="margin:0">День 5: срез знаний'+(r.test && r.test.date ? ' · '+tmDMY(r.test.date) : '')+'</h3>'+tmTestBlock('rot', r.id, tmRotTid(r), r.test, !st.sc.done || adm)+(st.sc.done ? '<p style="margin:0"><b>Решение: '+esc(st.t)+'</b></p>' : '')+'</div>'+
     '<div class="stack" style="gap:8px"><h3 style="margin:0">Итог</h3>'+fin+'</div>'+adminRow+'</div>'; }
 var TMA4 = {
@@ -5142,6 +5167,19 @@ var TMA4 = {
       .then(function(){ if(tmAdmin()) tmPatch('tmemp/'+emp, {cat:'Ротация'}); S.ui.tmRotNew = false; S.ui.tmMonth = st.slice(0,7); tmClr('tr-new-'); toast('Ротация добавлена'); render(); }); },
   'tm-rot-save': function(el){ var id = el.dataset.id; var r = TM.rot[id]; var k = 'tr-'+id+'-'; var rw = f(k+'rew', r.reward); tmPatch('tmrot/'+id, {reward: rw===''||rw==null ? '' : Math.min(10, Number(rw)), comment:String(f(k+'com', r.comment||'')).trim()}).then(function(){ delete S.form[k+'rew']; delete S.form[k+'com']; toast('Сохранено'); render(); }); },
   'tm-rot-edit': function(el){ var id = el.dataset.id; var r = TM.rot[id]; var k = 'tr-'+id+'-'; tmPatch('tmrot/'+id, {dir:f(k+'dir', r.dir), trainer:f(k+'tr', r.trainer), start:f(k+'start', r.start), end:f(k+'end', r.end)}).then(function(){ toast('Сохранено'); render(); }); },
+  'tm-rot-day': function(el){ var k = 'tr-'+el.dataset.id+'-'; ['held','movedTo','att','hw','note'].forEach(function(x){ delete S.form[k+x]; }); S.form[k+'day'] = el.dataset.d; render(); },
+  'tm-rot-mark': function(el){ var id = el.dataset.id; var r = TM.rot[id]; if(!r || S.ro) return; var k = 'tr-'+id+'-'; var days = tmRotDays(r); var today = tmToday(); var dm = r.days || {};
+    var dt = f(k+'day', days.indexOf(today)>=0 ? today : (days.filter(function(x){ return !dm[x] && x<=today; })[0] || days[0])); var cur = dm[dt] || {};
+    var row = {held:f(k+'held', cur.held||''), movedTo:f(k+'movedTo', cur.movedTo||''), att:f(k+'att', cur.att||''), hw:f(k+'hw', cur.hw||''), note:String(f(k+'note', cur.note||'')).trim(), by:(tmMe()||{}).id || (tmAdmin()?'admin':''), at:Date.now()};
+    if(!row.held){ toast('Отметьте, проведено ли занятие'); return; } if(row.held!=='moved') row.movedTo = '';
+    var p = {days:{}}; p.days[dt] = row; tmPatch('tmrot/'+id, p).then(function(){ ['held','movedTo','att','hw','note'].forEach(function(x){ delete S.form[k+x]; }); toast('День '+tmDM(dt)+' сохранён'); render(); }); },
+  'tm-rot-early': function(el){ S.ui.rotEarly = el.dataset.id; render(); },
+  'tm-rot-early-no': function(){ S.ui.rotEarly = null; render(); },
+  /* «Вернули в отдел досрочно» (решение 14.12): ротация закрыта сегодняшним днём; со следующего дня часы тренера на ротанта не считаются (plRotOn) */
+  'tm-rot-early-ok': function(el){ var id = el.dataset.id; var r = TM.rot[id]; if(!r || S.ro) return; var k = 'tr-'+id+'-'; var why = String(f(k+'earlyWhy', '')).trim();
+    tmBackup('tmrot/'+id).then(function(){ return tmPatch('tmrot/'+id, {early:{at:tmToday(), why:why, by:(tmMe()||{}).id || (tmAdmin()?'admin':''), ts:Date.now()}}); })
+      .then(function(){ S.ui.rotEarly = null; delete S.form[k+'earlyWhy']; toast(tmEName(r.emp)+': вернули в отдел досрочно'); render(); }); },
+  'tm-rot-early-undo': function(el){ var id = el.dataset.id; if(!TM.rot[id] || S.ro) return; tmPatch('tmrot/'+id, {early:{at:'', why:'', by:'', ts:Date.now()}}).then(function(){ toast('Отметка снята'); render(); }); },
   'tm-rot-reset': function(el){ var r = clone(TM.rot[el.dataset.id]); r.test = {}; tmSave('tmrot/'+el.dataset.id, r).then(function(){ toast('Срез сброшен'); render(); }); },
   'tm-rot-del': function(el){ S.ui.confirm = null; tmDel('tmrot/'+el.dataset.id).then(function(){ render(); }); }
 };
@@ -5663,7 +5701,7 @@ function plShell(){ var b = brand(); var d = tmDept();
 /* ---------- неделя: что загружено ---------- */
 /* занятость ответственных адаптацией по дням (как в «Контроле норм»: пн–вт полный день на группу, ср–пт по 1 ч на стажёра) */
 /* кто у ответственного на адаптации и ротации по дням недели. Ротация: из «Сопровождение → Ротации» (trainer, start–end), а пока имён нет — число из «Смены и правила» (rotN на неделю) */
-function plRotOn(pid, dt){ return Object.keys(TM.rot).filter(function(k){ var r = TM.rot[k]; return r.trainer===pid && r.start && r.start<=dt && (r.end||r.start)>=dt; }).map(function(k){ return TM.rot[k].emp; }); }
+function plRotOn(pid, dt){ return Object.keys(TM.rot).filter(function(k){ var r = TM.rot[k]; return r.trainer===pid && r.start && r.start<=dt && (r.end||r.start)>=dt && !(r.early && r.early.at && dt > r.early.at); }).map(function(k){ return TM.rot[k].emp; }); }
 /* время занятия ротации, заданное вручную на день (tmrot.at[дата] = 'ЧЧ:ММ'), например по просьбе тренера — вместо расчёта свободного окна (решение 14.12) */
 function plRotFix(dt, emps){ var v = null; Object.keys(TM.rot).forEach(function(k){ var r = TM.rot[k]; if(v==null && r.at && r.at[dt] && emps.indexOf(r.emp)>=0) v = tmMin(r.at[dt]); }); return v; }
 function plRotN(mon, pid){ return +(((plSet().rotN||{})[mon]||{})[pid]) || 0; }
