@@ -846,7 +846,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14o';
+var BUILD = '2026-12-14p';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5486,7 +5486,9 @@ function plBuild(d, mon, abs){ var absOn = function(who, id, dt){ return (abs||[
       if(r.busy.some(function(x){ return plOver(t, b, x[0], x[1]); }) || e.busy.some(function(x){ return plOver(t, b, x[0], x[1]); })) continue;
       if(mine.some(function(x){ return plOver(t - PL_GAP, b + PL_GAP, x[0], x[1]); })) continue; if(!plWinOk(r.win, mine.concat([[t, b]]))) continue;
       slots.push({id:uid('d'), date:dt, resp:c.resp, emp:c.emp, from:tmHm(t), to:tmHm(b%1440), auto:true}); return true; } return false; };
-  days.forEach(function(dt){ want.filter(function(w){ return w.date===dt; }).sort(function(x, y){ return (y.c.morning - x.c.morning) || (x.c.pct - y.c.pct); }).forEach(function(w){ if(!place(w.c, dt)) w.fail = true; }); });
+  /* короткая смена (меньше 6 ч, напр. 08–12) — ставим первым: иначе ему не остаётся окна (решение 14.12) */
+  var shortSh = function(c, dt){ var e = ED[c.emp][dt]; return e && (e.to - e.from) < 360 ? 1 : 0; };
+  days.forEach(function(dt){ want.filter(function(w){ return w.date===dt; }).sort(function(x, y){ return (shortSh(y.c, dt) - shortSh(x.c, dt)) || (y.c.morning - x.c.morning) || (x.c.pct - y.c.pct); }).forEach(function(w){ if(!place(w.c, dt)) w.fail = true; }); });
   /* 3) не поместилось — пробуем другие свободные дни */
   want.filter(function(w){ return w.fail; }).forEach(function(w){ var c = w.c; var has = slots.filter(function(o){ return o.emp===c.emp; }).map(function(o){ return o.date; });
     var alt = c.av.filter(function(dt){ return has.indexOf(dt)<0 && dt!==w.date; }); if(!alt.some(function(dt){ return place(c, dt); })) miss.push({emp:c.emp, resp:c.resp, date:w.date}); });
