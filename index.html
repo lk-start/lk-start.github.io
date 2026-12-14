@@ -274,6 +274,7 @@ td:first-child,th:first-child{padding-left:0}
 .texts p{margin:0;padding:10px 12px;border-radius:10px;background:var(--surface2);line-height:1.5;white-space:pre-line}
 .ansrow td{vertical-align:top}
 .ok-ink{color:var(--ok-ink);font-weight:600}
+.warn-ink{color:var(--warn-ink)}
 .bad-ink{color:var(--danger);font-weight:600}
 td.pct-ok{color:var(--accent-ink);font-weight:600}
 td.pct-bad{color:var(--danger);font-weight:600}
@@ -880,7 +881,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ag';
+var BUILD = '2026-12-14ah';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5155,14 +5156,22 @@ function tmNormView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
       var factH = null; if(fx){ factH = fx.filter(function(r){ return r.resp===p.id && r.date===dt && tmIsDone(r.status); }).reduce(function(s, x){ var dm = tmMin(x.fto)-tmMin(x.ffrom); return s + (dm>0 ? dm/60 : m.slot/60); }, 0); }
       var jrN = jr.filter(function(c){ return c.by===p.id && c.date===dt; }).length;
       var used = dt<t ? (factH!=null ? factH : jrN*m.slot/60) : planH; return {dt:dt, plan:planH, fact:factH, jr:jrN, used:used}; });
-    var c2 = per.reduce(function(s, x){ return s+x.used; }, 0); var pct = norm ? (adH + c2)/norm*100 : null; var meet = sch.filter(function(s){ return s.resp===p.id; }).length;
-    var ppl = Object.keys(w.rows||{}).filter(function(k){ return w.rows[k].resp===p.id; }); var st = ppl.map(function(k){ return w.rows[k].start; }).filter(function(v){ return v!=null; }), cu = ppl.map(function(k){ return w.rows[k].cur; }).filter(function(v){ return v!=null; });
-    var avg = function(a){ return a.length ? a.reduce(function(s,x){ return s+x; },0)/a.length : null; }; var sa = avg(st), ca = avg(cu);
-    return '<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+(((w.intern||{})[p.id])?' · ведёт стажировку':'')+'</div></td><td>'+tmH(norm)+'</td><td>'+(adH?tmH(adH)+' <span class="small muted">('+adLbl+')</span>':'—')+'</td><td>'+meet+'</td><td>'+tmH(c2)+'</td><td class="'+(pct!=null && pct<100?'bad-ink':'ok-ink')+'"><b>'+tmPct(pct)+'</b></td><td>'+ppl.length+'</td><td>'+tmPct(sa)+' → '+tmPct(ca)+'</td>'+
+    /* план — вся неделя по плану; факт — только прошедшие дни (адаптация/ротация этих дней + 2С по выгрузке или журналу); отставание — от плана на те же дни (решение 14.12) */
+    var c2 = per.reduce(function(s, x){ return s+x.plan; }, 0); var pct = norm ? (adH + c2)/norm*100 : null; var mine = sch.filter(function(s){ return s.resp===p.id; }); var meet = mine.length;
+    var past = per.filter(function(x){ return x.dt<t; }); var adPast = L ? past.reduce(function(s, x, i){ return s + (L.hours[tmWd(x.dt)]||0); }, 0) : 0;
+    var factH = adPast + past.reduce(function(s, x){ return s+x.used; }, 0), planPast = adPast + past.reduce(function(s, x){ return s+x.plan; }, 0); var lag = Math.round((planPast - factH)*10)/10;
+    var fPct = norm ? factH/norm*100 : null;
+    var factLn = !past.length ? 'факт: дни ещё не прошли' : 'факт '+tmPct(fPct)+(lag>0 ? ' · отстаёт '+tmFmtSum(lag)+' ч' : ' · по плану');
+    /* повторы: больше одной 2С с одним человеком в один день */
+    var uniq = {}, dayKey = {}; mine.forEach(function(s){ uniq[s.emp] = 1; var k = s.date+'|'+s.emp; dayKey[k] = (dayKey[k]||0) + 1; }); var nPpl = Object.keys(uniq).length;
+    var rep = Object.keys(dayKey).reduce(function(s, k){ return s + Math.max(0, dayKey[k]-1); }, 0);
+    var meetCell = meet ? meet+'<div class="small '+(rep?'warn-ink':'muted')+'">'+nPpl+' '+plural(nPpl, 'человек', 'человека', 'человек')+(rep ? ' · повторов в день: '+rep : '')+'</div>' : '0';
+    return '<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+(((w.intern||{})[p.id])?' · ведёт стажировку':'')+'</div></td><td>'+tmH(norm)+'</td><td>'+(adH?tmH(adH)+' <span class="small muted">('+adLbl+')</span>':'—')+'</td><td style="min-width:130px">'+meetCell+'</td><td>'+tmH(c2)+'</td>'+
+      '<td style="min-width:170px"><b class="'+(pct!=null && pct<100?'bad-ink':'ok-ink')+'">план '+tmPct(pct)+'</b>'+(rep && pct>=100 ? ' '+tmChip('с повторами','warn') : '')+'<div class="small '+(lag>0?'bad-ink':'muted')+'">'+factLn+'</div></td>'+
       per.map(function(x, i){ var low = i<5 && x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join('')+'</tr>'; }).join('');
   return tmHead('Контроль норм · '+tmDeptName(d), 'Норма 2С в неделю: тренер '+tmFmtSum(m.norms.trainer)+' ч (ведёт стажировку — '+tmFmtSum(m.norms.trainerIntern)+' ч), СВ '+tmFmtSum(m.norms.sv)+' ч, руководитель '+tmFmtSum(m.norms.ruk)+' ч. % нормы = (адаптация + ротация + 2С) / норма.', tmWeekPick())+
-    '<section class="card"><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Норма</th><th>Адаптация и ротация</th><th>Встреч в плане</th><th>2С, ч</th><th>% нормы</th><th>Людей</th><th>Старт → текущий</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+' '+tmDM(dt)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p class="hint" style="margin:0">Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — будний день прошёл и часов меньше нормы на день (норма недели / 5). Суббота и воскресенье идут в норму недели, но красным не отмечаются. Часы со стажёрами адаптации и ротантами сюда не входят: они уже посчитаны в колонке «Адаптация и ротация» (адаптация: пн–вт весь день; ротация: пн–вт общее занятие '+tmFmtSum(m.rotFull)+' ч; ср–пт — по часу на каждого).</p></section>'; }
+    '<section class="card"><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Норма</th><th>Адаптация и ротация</th><th>Встреч в плане</th><th>2С по плану, ч</th><th>% нормы</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+' '+tmDM(dt)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="hint" style="margin:0">% нормы: «план» — вся неделя по плану; «факт» — только прошедшие дни (адаптация и ротация этих дней + 2С), «отстаёт» — сколько часов не добрано до плана на те же дни. «Повторов в день» — сколько раз ответственный стоит с одним человеком больше одного раза в день. Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — будний день прошёл и часов меньше нормы на день (норма недели / 5). Суббота и воскресенье идут в норму недели, но красным не отмечаются. Часы со стажёрами адаптации и ротантами сюда не входят: они уже посчитаны в колонке «Адаптация и ротация» (адаптация: пн–вт весь день; ротация: пн–вт общее занятие '+tmFmtSum(m.rotFull)+' ч; ср–пт — по часу на каждого).</p></section>'; }
 
 /* ---------- Сводка ---------- */
 function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon = tmMon(t); var w = tmWk(d, mon) || {}; var m = tmMain();
