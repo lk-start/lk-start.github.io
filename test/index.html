@@ -856,7 +856,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14aa';
+var BUILD = '2026-12-14ab';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5118,9 +5118,38 @@ function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon
       '<div class="row"><button class="btn primary" type="button" data-act="tm-go-2c">Записать 2С</button></div></section>'; }
   else if(!tmAdmin() && !S.ro) my = '<section class="card" style="border-color:var(--amber)"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные».</p></section>';
   var miss = tmAdmin() ? tm2cWeek(d, mon).filter(function(c){ return c.rec==='Нет'; }) : [];
+  var day = (tmAdmin() || S.ro) ? tmHomeDay(d, t, mon, plan, jr, ads, rots) : '';
   return tmHead('Сводка · '+tmDeptName(d), 'Сегодня '+tmDMY(t)+' ('+TM_DAYS[tmWd(t)]+')')+my+
-    '<div class="kpis">'+kp(ads.length, 'на адаптации на этой неделе')+kp(ads.filter(function(a){ return a.decision; }).length+' / '+ads.length, 'с решением')+(d==='vz'?kp(rotsNow.length, 'ротаций идёт сейчас'):'')+kp(jr.length+' / '+plan.length, '2С сегодня: в журнале / в плане')+kp(Object.keys(w.rows||{}).length, 'людей в группах недели')+'</div>'+
+    '<div class="kpis">'+kp(ads.length, 'на адаптации на этой неделе')+kp(ads.filter(function(a){ return a.decision; }).length+' / '+ads.length, 'с решением')+(d==='vz'?kp(rotsNow.length, 'ротаций идёт сейчас'):'')+kp(jr.length+' / '+plan.length, '2С сегодня: в журнале / в плане')+kp(Object.keys(w.rows||{}).length, 'людей в группах недели')+'</div>'+day+
     (miss.length ? '<section class="card" style="border-color:var(--bad,#c0392b)"><h2>2С без записи и без причины: '+miss.length+'</h2><p class="small" style="margin:0">Штраф '+tmFmtSum(m.fine)+' USDT за каждую. '+miss.map(function(c){ return esc(tmPName(c.by))+' → '+esc(tmEName(c.emp))+' ('+tmDM(c.date)+')'; }).join('; ')+'</p></section>' : ''); }
+
+/* «Сводка» администратора и наблюдателя (решение 14.12, варианты А и Б): «Кто не заполнил» и «Сегодня по ответственным» */
+function tmNowMin(){ try{ var s = new Date().toLocaleTimeString('sv-SE', {timeZone:TM_TZ}); return +s.slice(0,2)*60 + +s.slice(3,5); }catch(e){ var n = new Date(); return n.getHours()*60+n.getMinutes(); } }
+function tmHomeDay(d, t, mon, plan, jr, ads, rots){ var now = tmNowMin(); var wd = tmWd(t);
+  var ppl = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); });
+  var late = [], rowsH = [];
+  ppl.forEach(function(p){ var mine = plan.filter(function(s){ return s.resp===p.id; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); });
+    /* запись в журнале закрывает одну 2С с этим сотрудником (вторая 2С за день — вторая запись) */
+    var pool = jr.filter(function(c){ return c.by===p.id; }).map(function(c){ return c.emp; });
+    var marks = mine.map(function(s){ var i = pool.indexOf(s.emp); var done = i>=0; if(done) pool.splice(i, 1); var past = !done && tmMin(s.to||s.from) <= now; if(past) late.push({p:p, s:s}); return {s:s, done:done, past:past}; });
+    var nd = marks.filter(function(x){ return x.done; }).length;
+    var rd = wd < 5 ? plRespDay(d, mon, p, t) : null; var blk = rd ? rd.busy.filter(function(x){ return x[3]==='ad'; }) : [];
+    var adTxt = blk.map(function(x){ return esc(x[2])+' '+plRTxt(x); }).join('<br>');
+    if(!mine.length && !blk.length) return;
+    rowsH.push('<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+'</div></td><td>'+mine.length+'</td><td>'+nd+'</td><td>'+(mine.length-nd)+'</td>'+
+      '<td><div class="row" style="flex-wrap:wrap;gap:4px">'+marks.map(function(x){ return tmChip(x.s.from+' '+tmEName(x.s.emp), x.done?'ok':x.past?'bad':''); }).join('')+'</div></td><td class="small">'+(adTxt||'—')+'</td></tr>'); });
+  /* стажёры адаптации без трекера за сегодня (будни) и ротации со срезом сегодня или недавно, где срез не проведён */
+  var noTrack = wd < 5 ? ads.filter(function(a){ return !(a.track||{})[t] && tmAdRespOn(a, t); }) : [];
+  var noCut = rots.filter(function(r){ return (r.end||r.start)<=t && !tmRotState(r).sc.done; });
+  var item = function(who, what, k){ return '<div class="row between" style="gap:8px;flex-wrap:wrap"><span>'+who+'</span>'+tmChip(what, k)+'</div>'; };
+  var todo = late.map(function(x){ return item(esc(tmPName(x.p.id))+' → '+tmEmpLink(x.s.emp)+' · '+x.s.from+'–'+(x.s.to||''), '2С прошла, записи нет', 'bad'); })
+    .concat(noTrack.map(function(a){ return item(esc(tmPName(tmAdRespOn(a, t)))+' → '+tmEmpLink(a.emp), 'трекер адаптации за сегодня не заполнен', 'warn'); }))
+    .concat(noCut.map(function(r){ return item(esc(tmPName(r.trainer))+' → '+tmEmpLink(r.emp), (r.end===t ? 'срез сегодня' : 'срез был '+tmDM(r.end))+', не проведён', r.end===t ? 'warn' : 'bad'); }));
+  var cardB = '<section class="card"'+(todo.length?' style="border-color:var(--amber)"':'')+'><h2>Кто не заполнил'+(todo.length?' · '+todo.length:'')+'</h2>'+
+    (todo.length ? '<div class="stack" style="gap:6px">'+todo.join('')+'</div><p class="hint" style="margin:0">«2С прошла» — время 2С по плану уже закончилось, а записи в журнале нет. Трекер обычно заполняют в конце дня.</p>' : '<p class="small muted" style="margin:0">На сейчас всё заполнено.</p>')+'</section>';
+  var cardA = '<section class="card"><h2>Сегодня по ответственным</h2>'+(rowsH.length ? '<div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>2С по плану</th><th>Записано</th><th>Осталось</th><th>2С по времени</th><th>Адаптация / ротация сегодня</th></tr></thead><tbody>'+rowsH.join('')+'</tbody></table></div>'+
+    '<p class="hint" style="margin:0">Зелёным — записано в журнал, красным — время прошло, а записи нет, серым — ещё впереди. Время адаптации и ротации — из плана, тем же расчётом, что в «Сборе 2С».</p>' : '<p class="small muted" style="margin:0">На сегодня 2С по плану нет.</p>')+'</section>';
+  return cardA+cardB; }
 
 /* ---------- Карточка сотрудника ---------- */
 function tmCardView(){ var id = S.ui.tmCard; var e = tmEmp(id); if(!e) return '<section class="card"><p class="muted" style="margin:0">Сотрудник не найден.</p><button class="btn" type="button" data-act="tm-back">Назад</button></section>';
