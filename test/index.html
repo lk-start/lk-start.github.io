@@ -108,6 +108,9 @@ button.rtd:hover{border-color:var(--accent)}
 .adbar i.done{background:var(--ok-ink)}.adbar i.now{background:var(--amber)}.adbar i.miss{background:var(--danger-soft)}
 .adg.mine{border-color:var(--amber)}
 .adr-body{padding:4px 0 14px}
+.adr.gone{background:rgba(180,35,24,.10);border-left:4px solid var(--danger);border-radius:10px;padding:10px 12px;margin:6px 0;border-top-color:transparent}
+.adr.gone .nm b, .adr.gone .nm b a, .adr.gone .nm b .linkbtn{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.85}
+.adgone{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--danger);color:#fff;font-weight:700;font-size:13px;white-space:nowrap}
 .twr{display:grid;grid-template-columns:minmax(170px,1.5fr) 150px 130px 120px minmax(170px,1fr) 32px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .twr.ro{grid-template-columns:minmax(170px,2fr) 140px 1fr}
 .twr .nm{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left}
@@ -884,7 +887,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14an';
+var BUILD = '2026-12-14ao';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4960,16 +4963,18 @@ function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); 
     var bar = '<span class="adbar" title="Дни адаптации: зелёный — заполнен, жёлтый — сегодня, красный — день прошёл, не заполнен">'+tmWeekDays(a.week).slice(0, 5).map(function(dt, i){ var c = tk[dt] ? 'done' : dt===today ? 'now' : dt < today ? 'miss' : ''; return '<i class="'+c+'" title="'+TM_DAYS[i]+' '+tmDM(dt)+'"></i>'; }).join('')+'</span>';
     var meta = esc(a.project||'')+(arch ? ' · неделя с '+tmDM(a.week) : '')+(tmAdSplit(a) ? ' · '+tmAdRespTxt(a) : '')+(a.prev ? ' · продление' : '');
     var chips = (g.calls!=null ? tmChip('звонки '+tmPct(g.calls)) : '')+(g.chat!=null ? tmChip('переписка '+tmPct(g.chat)) : '')+(sc.n ? tmChip('тест '+tmFmtSum(sc.sum)+'/'+sc.total, sc.done?(sc.pass?'ok':'bad'):'warn') : '')+tmChip(st.t, st.k);
-    return '<div class="adr"><div class="nm"><b>'+tmEmpLink(a.emp)+'</b><span class="small muted">'+meta+'</span></div>'+bar+'<div class="row" style="gap:6px;flex-wrap:wrap">'+chips+
+    /* ушедший — заметно (решение 14.12): красная строка, имя зачёркнуто, сплошная красная метка с датой и причиной, в конце группы */
+    var gone = tmAdLeft(a); if(gone){ var lt = a.leftAt || (a.decAt ? new Date(a.decAt).toISOString().slice(0,10) : ''); meta += (a.comment ? ' · '+esc(a.comment) : ''); bar = ''; chips = '<span class="adgone">✖ '+esc(a.decision)+(lt ? ' · '+tmDM(lt) : '')+'</span>'; }
+    return '<div class="adr'+(gone?' gone':'')+'"><div class="nm"><b>'+tmEmpLink(a.emp)+'</b><span class="small muted">'+meta+'</span></div>'+bar+'<div class="row" style="gap:6px;flex-wrap:wrap">'+chips+
       '<button class="btn sm'+(isOpen?' primary':'')+'" type="button" data-act="tm-ad-open" data-id="'+esc(a.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+(isOpen ? '<div class="adr-body">'+tmAdBody(a)+'</div>' : ''); };
   var by = {}; list.forEach(function(a){ var k = a.resp || ''; (by[k] = by[k] || []).push(a); });
   var temp = {}; list.forEach(function(a){ if(tmAdSplit(a)) (temp[a.resp0] = temp[a.resp0] || []).push(a); });
   var keys = Object.keys(by).concat(Object.keys(temp).filter(function(k){ return !by[k]; }));
   keys.sort(function(x, y){ var mx = me && x===me.id ? 0 : 1, my = me && y===me.id ? 0 : 1; return (mx - my) || String(tmPName(x)||'я').localeCompare(String(tmPName(y)||'я'),'ru'); });
-  var cards = keys.map(function(k){ var own = by[k] || [], tmp = temp[k] || []; var n = own.length;
+  var cards = keys.map(function(k){ var own0 = by[k] || [], tmp = temp[k] || []; var own = arch ? own0 : own0.filter(function(a){ return !tmAdLeft(a); }).concat(own0.filter(tmAdLeft)); var nGone = arch ? 0 : own0.length - own0.filter(function(a){ return !tmAdLeft(a); }).length; var n = own.length - nGone;
     var sub = arch ? 'завершили: '+n : (n ? 'пн–вт группой весь день · ср–пт по '+tmFmtSum(m0.adShort)+' ч с каждым' : '');
     var tmpLine = !arch && tmp.length ? '<div class="adr small"><span class="muted">Ведёт '+TM_DAYS[0]+'–'+TM_DAYS[tmWd(tmp[0].resp0To)]+', дальше у других:</span> '+tmp.map(function(a){ return tmEmpLink(a.emp)+' <span class="muted">→ '+esc(tmPName(a.resp)||'—')+'</span>'; }).join(', ')+'</div>' : '';
-    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'Без ответственного')+(n ? ' · '+n+' '+plural(n, 'стажёр', 'стажёра', 'стажёров') : '')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+sub+'</span></div>'+own.map(row).join('')+tmpLine+'</section>'; }).join('');
+    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'Без ответственного')+(n ? ' · '+n+' '+plural(n, 'стажёр', 'стажёра', 'стажёров') : '')+(nGone ? '</b><span class="adgone" style="margin-left:8px">ушли: '+nGone+'</span><b>' : '')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+sub+'</span></div>'+own.map(row).join('')+tmpLine+'</section>'; }).join('');
   var mine = me ? list.filter(function(a){ return tmAdHas(a, me.id); }).length : 0;
   return tmHead('Адаптация · '+tmDeptName(d), arch ? 'Завершившие адаптацию' : 'Пн–вт весь день с ответственным, ср–пт по '+tmFmtSum(tmMain().adShort)+' ч индивидуально, в пятницу — устный тест, контрольный звонок и решение'+(mine?' · у вас: '+mine:''), arch ? '' : tmWeekPick())+
     tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch?'Архив пуст.':'На эту неделю стажёров на адаптации нет.')+'</p></section>'); }
