@@ -856,7 +856,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14w';
+var BUILD = '2026-12-14x';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4417,7 +4417,7 @@ var TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}};
 var TM_COLS = [['tmset','set'],['tmemp','emp'],['tmwk','wk'],['tmad','ad'],['tmrot','rot'],['tm2c','c2'],['tmimp','imp']];
 var TM_DEF = {
   norms:{trainer:25, trainerIntern:5, sv:15, ruk:10}, viewers:[],
-  pass:75, maxPerResp:2, fine:10, adFull:7, adShort:1, slot:60,
+  pass:75, maxPerResp:2, fine:10, adFull:7, adShort:1, rotFull:2, slot:60,
   depts:[{id:'vz', name:'ВЗ'},{id:'kc', name:'КЦ'}],
   projects:{vz:['БП','Софт','Софт+','Hard'], kc:['КЦ']},
   brands:['Алем','Кредит24'],
@@ -4595,8 +4595,8 @@ function tmSetGen(){ var m = tmMain(); var n = m.norms;
   var num = function(id, v, lbl, w){ return tmFld(lbl, '<input id="'+id+'" class="input" data-keep type="number" step="0.5" min="0" value="'+esc(f(id, v))+'">', w||150); };
   var lines = function(id, arr, lbl, rows){ return tmFld(lbl, tmTa(id, (arr||[]).join('\n'), 'по одному в строке', rows||4), 220); };
   return '<section class="card"><h2>Нормы 2С в неделю, часов</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-n-tr', n.trainer, 'Тренер')+num('ts-n-ti', n.trainerIntern, 'Тренер, который ведёт стажировку')+num('ts-n-sv', n.sv, 'СВ')+num('ts-n-ruk', n.ruk, 'Руководитель')+'</div>'+
-    '<p class="hint" style="margin:0">Часы со стажёрами адаптации идут в норму: пн–вт по '+tmFmtSum(m.adFull)+' ч на всю группу ответственного, ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого стажёра.</p>'+
-    '<div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-adf', m.adFull, 'Адаптация пн–вт, ч в день')+num('ts-ads', m.adShort, 'Адаптация ср–пт, ч на стажёра')+num('ts-slot', m.slot, 'Длина 2С, минут')+'</div></section>'+
+    '<p class="hint" style="margin:0">Часы со стажёрами адаптации идут в норму: пн–вт по '+tmFmtSum(m.adFull)+' ч на всю группу ответственного, ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого стажёра. Ротация: пн–вт общее занятие по '+tmFmtSum(m.rotFull)+' ч в день (с начала смены тренера, остальное время — 2С), ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого ротанта.</p>'+
+    '<div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-adf', m.adFull, 'Адаптация пн–вт, ч в день')+num('ts-ads', m.adShort, 'Адаптация и ротация ср–пт, ч на человека')+num('ts-rotf', m.rotFull, 'Ротация пн–вт, общее занятие, ч в день')+num('ts-slot', m.slot, 'Длина 2С, минут')+'</div></section>'+
     '<section class="card"><h2>Правила</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-pass', m.pass, 'Проходной балл тестов и срезов, %')+num('ts-max', m.maxPerResp, 'Стажёров адаптации на ответственного')+num('ts-fine', m.fine, 'Штраф за 2С без записи, USDT')+'</div></section>'+
     '<section class="card"><h2>Списки</h2><div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-start">'+
       lines('ts-pvz', m.projects.vz, 'Проекты ВЗ')+lines('ts-pkc', m.projects.kc, 'Проекты КЦ')+lines('ts-br', m.brands, 'Бренды')+lines('ts-cat', m.cats, 'Категории сотрудников', 6)+lines('ts-st', m.statuses, 'Статусы сотрудников', 5)+
@@ -4723,7 +4723,7 @@ var TMA2 = {
     var ln = function(id, def){ var v = S.form[id]; if(v==null) return def; return String(v).split('\n').map(function(x){ return x.trim(); }).filter(Boolean); };
     var m = tmMain();
     tmSaveMain({norms:{trainer:num('ts-n-tr', m.norms.trainer), trainerIntern:num('ts-n-ti', m.norms.trainerIntern), sv:num('ts-n-sv', m.norms.sv), ruk:num('ts-n-ruk', m.norms.ruk)},
-      pass:num('ts-pass', m.pass), maxPerResp:num('ts-max', m.maxPerResp), fine:num('ts-fine', m.fine), adFull:num('ts-adf', m.adFull), adShort:num('ts-ads', m.adShort), slot:num('ts-slot', m.slot),
+      pass:num('ts-pass', m.pass), maxPerResp:num('ts-max', m.maxPerResp), fine:num('ts-fine', m.fine), adFull:num('ts-adf', m.adFull), adShort:num('ts-ads', m.adShort), rotFull:num('ts-rotf', m.rotFull), slot:num('ts-slot', m.slot),
       projects:{vz:ln('ts-pvz', m.projects.vz), kc:ln('ts-pkc', m.projects.kc)}, brands:ln('ts-br', m.brands), cats:ln('ts-cat', m.cats), statuses:ln('ts-st', m.statuses), adDecisions:ln('ts-dec', m.adDecisions), calls:ln('ts-call', m.calls), rec:ln('ts-rec', m.rec), prevDone:ln('ts-prev', m.prevDone), res:ln('ts-res', m.res)})
       .then(function(){ tmClr('ts-'); toast('Настройки сохранены'); render(); }); },
   'tm-p-add': function(){ var ps = clone(tmMain().people||[]); var id = uid('p'); ps.push({id:id, name:'Новый ответственный', role:'sv', prio:2, dept:tmDept(), active:true}); tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = id; render(); }); },
@@ -5066,7 +5066,7 @@ var TMA6 = {
 function tmNormOf(p, w){ var n = tmMain().norms; if(p.role==='trainer') return ((w||{}).intern||{})[p.id] ? n.trainerIntern : n.trainer; return p.role==='sv' ? n.sv : n.ruk; }
 function tmNormView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon) || {}; var m = tmMain(); var days = tmWeekDays(mon); var t = tmToday();
   var fx = tmFact(d, mon); var jr = tm2cWeek(d, mon); var adE = {}; tmAdList(d, mon).forEach(function(a){ adE[a.emp] = 1; }); plRotEmps(d, mon).forEach(function(e){ adE[e] = 1; });
-  /* часы адаптации и ротации — тем же расчётом, что в «Сборе 2С»: пн–вт adFull один раз на день, ср–пт adShort на каждого (стажёра или ротанта) */
+  /* часы адаптации и ротации — тем же расчётом, что в «Сборе 2С»: пн–вт adFull (адаптация) или rotFull (ротация) один раз на день, ср–пт adShort на каждого (стажёра или ротанта) */
   var load = {}; plAdLoad(d, mon).forEach(function(x){ load[x.pid] = x; }); var sch = (w.sched||[]).filter(function(s){ return !s.cancel && !adE[s.emp]; });
   var rows = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }).map(function(p){
     var norm = tmNormOf(p, w); var L = load[p.id]; var adH = L ? L.hours.reduce(function(s, x){ return s+x; }, 0) : 0;
@@ -5083,7 +5083,7 @@ function tmNormView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
       per.map(function(x, i){ var low = i<5 && x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join('')+'</tr>'; }).join('');
   return tmHead('Контроль норм · '+tmDeptName(d), 'Норма 2С в неделю: тренер '+tmFmtSum(m.norms.trainer)+' ч (ведёт стажировку — '+tmFmtSum(m.norms.trainerIntern)+' ч), СВ '+tmFmtSum(m.norms.sv)+' ч, руководитель '+tmFmtSum(m.norms.ruk)+' ч. % нормы = (адаптация + ротация + 2С) / норма.', tmWeekPick())+
     '<section class="card"><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>Норма</th><th>Адаптация и ротация</th><th>Встреч в плане</th><th>2С, ч</th><th>% нормы</th><th>Людей</th><th>Старт → текущий</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+' '+tmDM(dt)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p class="hint" style="margin:0">Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — будний день прошёл и часов меньше нормы на день (норма недели / 5). Суббота и воскресенье идут в норму недели, но красным не отмечаются. Часы со стажёрами адаптации и ротантами сюда не входят: они уже посчитаны в колонке «Адаптация и ротация» (пн–вт — весь день, ср–пт — по часу на каждого).</p></section>'; }
+    '<p class="hint" style="margin:0">Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — будний день прошёл и часов меньше нормы на день (норма недели / 5). Суббота и воскресенье идут в норму недели, но красным не отмечаются. Часы со стажёрами адаптации и ротантами сюда не входят: они уже посчитаны в колонке «Адаптация и ротация» (адаптация: пн–вт весь день; ротация: пн–вт общее занятие '+tmFmtSum(m.rotFull)+' ч; ср–пт — по часу на каждого).</p></section>'; }
 
 /* ---------- Сводка ---------- */
 function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon = tmMon(t); var w = tmWk(d, mon) || {}; var m = tmMain();
@@ -5420,7 +5420,7 @@ function plAdLoad(d, mon){ var m = tmMain(); var days = tmWeekDays(mon).slice(0,
   var get = function(p, dt){ by[p] = by[p] || {}; return by[p][dt] = by[p][dt] || {ad:[], rot:[], rotN:0}; };
   tmAdList(d, mon).forEach(function(a){ days.forEach(function(dt){ var p = tmAdRespOn(a, dt); if(p) get(p, dt).ad.push(a.emp); }); });
   tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).forEach(function(p){ var n = plRotN(mon, p.id); days.forEach(function(dt){ var r = plRotOn(p.id, dt); if(r.length) get(p.id, dt).rot = r; else if(n) get(p.id, dt).rotN = n; }); });
-  return Object.keys(by).map(function(pid){ var day = {}; var h = days.map(function(dt, i){ var x = by[pid][dt] || {ad:[], rot:[], rotN:0}; x.n = x.ad.length + (x.rot.length || x.rotN); day[dt] = x; return !x.n ? 0 : i<2 ? m.adFull : m.adShort*x.n; });
+  return Object.keys(by).map(function(pid){ var day = {}; var h = days.map(function(dt, i){ var x = by[pid][dt] || {ad:[], rot:[], rotN:0}; x.n = x.ad.length + (x.rot.length || x.rotN); day[dt] = x; return !x.n ? 0 : i<2 ? (x.ad.length ? m.adFull : m.rotFull) : m.adShort*x.n; });
     var uniq = function(k){ return [].concat.apply([], days.map(function(dt){ return day[dt][k]; })).filter(function(v, i, a){ return a.indexOf(v)===i; }); };
     var ad = uniq('ad').map(tmEName), rot = uniq('rot').map(tmEName), rn = Math.max.apply(null, days.map(function(dt){ return day[dt].rotN; }));
     var who = (ad.length ? 'адаптация: '+ad.join(', ') : '')+(rot.length ? (ad.length?'; ':'')+'ротация: '+rot.join(', ') : rn ? (ad.length?'; ':'')+'ротация: '+rn+' чел. (имена позже)' : '');
@@ -5429,7 +5429,10 @@ function plAdLoad(d, mon){ var m = tmMain(); var days = tmWeekDays(mon).slice(0,
 /* блоки на шкале: пн–вт — весь день со стажёрами (11–19 в пределах смены), 2С в этот день не ставим; ср–пт — по часу на каждого с 9:00 (или с начала работы ответственного), подряд, в обход обеда и брифов */
 var PL_AD_FULL = [660, 1140], PL_AD_FROM = 540;
 function plAdBlocks(x, i, from, to, start, busy, L){ if(!x || !x.n) return {full:false, blocks:[]}; var tag = x.ad.length ? 'адаптация' : 'ротация';
-  if(i < 2) return {full:true, blocks:[[Math.max(from, PL_AD_FULL[0]), Math.min(to, PL_AD_FULL[1]), tag+' (весь день)', 'ad']]};
+  if(i < 2 && x.ad.length) return {full:true, blocks:[[Math.max(from, PL_AD_FULL[0]), Math.min(to, PL_AD_FULL[1]), tag+' (весь день)', 'ad']]};
+  /* ротация пн–вт: общее занятие со всеми ротантами rotFull ч одним блоком — с начала смены тренера, в первое свободное окно (решение 14.12); остальное время — 2С */
+  if(i < 2){ var len = Math.round((tmMain().rotFull || 2) * 60); var t0 = start, mv = true; while(mv){ mv = false; busy.forEach(function(b){ if(plOver(t0, t0+len, b[0], b[1])){ t0 = b[1]; mv = true; } }); }
+    return {full:false, blocks:[[t0, t0+len, 'ротация: общее занятие ('+(x.rot.length || x.rotN)+' чел.)', 'ad']]}; }
   var names = x.ad.map(function(e){ return 'адаптация: '+tmEName(e); }).concat(x.rot.length ? x.rot.map(function(e){ return 'ротация: '+tmEName(e); }) : Array.apply(null, Array(x.rotN)).map(function(_, k){ return 'ротация: ротант '+(k+1); }));
   var t = Math.max(start, PL_AD_FROM); var out = [];
   names.forEach(function(nm){ var moved = true; while(moved){ moved = false; busy.concat(out).forEach(function(b){ if(plOver(t, t+L, b[0], b[1])){ t = b[1]; moved = true; } }); } out.push([t, t+L, nm, 'ad']); t += L; });
