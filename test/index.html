@@ -867,7 +867,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ac';
+var BUILD = '2026-12-14ad';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5031,9 +5031,12 @@ function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd]
 function tm2cMine(d, me){ if(!me) return ''; var t = tmToday(); var l = Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ return c.by===me.id && c.date===t; });
   var w = tmWk(d, tmMon(t)) || {}; var plan = (w.sched||[]).filter(function(s){ return !s.cancel && s.resp===me.id && s.date===t; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); }); var adE = {}; tmAdList(d, tmMon(t)).forEach(function(a){ adE[a.emp] = 1; });
   if(!l.length && !plan.length) return '';
-  return '<section class="card"><h2>Ваши 2С сегодня</h2>'+(plan.length ? '<div class="table-wrap"><table><thead><tr><th>Время</th><th>Сотрудник</th><th>Тип</th><th>В журнале</th></tr></thead><tbody>'+plan.map(function(s){ var done = l.some(function(c){ return c.emp===s.emp; }); return '<tr><td>'+esc(s.from)+'–'+esc(s.to)+'</td><td>'+tmEmpLink(s.emp)+'</td><td>'+esc(s.type||'')+'</td><td>'+(adE[s.emp]?tmChip('адаптация'):done?tmChip('записано','ok'):tmChip('нет'))+'</td></tr>'; }).join('')+'</tbody></table></div>' : '')+
+  return '<section class="card"><h2>Ваши 2С сегодня</h2>'+(plan.length ? '<div class="table-wrap"><table><thead><tr><th>Время</th><th>Сотрудник</th><th>Тип</th><th>В журнале</th></tr></thead><tbody>'+(function(){ var dn = tmJrDone(plan, l); return plan.map(function(s){ var done = !!dn[s.id]; return '<tr><td>'+esc(s.from)+'–'+esc(s.to)+'</td><td>'+tmEmpLink(s.emp)+'</td><td>'+esc(s.type||'')+'</td><td>'+(adE[s.emp]?tmChip('адаптация'):done?tmChip('записано','ok'):tmChip('нет'))+'</td></tr>'; }).join(''); })()+'</tbody></table></div>' : '')+
     (l.length ? '<p class="small" style="margin:0">Записано сегодня: '+l.length+'</p>' : '')+'</section>'; }
 function tm2cWeek(d, mon){ var end = tmAdd(mon, 6); return Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ var e = tmEmp(c.emp); var pd = (tmPerson(c.by)||{}).dept; return c.date>=mon && c.date<=end && ((e && (e.dept||'vz')===d) || (!e && pd===d)); }).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0); }); }
+/* какая 2С по плану закрыта записью в журнале: одна запись закрывает одну встречу (дата, кто проводит, сотрудник), по порядку времени — утренняя, потом вечерняя (решение 14.12) */
+function tmJrDone(slots, jr){ var cnt = {}; jr.forEach(function(c){ var k = c.date+'|'+c.by+'|'+c.emp; cnt[k] = (cnt[k]||0) + 1; }); var out = {};
+  slots.slice().sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:tmMin(a.from)-tmMin(b.from); }).forEach(function(s){ var k = s.date+'|'+s.resp+'|'+s.emp; if(cnt[k]){ cnt[k]--; out[s.id] = true; } }); return out; }
 function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var fb = f('tl-by'); var l = tm2cWeek(d, mon).filter(function(c){ return !fb || c.by===fb; });
   var rows = l.map(function(c){ var own = tm2cOwnGroup(c); var canEd = adm || (me && c.by===me.id);
     return '<tr><td>'+tmDM(c.date)+'</td><td'+(own?'':' class="bad-ink" title="Не своя группа"')+'>'+esc(tmPName(c.by))+'</td><td>'+tmEmpLink(c.emp)+' <span class="small muted">№'+tm2cNo(c)+'</span></td><td>'+esc(c.rec||'—')+(c.tech?'<div class="small muted">'+esc(c.tech)+'</div>':'')+'</td><td>'+esc(c.prevDone||'—')+'</td><td style="max-width:260px">'+esc(c.err||'')+'</td><td style="max-width:260px">'+esc(c.hw||'')+'</td><td>'+esc(c.res||'')+'</td>'+
@@ -5071,8 +5074,9 @@ function tmPlanView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
   var fx = tmFact(d, mon) || []; var jr = tm2cWeek(d, mon);
   var rows = (w.sched||[]).filter(function(s){ return s.date===day; }).sort(function(a,b){ return tmPName(a.resp).localeCompare(tmPName(b.resp),'ru') || tmMin(a.from)-tmMin(b.from); });
   var fby = f('tp-by'); if(fby) rows = rows.filter(function(s){ return s.resp===fby; });
+  var jd = tmJrDone((w.sched||[]).filter(function(s){ return s.date===day && !s.cancel; }), jr);
   var tr = rows.map(function(s){ var fr = fx.filter(function(r){ return r.date===s.date && r.emp===s.emp && (!r.resp || r.resp===s.resp); })[0];
-    var inJ = jr.some(function(c){ return c.date===s.date && c.emp===s.emp; });
+    var inJ = !!jd[s.id];
     return '<tr><td>'+esc(tmPName(s.resp))+'</td><td>'+tmEmpLink(s.emp)+'</td><td>'+esc((tmEmp(s.emp)||{}).project||'')+'</td><td>'+esc(s.type||'')+'</td><td><b>'+esc(s.from)+'–'+esc(s.to)+'</b></td><td>'+(fr ? esc((fr.ffrom||'')+(fr.fto?'–'+fr.fto:''))+' '+tmChip(fr.status||'', tmIsDone(fr.status)?'ok':'bad') : '<span class="muted">—</span>')+'</td><td>'+(inJ?tmChip('да','ok'):tmChip('нет'))+'</td><td class="small">'+esc(s.note||'')+'</td>'+
       (adm?'<td><button class="iconbtn danger" type="button" data-act="tm-pl-del" data-id="'+esc(s.id)+'" aria-label="Удалить слот">×</button></td>':'')+'</tr>'; }).join('');
   var tabs = '<div class="subnav">'+days.map(function(dt, i){ var n = (w.sched||[]).filter(function(s){ return !s.cancel && s.date===dt; }).length; return '<button type="button" class="'+(dt===day?'on':'')+'" data-act="tm-pl-day" data-d="'+dt+'">'+TM_DAYS[i]+' '+tmDM(dt)+(n?' · '+n:'')+'</button>'; }).join('')+'</div>';
@@ -5122,10 +5126,10 @@ function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon
   var plan = (w.sched||[]).filter(function(s){ return !s.cancel && s.date===t; }); var jr = tm2cWeek(d, mon).filter(function(c){ return c.date===t; });
   var kp = function(v, l){ return '<div class="kpi card tight"><div class="v">'+v+'</div><div class="small muted">'+esc(l)+'</div></div>'; };
   var my = '';
-  if(me){ var myPlan = plan.filter(function(s){ return s.resp===me.id; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); }); var myJ = jr.filter(function(c){ return c.by===me.id; });
+  if(me){ var myPlan = plan.filter(function(s){ return s.resp===me.id; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); }); var myJ = jr.filter(function(c){ return c.by===me.id; }); var myDone = tmJrDone(myPlan, myJ);
     var myAd = ads.filter(function(a){ return tmAdRespOn(a, t)===me.id; }); var myRot = rots.filter(function(r){ return r.trainer===me.id; });
     my = '<section class="card"><h2>Ваши дела на сегодня, '+esc(me.name.split(' ')[1]||me.name)+'</h2>'+
-      (myPlan.length ? '<div class="stack" style="gap:6px"><b>2С по плану: '+myPlan.length+' · записано в журнал: '+myJ.length+'</b><div class="row" style="flex-wrap:wrap;gap:6px">'+myPlan.map(function(s){ var done = myJ.some(function(c){ return c.emp===s.emp; }); return tmChip(s.from+' '+tmEName(s.emp), done?'ok':''); }).join('')+'</div></div>' : '<p class="small muted" style="margin:0">2С по плану на сегодня нет.</p>')+
+      (myPlan.length ? '<div class="stack" style="gap:6px"><b>2С по плану: '+myPlan.length+' · записано в журнал: '+myJ.length+'</b><div class="row" style="flex-wrap:wrap;gap:6px">'+myPlan.map(function(s){ var done = !!myDone[s.id]; return tmChip(s.from+' '+tmEName(s.emp), done?'ok':''); }).join('')+'</div></div>' : '<p class="small muted" style="margin:0">2С по плану на сегодня нет.</p>')+
       (myAd.length ? '<div class="stack" style="gap:6px"><b>Адаптация</b>'+myAd.map(function(a){ var filled = !!(a.track||{})[t]; return '<div class="row between" style="gap:8px;flex-wrap:wrap"><span>'+tmEmpLink(a.emp)+' · '+esc(a.project||'')+'</span><span class="row" style="gap:6px">'+(tmWd(t)<5 ? tmChip(filled?'трекер за сегодня заполнен':'заполните трекер за сегодня', filled?'ok':'warn') : '')+tmChip(tmAdState(a).t, tmAdState(a).k)+'</span></div>'; }).join('')+'<button class="btn sm" type="button" data-act="nav" data-v="tm-ad" style="align-self:flex-start">Открыть адаптацию</button></div>' : '')+
       (myRot.length ? '<div class="stack" style="gap:6px"><b>Ротации</b>'+myRot.map(function(r){ var st = tmRotState(r); return '<span>'+tmEmpLink(r.emp)+' · '+esc((tmDir(r.dir)||{}).name||'')+' · срез '+tmDM(r.end)+' '+tmChip(st.t, st.k)+'</span>'; }).join('')+'</div>' : '')+
       '<div class="row"><button class="btn primary" type="button" data-act="tm-go-2c">Записать 2С</button></div></section>'; }
