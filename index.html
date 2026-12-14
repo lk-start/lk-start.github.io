@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14ar';
+var BUILD = '2026-12-14at';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4653,6 +4653,8 @@ function tmCredSave(login, pw){ return sb.rpc('admin_save_cred', {new_login:logi
 /* проекты ответственного галочками (решение 14.12): строка projects собирается из отмеченных, чтобы автораздача не теряла людей из-за опечаток */
 function tmPjOpts(p){ var d = p.dept||tmDept(); return tmProjects(d).concat(d==='kc' ? [] : ['К24']); }
 function tmPjSel(p){ if(S.ui.tmPPj && S.ui.tmPPj.id===p.id) return S.ui.tmPPj.keys; return plProj(p.projects).map(twProjKey); }
+function tmBrandsOpts(){ return ['Алем','Кредит24']; }
+function tmPBrSel(p){ if(S.ui.tmPBr && S.ui.tmPBr.id===p.id) return S.ui.tmPBr.v; return (p.brands||[]).slice(); }
 function tmSetPeople(){ var d = tmDept(); var ps = tmPeople().filter(function(p){ return p.dept===d; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); });
   var ed = S.ui.tmPEd; var cr = S.ui.tmCreds; tmCredsLoad(); var cm = S.ui.tmCredMap || {}; var shown = S.ui.tmPwShow || {};
   var acc = function(p){ if(!p.login) return '<span class="muted">нет входа</span>'; var pw = cm[p.login];
@@ -4663,9 +4665,9 @@ function tmSetPeople(){ var d = tmDept(); var ps = tmPeople().filter(function(p)
     out += (S.ui.confirm==='tpw:'+p.id ? '<span class="row" style="gap:6px"><button class="btn sm danger" type="button" data-act="tm-pw-new" data-id="'+esc(p.id)+'">Да, сменить пароль</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button></span>' : (S.ui.tmCredMap ? '<button class="linkbtn small" type="button" data-act="confirm" data-c="tpw:'+esc(p.id)+'" style="align-self:flex-start">Новый пароль</button>' : ''));
     return out+'</div>'; };
   var row = function(p){ var on = ed===p.id; var k = 'tp-'+p.id+'-';
-    if(!on) return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' '+tmChip('не работает'):'')+'</td><td>'+esc(TM_ROLES[p.role]||'')+'</td><td>'+esc(p.prio||'')+'</td><td>'+esc(p.projects||'')+'</td><td>'+acc(p)+'</td><td><button class="btn sm" type="button" data-act="tm-p-ed" data-id="'+esc(p.id)+'">Изменить</button></td></tr>';
+    if(!on) return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' '+tmChip('не работает'):'')+'</td><td>'+esc(TM_ROLES[p.role]||'')+'</td><td>'+esc(p.prio||'')+'</td><td>'+esc(p.projects||'')+(p.brands && p.brands.length ? '<div class="small muted">бренды: '+esc(p.brands.join(', '))+'</div>' : '')+'</td><td>'+acc(p)+'</td><td><button class="btn sm" type="button" data-act="tm-p-ed" data-id="'+esc(p.id)+'">Изменить</button></td></tr>';
     return '<tr><td colspan="6"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('ФИО', tmInp(k+'name', p.name), 220)+tmFld('Роль', tmSel(k+'role', [['trainer','Тренер'],['sv','СВ'],['ruk','Рук']], p.role), 110)+tmFld('Приоритет', tmSel(k+'prio', ['1','2','3'], String(p.prio||'')), 90)+
-      '<div class="field" style="flex:1 1 260px;min-width:0">Проекты<div class="row" style="gap:10px;flex-wrap:wrap;min-height:38px;align-items:center">'+tmPjOpts(p).map(function(o){ var on = tmPjSel(p).indexOf(twProjKey(o))>=0; return '<label class="row" style="gap:5px;flex-wrap:nowrap"><input type="checkbox" data-act="tm-p-pj" data-v="'+esc(o)+'"'+(on?' checked':'')+'>'+esc(o==='К24' ? 'Кредит24 — все проекты' : o)+'</label>'; }).join('')+'</div></div>'+tmFld('Логин на сайте', tmInp(k+'login', p.login, 'если вход уже есть'), 150)+tmFld('Работает', tmSel(k+'active', [['1','да'],['0','нет']], p.active===false?'0':'1'), 90)+
+      '<div class="field" style="flex:1 1 260px;min-width:0">Проекты<div class="row" style="gap:10px;flex-wrap:wrap;min-height:38px;align-items:center">'+tmPjOpts(p).map(function(o){ var on = tmPjSel(p).indexOf(twProjKey(o))>=0; return '<label class="row" style="gap:5px;flex-wrap:nowrap"><input type="checkbox" data-act="tm-p-pj" data-v="'+esc(o)+'"'+(on?' checked':'')+'>'+esc(o==='К24' ? 'Кредит24 — все проекты' : o)+'</label>'; }).join('')+'</div></div>'+'<div class="field" style="flex:1 1 200px;min-width:0">Бренды<div class="row" style="gap:10px;flex-wrap:wrap;min-height:38px;align-items:center">'+tmBrandsOpts().map(function(o){ var on = tmPBrSel(p).indexOf(o)>=0; return '<label class="row" style="gap:5px;flex-wrap:nowrap"><input type="checkbox" data-act="tm-p-br" data-v="'+esc(o)+'"'+(on?' checked':'')+'>'+esc(o)+'</label>'; }).join('')+'</div><span class="small muted">не отмечено — как в ВЗ: тренер оба, СВ и Рук только Алем</span></div>'+tmFld('Логин на сайте', tmInp(k+'login', p.login, 'если вход уже есть'), 150)+tmFld('Работает', tmSel(k+'active', [['1','да'],['0','нет']], p.active===false?'0':'1'), 90)+
       '<button class="btn primary sm" type="button" data-act="tm-p-save" data-id="'+esc(p.id)+'">Сохранить</button><button class="btn sm" type="button" data-act="tm-p-cancel">Отмена</button>'+
       (p.login ? '' : '<button class="btn sm amber" type="button" data-act="tm-p-acc" data-id="'+esc(p.id)+'">Создать вход</button>')+
       (S.ui.confirm==='tp:'+p.id ? '<button class="btn sm danger" type="button" data-act="tm-p-del" data-id="'+esc(p.id)+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tp:'+esc(p.id)+'">Удалить</button>')+'</div></td></tr>'; };
@@ -4767,7 +4769,9 @@ function tmRespOf(empId, d, mon){ var r = tmWeekRows(d, mon)[empId]; return r ? 
    Поровну: по свободным часам (норма − адаптация/ротация) и по числу людей, самый низкий % раздаём первым. Резерв (≥ 100%) — без ответственного. */
 function twIsK24(e){ return /кредит|к24/i.test((e||{}).brand||''); }
 function twProjKey(s){ s = String(s||'').toLowerCase().replace(/\s+/g, ''); return /hard|хард/.test(s) ? 'hard' : /к24|кредит/.test(s) ? 'k24' : s; }
-function twCan(p, e){ var pr = plProj(p.projects).map(twProjKey); if(pr.indexOf('k24')>=0) return twIsK24(e); var ok = !!e.project && pr.indexOf(twProjKey(e.project))>=0; return p.role==='trainer' ? ok : ok && !twIsK24(e); }
+/* бренды ответственного (решение 14.12, КЦ): если отмечены — берёт только эти бренды своего проекта; не отмечены — правила ВЗ (тренер оба, СВ/Рук Алем, «К24» — все проекты Кредит24) */
+function tmPBrand(e){ return twIsK24(e) ? 'Кредит24' : 'Алем'; }
+function twCan(p, e){ if(p.brands && p.brands.length){ if(p.brands.indexOf(tmPBrand(e))<0) return false; var pb = plProj(p.projects).map(twProjKey).filter(function(k){ return k!=='k24'; }); return !!e.project && pb.indexOf(twProjKey(e.project))>=0; } var pr = plProj(p.projects).map(twProjKey); if(pr.indexOf('k24')>=0) return twIsK24(e); var ok = !!e.project && pr.indexOf(twProjKey(e.project))>=0; return p.role==='trainer' ? ok : ok && !twIsK24(e); }
 function twAutoDist(d, mon){ var rows = tmWeekRows(d, mon); var w = tmWk(d, mon) || {}; var L = tmMain().slot || 60;
   var people = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }); var adL = plAdLoad(d, mon);
   var adH = function(pid){ return ((adL.filter(function(x){ return x.pid===pid; })[0] || {}).hours || []).reduce(function(s, v){ return s + v; }, 0); };
@@ -4847,11 +4851,12 @@ var TMA2 = {
       projects:{vz:tmSysMerge(TM_SYS.pvz, ln('ts-pvz', m.projects.vz)), kc:ln('ts-pkc', m.projects.kc)}, brands:tmSysMerge(TM_SYS.brands, ln('ts-br', m.brands)), cats:tmSysMerge(TM_SYS.cats, ln('ts-cat', m.cats)), statuses:tmSysMerge(TM_SYS.statuses, ln('ts-st', m.statuses)), adDecisions:tmSysMerge(TM_SYS.adDecisions, ln('ts-dec', m.adDecisions), TM_OLD_DEC), calls:ln('ts-call', m.calls), rec:ln('ts-rec', m.rec), prevDone:ln('ts-prev', m.prevDone), res:ln('ts-res', m.res)})
       .then(function(){ tmClr('ts-'); toast('Настройки сохранены'); render(); }); },
   'tm-p-add': function(){ var ps = clone(tmMain().people||[]); var id = uid('p'); ps.push({id:id, name:'Новый ответственный', role:'sv', prio:2, dept:tmDept(), active:true}); tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = id; render(); }); },
-  'tm-p-ed': function(el){ S.ui.tmPEd = el.dataset.id; S.ui.tmPPj = null; tmClr('tp-'); render(); },
+  'tm-p-ed': function(el){ S.ui.tmPEd = el.dataset.id; S.ui.tmPPj = null; S.ui.tmPBr = null; tmClr('tp-'); render(); },
+  'tm-p-br': function(el){ var p = tmPerson(S.ui.tmPEd); if(!p) return; var v = tmPBrSel(p); var i = v.indexOf(el.dataset.v); if(i>=0) v.splice(i, 1); else v.push(el.dataset.v); S.ui.tmPBr = {id:p.id, v:v}; render(); },
   'tm-p-pj': function(el){ var p = tmPerson(S.ui.tmPEd); if(!p) return; var ks = tmPjSel(p).slice(); var k = twProjKey(el.dataset.v); var i = ks.indexOf(k); if(i>=0) ks.splice(i, 1); else ks.push(k); S.ui.tmPPj = {id:p.id, keys:ks}; render(); },
-  'tm-p-cancel': function(){ S.ui.tmPEd = null; S.ui.tmPPj = null; tmClr('tp-'); render(); },
+  'tm-p-cancel': function(){ S.ui.tmPEd = null; S.ui.tmPPj = null; S.ui.tmPBr = null; tmClr('tp-'); render(); },
   'tm-p-save': function(el){ var id = el.dataset.id; var k = 'tp-'+id+'-'; var ps = clone(tmMain().people||[]); var p = ps.filter(function(x){ return x.id===id; })[0]; if(!p) return;
-    p.name = String(f(k+'name', p.name)).trim() || p.name; p.role = f(k+'role', p.role); p.prio = Number(f(k+'prio', p.prio||'')) || null; if(S.ui.tmPPj && S.ui.tmPPj.id===id){ var ks = S.ui.tmPPj.keys; var opts = tmPjOpts(p); var okK = opts.map(twProjKey); p.projects = opts.filter(function(o){ return ks.indexOf(twProjKey(o))>=0; }).concat(plProj(p.projects).filter(function(x){ return okK.indexOf(twProjKey(x))<0; })).join(' / '); } S.ui.tmPPj = null; p.login = String(f(k+'login', p.login||'')).trim().toLowerCase(); p.active = f(k+'active', p.active===false?'0':'1')!=='0';
+    p.name = String(f(k+'name', p.name)).trim() || p.name; p.role = f(k+'role', p.role); p.prio = Number(f(k+'prio', p.prio||'')) || null; if(S.ui.tmPPj && S.ui.tmPPj.id===id){ var ks = S.ui.tmPPj.keys; var opts = tmPjOpts(p); var okK = opts.map(twProjKey); p.projects = opts.filter(function(o){ return ks.indexOf(twProjKey(o))>=0; }).concat(plProj(p.projects).filter(function(x){ return okK.indexOf(twProjKey(x))<0; })).join(' / '); } if(S.ui.tmPBr && S.ui.tmPBr.id===id) p.brands = tmBrandsOpts().filter(function(b){ return S.ui.tmPBr.v.indexOf(b)>=0; }); S.ui.tmPPj = null; S.ui.tmPBr = null; p.login = String(f(k+'login', p.login||'')).trim().toLowerCase(); p.active = f(k+'active', p.active===false?'0':'1')!=='0';
     tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = null; tmClr('tp-'); toast('Сохранено'); render(); }); },
   'tm-p-del': function(el){ var ps = clone(tmMain().people||[]).filter(function(x){ return x.id!==el.dataset.id; }); S.ui.confirm = null; tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = null; render(); }); },
   'tm-p-acc': function(el){ var id = el.dataset.id; var p = tmPerson(id); if(!p) return; var k = 'tp-'+id+'-'; var name = String(f(k+'name', p.name)).trim();
@@ -5317,7 +5322,7 @@ function tmNormView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
     /* повторы: больше одной 2С с одним человеком в один день */
     var uniq = {}, dayKey = {}; mine.forEach(function(s){ uniq[s.emp] = 1; var k = s.date+'|'+s.emp; dayKey[k] = (dayKey[k]||0) + 1; }); var nPpl = Object.keys(uniq).length;
     var rep = Object.keys(dayKey).reduce(function(s, k){ return s + Math.max(0, dayKey[k]-1); }, 0);
-    var meetCell = meet ? meet+'<div class="small '+(rep?'warn-ink':'muted')+'">'+nPpl+' '+plural(nPpl, 'человек', 'человека', 'человек')+(rep ? ' · повторов в день: '+rep : '')+'</div>' : '0';
+    var meetCell = meet ? meet+'<div class="small '+(rep?'warn-ink':'muted')+'">'+nPpl+' '+plural(nPpl, 'человек', 'человека', 'человек')+(rep ? ' · повторно в тот же день: '+rep : '')+'</div>' : '0';
     return '<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+(((w.intern||{})[p.id])?' · ведёт стажировку':'')+'</div></td><td>'+tmH(norm)+'</td><td>'+(adH?tmH(adH)+' <span class="small muted">('+adLbl+')</span>':'—')+'</td><td style="min-width:130px">'+meetCell+'</td><td>'+tmH(c2)+'</td>'+
       '<td style="min-width:170px"><b class="'+(pct!=null && pct<100?'bad-ink':'ok-ink')+'">план '+tmPct(pct)+'</b>'+(rep && pct>=100 ? ' '+tmChip('с повторами','warn') : '')+'<div class="small '+(lag>0?'bad-ink':'muted')+'">'+factLn+'</div></td>'+
       per.map(function(x, i){ var low = i<5 && x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join('')+'</tr>'; }).join('');
