@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14aq';
+var BUILD = '2026-12-14ar';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4471,7 +4471,12 @@ var TM_DAYS = ['пн','вт','ср','чт','пт','сб','вс'];
 var TM_RFMT = {group:'Общее занятие для всех ротантов', solo:'Индивидуально'};
 
 /* ---------- доступ к данным ---------- */
-function tmMain(){ var m = (TM.set||{}).main || {}; var o = {}; Object.keys(TM_DEF).forEach(function(k){ o[k] = m[k]!=null ? m[k] : TM_DEF[k]; }); o.norms = Object.assign({}, TM_DEF.norms, m.norms||{}); o.projects = Object.assign({}, TM_DEF.projects, m.projects||{}); return o; }
+/* системные значения списков (решение 14.12): на них опираются раздача, план 2С и проверки — их нельзя удалить или переименовать в «Настройке», свои добавлять можно */
+var TM_SYS = {cats:['Стажёр','Стажёр пр. нед.','Испыт. срок','Штат','Ротация','Резерв'], statuses:['Работает','Уволен'], brands:['Алем','Кредит24'], adDecisions:['Прошёл','Продление','Ушёл / уволен'], pvz:['БП','Софт','Софт+','Hard']};
+var TM_OLD_DEC = ['Ушёл сам','Завершил работу'];
+function tmSysMerge(sys, arr, drop){ var lo = function(s){ return String(s).trim().toLowerCase(); }; var has = sys.map(lo); return sys.concat((arr||[]).filter(function(x){ return has.indexOf(lo(x))<0 && (drop||[]).indexOf(x)<0; })); }
+function tmMain(){ var m = (TM.set||{}).main || {}; var o = {}; Object.keys(TM_DEF).forEach(function(k){ o[k] = m[k]!=null ? m[k] : TM_DEF[k]; }); o.norms = Object.assign({}, TM_DEF.norms, m.norms||{}); o.projects = Object.assign({}, TM_DEF.projects, m.projects||{});
+  o.cats = tmSysMerge(TM_SYS.cats, o.cats); o.statuses = tmSysMerge(TM_SYS.statuses, o.statuses); o.brands = tmSysMerge(TM_SYS.brands, o.brands); o.adDecisions = tmSysMerge(TM_SYS.adDecisions, o.adDecisions, TM_OLD_DEC); o.projects.vz = tmSysMerge(TM_SYS.pvz, o.projects.vz); return o; }
 function tmTestsDoc(){ return (TM.set||{}).tests || {tests:{}, dirs:[], programs:{}}; }
 function tmTests(){ return tmTestsDoc().tests || {}; }
 function tmTest(id){ return tmTests()[id] || null; }
@@ -4629,19 +4634,25 @@ function tmSetView(){
 function tmSetGen(){ var m = tmMain(); var n = m.norms;
   var num = function(id, v, lbl, w){ return tmFld(lbl, '<input id="'+id+'" class="input" data-keep type="number" step="0.5" min="0" value="'+esc(f(id, v))+'">', w||150); };
   var lines = function(id, arr, lbl, rows){ return tmFld(lbl, tmTa(id, (arr||[]).join('\n'), 'по одному в строке', rows||4), 220); };
+  /* список с замком: системные значения — чипами, ниже — только свои (решение 14.12) */
+  var linesL = function(id, sys, arr, lbl, rows){ var lo = sys.map(function(s){ return s.toLowerCase(); }); var own = (arr||[]).filter(function(x){ return lo.indexOf(String(x).toLowerCase())<0; });
+    return '<div class="field" style="flex:1 1 220px;min-width:0">'+esc(lbl)+'<div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0" title="Системные значения: на них опираются раздача, план 2С и проверки. Их нельзя удалить или переименовать.">'+sys.map(function(s){ return tmChip('🔒 '+s); }).join('')+'</div>'+tmTa(id, own.join('\n'), 'свои — по одному в строке', rows||3)+'</div>'; };
   return '<section class="card"><h2>Нормы 2С в неделю, часов</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-n-tr', n.trainer, 'Тренер')+num('ts-n-ti', n.trainerIntern, 'Тренер, который ведёт стажировку')+num('ts-n-sv', n.sv, 'СВ')+num('ts-n-ruk', n.ruk, 'Руководитель')+'</div>'+
     '<p class="hint" style="margin:0">Часы со стажёрами адаптации идут в норму: пн–вт по '+tmFmtSum(m.adFull)+' ч на всю группу ответственного, ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого стажёра. Ротация: пн–вт общее занятие по '+tmFmtSum(m.rotFull)+' ч в день (в свободное время тренера, когда все ротанты на смене; остальное время — 2С), ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого ротанта.</p>'+
     '<div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-adf', m.adFull, 'Адаптация пн–вт, ч в день')+num('ts-ads', m.adShort, 'Адаптация и ротация ср–пт, ч на человека')+num('ts-rotf', m.rotFull, 'Ротация пн–вт, общее занятие, ч в день')+num('ts-slot', m.slot, 'Длина 2С, минут')+'</div></section>'+
     '<section class="card"><h2>Правила</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-pass', m.pass, 'Проходной балл тестов и срезов, %')+num('ts-max', m.maxPerResp, 'Стажёров адаптации на ответственного')+num('ts-fine', m.fine, 'Штраф за 2С без записи, USDT')+'</div></section>'+
     '<section class="card"><h2>Списки</h2><div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-start">'+
-      lines('ts-pvz', m.projects.vz, 'Проекты ВЗ')+lines('ts-pkc', m.projects.kc, 'Проекты КЦ')+lines('ts-br', m.brands, 'Бренды')+lines('ts-cat', m.cats, 'Категории сотрудников', 6)+lines('ts-st', m.statuses, 'Статусы сотрудников', 5)+
-      lines('ts-dec', m.adDecisions, 'Решения по адаптации')+lines('ts-call', m.calls, 'Оценки контрольного звонка')+lines('ts-rec', m.rec, '2С: записали?')+lines('ts-prev', m.prevDone, '2С: прошлое ДЗ')+lines('ts-res', m.res, '2С: итог')+
+      linesL('ts-pvz', TM_SYS.pvz, m.projects.vz, 'Проекты ВЗ')+lines('ts-pkc', m.projects.kc, 'Проекты КЦ')+linesL('ts-br', TM_SYS.brands, m.brands, 'Бренды')+linesL('ts-cat', TM_SYS.cats, m.cats, 'Категории сотрудников')+linesL('ts-st', TM_SYS.statuses, m.statuses, 'Статусы сотрудников')+
+      linesL('ts-dec', TM_SYS.adDecisions, m.adDecisions, 'Решения по адаптации')+lines('ts-call', m.calls, 'Оценки контрольного звонка')+lines('ts-rec', m.rec, '2С: записали?')+lines('ts-prev', m.prevDone, '2С: прошлое ДЗ')+lines('ts-res', m.res, '2С: итог')+
     '</div><div class="row"><button class="btn primary" type="button" data-act="tm-set-gen">Сохранить правила и списки</button></div></section>'; }
 /* пароли ответственных: хранятся в отдельной таблице, читает только администратор (sql/10_team_creds.sql) */
 function tmCredsLoad(force){ if(!tmAdmin() || (S.ui.tmCredLoad && !force)) return; S.ui.tmCredLoad = true;
   sb.rpc('admin_team_creds').then(function(r){ if(r.error){ S.ui.tmCredErr = /could not find|PGRST202|does not exist/i.test(r.error.message||'') ? 'на сервере ещё не запущен sql/10_team_creds.sql' : r.error.message; S.ui.tmCredMap = null; }
     else { var m = {}; (r.data||[]).forEach(function(x){ m[x.login] = x.pw; }); S.ui.tmCredMap = m; S.ui.tmCredErr = ''; } render(); }); }
 function tmCredSave(login, pw){ return sb.rpc('admin_save_cred', {new_login:login, new_pw:pw}).then(function(r){ if(r.error) return r.error.message || 'ошибка'; (S.ui.tmCredMap = S.ui.tmCredMap || {})[login] = pw; return ''; }, function(e){ return (e && e.message) || 'ошибка'; }); }
+/* проекты ответственного галочками (решение 14.12): строка projects собирается из отмеченных, чтобы автораздача не теряла людей из-за опечаток */
+function tmPjOpts(p){ var d = p.dept||tmDept(); return tmProjects(d).concat(d==='kc' ? [] : ['К24']); }
+function tmPjSel(p){ if(S.ui.tmPPj && S.ui.tmPPj.id===p.id) return S.ui.tmPPj.keys; return plProj(p.projects).map(twProjKey); }
 function tmSetPeople(){ var d = tmDept(); var ps = tmPeople().filter(function(p){ return p.dept===d; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); });
   var ed = S.ui.tmPEd; var cr = S.ui.tmCreds; tmCredsLoad(); var cm = S.ui.tmCredMap || {}; var shown = S.ui.tmPwShow || {};
   var acc = function(p){ if(!p.login) return '<span class="muted">нет входа</span>'; var pw = cm[p.login];
@@ -4654,7 +4665,7 @@ function tmSetPeople(){ var d = tmDept(); var ps = tmPeople().filter(function(p)
   var row = function(p){ var on = ed===p.id; var k = 'tp-'+p.id+'-';
     if(!on) return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' '+tmChip('не работает'):'')+'</td><td>'+esc(TM_ROLES[p.role]||'')+'</td><td>'+esc(p.prio||'')+'</td><td>'+esc(p.projects||'')+'</td><td>'+acc(p)+'</td><td><button class="btn sm" type="button" data-act="tm-p-ed" data-id="'+esc(p.id)+'">Изменить</button></td></tr>';
     return '<tr><td colspan="6"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('ФИО', tmInp(k+'name', p.name), 220)+tmFld('Роль', tmSel(k+'role', [['trainer','Тренер'],['sv','СВ'],['ruk','Рук']], p.role), 110)+tmFld('Приоритет', tmSel(k+'prio', ['1','2','3'], String(p.prio||'')), 90)+
-      tmFld('Проекты', tmInp(k+'projects', p.projects, 'Софт / Софт+'), 160)+tmFld('Логин на сайте', tmInp(k+'login', p.login, 'если вход уже есть'), 150)+tmFld('Работает', tmSel(k+'active', [['1','да'],['0','нет']], p.active===false?'0':'1'), 90)+
+      '<div class="field" style="flex:1 1 260px;min-width:0">Проекты<div class="row" style="gap:10px;flex-wrap:wrap;min-height:38px;align-items:center">'+tmPjOpts(p).map(function(o){ var on = tmPjSel(p).indexOf(twProjKey(o))>=0; return '<label class="row" style="gap:5px;flex-wrap:nowrap"><input type="checkbox" data-act="tm-p-pj" data-v="'+esc(o)+'"'+(on?' checked':'')+'>'+esc(o==='К24' ? 'Кредит24 — все проекты' : o)+'</label>'; }).join('')+'</div></div>'+tmFld('Логин на сайте', tmInp(k+'login', p.login, 'если вход уже есть'), 150)+tmFld('Работает', tmSel(k+'active', [['1','да'],['0','нет']], p.active===false?'0':'1'), 90)+
       '<button class="btn primary sm" type="button" data-act="tm-p-save" data-id="'+esc(p.id)+'">Сохранить</button><button class="btn sm" type="button" data-act="tm-p-cancel">Отмена</button>'+
       (p.login ? '' : '<button class="btn sm amber" type="button" data-act="tm-p-acc" data-id="'+esc(p.id)+'">Создать вход</button>')+
       (S.ui.confirm==='tp:'+p.id ? '<button class="btn sm danger" type="button" data-act="tm-p-del" data-id="'+esc(p.id)+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tp:'+esc(p.id)+'">Удалить</button>')+'</div></td></tr>'; };
@@ -4833,13 +4844,14 @@ var TMA2 = {
     var m = tmMain();
     tmSaveMain({norms:{trainer:num('ts-n-tr', m.norms.trainer), trainerIntern:num('ts-n-ti', m.norms.trainerIntern), sv:num('ts-n-sv', m.norms.sv), ruk:num('ts-n-ruk', m.norms.ruk)},
       pass:num('ts-pass', m.pass), maxPerResp:num('ts-max', m.maxPerResp), fine:num('ts-fine', m.fine), adFull:num('ts-adf', m.adFull), adShort:num('ts-ads', m.adShort), rotFull:num('ts-rotf', m.rotFull), slot:num('ts-slot', m.slot),
-      projects:{vz:ln('ts-pvz', m.projects.vz), kc:ln('ts-pkc', m.projects.kc)}, brands:ln('ts-br', m.brands), cats:ln('ts-cat', m.cats), statuses:ln('ts-st', m.statuses), adDecisions:ln('ts-dec', m.adDecisions), calls:ln('ts-call', m.calls), rec:ln('ts-rec', m.rec), prevDone:ln('ts-prev', m.prevDone), res:ln('ts-res', m.res)})
+      projects:{vz:tmSysMerge(TM_SYS.pvz, ln('ts-pvz', m.projects.vz)), kc:ln('ts-pkc', m.projects.kc)}, brands:tmSysMerge(TM_SYS.brands, ln('ts-br', m.brands)), cats:tmSysMerge(TM_SYS.cats, ln('ts-cat', m.cats)), statuses:tmSysMerge(TM_SYS.statuses, ln('ts-st', m.statuses)), adDecisions:tmSysMerge(TM_SYS.adDecisions, ln('ts-dec', m.adDecisions), TM_OLD_DEC), calls:ln('ts-call', m.calls), rec:ln('ts-rec', m.rec), prevDone:ln('ts-prev', m.prevDone), res:ln('ts-res', m.res)})
       .then(function(){ tmClr('ts-'); toast('Настройки сохранены'); render(); }); },
   'tm-p-add': function(){ var ps = clone(tmMain().people||[]); var id = uid('p'); ps.push({id:id, name:'Новый ответственный', role:'sv', prio:2, dept:tmDept(), active:true}); tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = id; render(); }); },
-  'tm-p-ed': function(el){ S.ui.tmPEd = el.dataset.id; tmClr('tp-'); render(); },
-  'tm-p-cancel': function(){ S.ui.tmPEd = null; tmClr('tp-'); render(); },
+  'tm-p-ed': function(el){ S.ui.tmPEd = el.dataset.id; S.ui.tmPPj = null; tmClr('tp-'); render(); },
+  'tm-p-pj': function(el){ var p = tmPerson(S.ui.tmPEd); if(!p) return; var ks = tmPjSel(p).slice(); var k = twProjKey(el.dataset.v); var i = ks.indexOf(k); if(i>=0) ks.splice(i, 1); else ks.push(k); S.ui.tmPPj = {id:p.id, keys:ks}; render(); },
+  'tm-p-cancel': function(){ S.ui.tmPEd = null; S.ui.tmPPj = null; tmClr('tp-'); render(); },
   'tm-p-save': function(el){ var id = el.dataset.id; var k = 'tp-'+id+'-'; var ps = clone(tmMain().people||[]); var p = ps.filter(function(x){ return x.id===id; })[0]; if(!p) return;
-    p.name = String(f(k+'name', p.name)).trim() || p.name; p.role = f(k+'role', p.role); p.prio = Number(f(k+'prio', p.prio||'')) || null; p.projects = String(f(k+'projects', p.projects||'')).trim(); p.login = String(f(k+'login', p.login||'')).trim().toLowerCase(); p.active = f(k+'active', p.active===false?'0':'1')!=='0';
+    p.name = String(f(k+'name', p.name)).trim() || p.name; p.role = f(k+'role', p.role); p.prio = Number(f(k+'prio', p.prio||'')) || null; if(S.ui.tmPPj && S.ui.tmPPj.id===id){ var ks = S.ui.tmPPj.keys; var opts = tmPjOpts(p); var okK = opts.map(twProjKey); p.projects = opts.filter(function(o){ return ks.indexOf(twProjKey(o))>=0; }).concat(plProj(p.projects).filter(function(x){ return okK.indexOf(twProjKey(x))<0; })).join(' / '); } S.ui.tmPPj = null; p.login = String(f(k+'login', p.login||'')).trim().toLowerCase(); p.active = f(k+'active', p.active===false?'0':'1')!=='0';
     tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = null; tmClr('tp-'); toast('Сохранено'); render(); }); },
   'tm-p-del': function(el){ var ps = clone(tmMain().people||[]).filter(function(x){ return x.id!==el.dataset.id; }); S.ui.confirm = null; tmSaveMain({people:ps}).then(function(){ S.ui.tmPEd = null; render(); }); },
   'tm-p-acc': function(el){ var id = el.dataset.id; var p = tmPerson(id); if(!p) return; var k = 'tp-'+id+'-'; var name = String(f(k+'name', p.name)).trim();
