@@ -5749,8 +5749,8 @@ function plBuild(d, mon, abs){ var absOn = function(who, id, dt){ return (abs||[
     var o = c.order.filter(function(dt){ return c.pick.indexOf(dt)<0; }); if(spread) o.sort(function(x, y){ return used(c.resp, x) - used(c.resp, y); });
     for(var i = 0; i < o.length; i++){ var dt = o[i]; if(used(c.resp, dt) < cap(c.resp, dt)){ c.pick.push(dt); planned[c.resp] = (planned[c.resp]||0) + 1; load[c.resp+'|'+dt] = used(c.resp, dt) + 1; return true; } } return false; };
   var byPct = function(a, b){ return a.pct - b.pct; }; var mornC = cand.filter(function(c){ return c.morning; }).sort(byPct), restC = cand.filter(function(c){ return !c.morning; }).sort(byPct);
-  mornC.forEach(function(c){ while(req(c, false)); });
-  for(var rr = 1; rr <= 5; rr++) restC.forEach(function(c){ if(c.pick.length===rr-1) req(c, true); });
+  for(var ra = 1; ra <= 3; ra++) mornC.forEach(function(c){ if(c.pick.length===ra-1) req(c, ra>1); }); /* испытательные — по кругу до 3, чтобы один не съел норму руководителя */
+  var allC = cand.slice().sort(byPct); for(var rr = 1; rr <= 5; rr++) allC.forEach(function(c){ if(c.pick.length===rr-1) req(c, true); });
   cand.forEach(function(c){ c.full = c.order.filter(function(dt){ return c.pick.indexOf(dt)<0; }); c.pick.forEach(function(dt){ want.push({c:c, date:dt}); }); });
   /* 2) время: по каждому ответственному и дню — сначала стажёры и испытательные, потом по % снизу; самое раннее свободное время */
   var slots = []; var miss = [];
