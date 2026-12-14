@@ -99,6 +99,9 @@ button.rtd:hover{border-color:var(--accent)}
 .adg-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:10px}
 .adg-h b{font-size:16px}
 .adr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.adq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--line2)}
+.adq.warn{border-color:var(--amber);background:transparent}
+.adq.bad{border-color:var(--danger, #c0392b);background:transparent}
 .adr .nm{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:1px}
 .adbar{display:inline-flex;gap:3px;align-items:center}
 .adbar i{display:inline-block;width:22px;height:7px;border-radius:4px;background:var(--line2)}
@@ -881,7 +884,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14al';
+var BUILD = '2026-12-14am';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5003,9 +5006,21 @@ function tmAdBody(a){ var me = tmMe(); var m = tmMain(); var adm = tmAdmin(); va
     tmFld('…по (включительно)', tmSel(k+'resp0To', days.slice(0, 4).map(function(dt, i){ return [dt, TM_DAYS[i]+' '+tmDM(dt)]; }), a.resp0To || days[1]), 120)+tmFld('Проект', tmSel(k+'proj', tmProjects(a.dept), a.project, '—'), 120)+tmFld('Тест', tmSel(k+'tid', Object.keys(tmTests()).map(function(id){ return [id, tmTests()[id].title]; }), tmAdTid(a), '—'), 220)+
     '<button class="btn sm" type="button" data-act="tm-ad-reassign" data-id="'+esc(a.id)+'">Сохранить</button>'+(S.ui.confirm==='tad:'+a.id ? '<button class="btn sm danger" type="button" data-act="tm-ad-del" data-id="'+esc(a.id)+'">Удалить запись</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tad:'+esc(a.id)+'">Удалить</button>')+'</div>'+
     '<p class="hint" style="margin:8px 0 0">Если первые дни стажёра ведёт другой человек (например, пн–вт Абрамович, со среды Калиев), выберите его в «Первые дни ведёт» и последний его день. Часы в «Контроле норм» разделятся по дням, решение в пятницу ставит основной ответственный.</p></details>' : '';
-  return '<div class="stack" style="gap:14px;margin-top:12px"><div class="stack" style="gap:8px"><h3 style="margin:0">Трекер</h3><div class="table-wrap"><table><thead><tr><th>День</th><th>Звонки</th><th>Переписка</th><th>Крит</th><th>ДЗ</th><th>Нормы</th><th>Слабые места / ДЗ</th><th>Кто</th></tr></thead><tbody>'+trows+'</tbody></table></div>'+form+'</div>'+
-    '<div class="stack" style="gap:8px"><h3 style="margin:0">Пятница: финальный срез</h3>'+tmTestBlock('ad', a.id, tmAdTid(a), a.test, true)+'</div>'+
-    '<div class="stack" style="gap:8px"><h3 style="margin:0">Итог</h3>'+dec+'</div>'+adminRow+'</div>'; }
+  /* карточка аккуратнее (решение 14.12): сверху — быстрые действия («Ушёл сам» / «Завершил работу» в одно нажатие), ниже — вкладки «День» · «Трекер недели» · «Пятница: тест и итог» вместо длинной простыни */
+  var LEFT = ['Ушёл сам','Завершил работу']; var left = LEFT.indexOf(a.decision||'')>=0; var ask = S.ui.adLeft && S.ui.adLeft.id===a.id ? S.ui.adLeft.v : '';
+  var nDone = days.slice(0, 5).filter(function(dt){ return tk[dt]; }).length;
+  var quick = left ? '<div class="adq bad"><b>'+esc(a.decision)+'</b><span class="small">'+(a.leftAt ? tmDMY(a.leftAt) : a.decAt ? fmtTime(a.decAt) : '')+(a.decBy ? ' · отметил(а): '+esc(a.decBy==='admin' || !tmPName(a.decBy) || tmPName(a.decBy)==='—' ? 'администратор' : tmPName(a.decBy)) : '')+(a.comment ? ' · '+esc(a.comment) : '')+'</span><button class="btn sm" type="button" data-act="tm-ad-undo" data-id="'+esc(a.id)+'">Отменить отметку</button></div>'
+    : ask ? '<div class="adq warn"><b>Отметить «'+esc(ask)+'»?</b><span class="small">Адаптация закроется'+(adm ? ', сотрудник получит статус «Уволен» и пропадёт из групп недели' : '')+'. Отменить можно здесь же.</span>'+
+        '<div class="row" style="gap:8px;flex-wrap:wrap;width:100%">'+tmInp(k+'leftWhy', '', 'причина (необязательно), напр.: не подошёл график')+'<button class="btn sm danger" type="button" data-act="tm-ad-left-ok" data-id="'+esc(a.id)+'">Да, отметить</button><button class="btn sm" type="button" data-act="tm-ad-left-no">Отмена</button></div></div>'
+    : '<div class="adq"><span class="small muted">'+(a.decision ? 'Итог: <b>'+esc(a.decision)+'</b>' : 'Заполнено дней: '+nDone+' из 5')+'</span><span style="flex:1"></span><span class="small muted">Если стажёр уходит:</span>'+LEFT.map(function(v){ return '<button class="btn sm" type="button" data-act="tm-ad-left" data-id="'+esc(a.id)+'" data-v="'+esc(v)+'">'+esc(v)+'</button>'; }).join('')+'</div>';
+  var tabs = [['day','День'],['week','Трекер недели · '+nDone+'/5'],['fri','Пятница: тест и итог']]; var defTab = tmWd(tmToday())===4 || a.decision ? 'fri' : 'day';
+  var tab = ((S.ui.tmAdTab||{})[a.id]) || defTab;
+  var seg = '<div class="seg" role="tablist" aria-label="Раздел карточки">'+tabs.map(function(t){ return '<button type="button" role="tab" aria-selected="'+(tab===t[0])+'" class="'+(tab===t[0]?'on':'')+'" data-act="tm-ad-tab" data-id="'+esc(a.id)+'" data-v="'+t[0]+'">'+esc(t[1])+'</button>'; }).join('')+'</div>';
+  var table = '<div class="table-wrap"><table><thead><tr><th>День</th><th>Звонки</th><th>Переписка</th><th>Крит</th><th>ДЗ</th><th>Нормы</th><th>Слабые места / ДЗ</th><th>Кто</th></tr></thead><tbody>'+trows+'</tbody></table></div>';
+  var body = tab==='week' ? table+'<p class="hint" style="margin:0">Нажмите на день — откроется его форма во вкладке «День».</p>'
+    : tab==='fri' ? '<div class="stack" style="gap:8px"><h3 style="margin:0">Устный тест</h3>'+tmTestBlock('ad', a.id, tmAdTid(a), a.test, true)+'</div><div class="stack" style="gap:8px"><h3 style="margin:0">Итог недели</h3>'+dec+'</div>'
+    : form;
+  return '<div class="stack" style="gap:12px;margin-top:12px">'+quick+(left ? '' : seg)+(left ? '<details><summary class="small" style="cursor:pointer">Показать трекер и тест</summary><div class="stack" style="gap:10px;margin-top:8px">'+table+tmTestBlock('ad', a.id, tmAdTid(a), a.test, true)+'</div></details>' : '<div class="stack" style="gap:10px">'+body+'</div>')+adminRow+'</div>'; }
 var TMA3 = {
   'tm-ad-open': function(el){ S.ui.tmAdOpen = S.ui.tmAdOpen===el.dataset.id ? null : el.dataset.id; render(); },
   'tm-ad-new': function(){ S.ui.tmAdNew = !S.ui.tmAdNew; tmClr('ta-new-'); render(); },
@@ -5017,7 +5032,19 @@ var TMA3 = {
     mk.then(function(eid){ var e = tmEmp(eid)||{}; var p1 = (e.cat!=='Стажёр' && !empId) ? Promise.resolve() : tmPatch('tmemp/'+eid, {cat:'Стажёр', project:e.project||proj});
       return p1.then(function(){ return tmSave('tmad/'+uid('a'), {emp:eid, dept:d, project:proj, week:week, resp:resp, track:{}, test:{}, createdAt:Date.now()}); }); })
       .then(function(){ S.ui.tmAdNew = false; S.ui.tmGrad = null; tmClr('ta-new-'); S.ui.tmWeek = week; toast('Поставлен на адаптацию'); render(); }); },
-  'tm-ad-day': function(el){ var k = 'ta-'+el.dataset.id+'-'; tmClr(k); S.form[k+'day'] = el.dataset.d; render(); },
+  'tm-ad-day': function(el){ var k = 'ta-'+el.dataset.id+'-'; tmClr(k); S.form[k+'day'] = el.dataset.d; S.ui.tmAdTab = S.ui.tmAdTab || {}; S.ui.tmAdTab[el.dataset.id] = 'day'; render(); },
+  'tm-ad-tab': function(el){ S.ui.tmAdTab = S.ui.tmAdTab || {}; S.ui.tmAdTab[el.dataset.id] = el.dataset.v; render(); },
+  'tm-ad-left': function(el){ S.ui.adLeft = {id:el.dataset.id, v:el.dataset.v}; render(); },
+  'tm-ad-left-no': function(){ S.ui.adLeft = null; render(); },
+  /* «Ушёл сам» / «Завершил работу» одним нажатием: решение + дата; администратор — ещё статус «Уволен» и убрать из групп текущей недели (решение 14.12) */
+  'tm-ad-left-ok': function(el){ var id = el.dataset.id; var a = TM.ad[id]; var q = S.ui.adLeft; if(!a || !q) return; var k = 'ta-'+id+'-'; var why = String(f(k+'leftWhy', '')).trim();
+    var p = {decision:q.v, decBy:(tmMe()||{}).id || (tmAdmin()?'admin':''), decAt:Date.now(), leftAt:tmToday()}; if(why) p.comment = why;
+    tmPatch('tmad/'+id, p).then(function(){ if(!tmAdmin()) return; var e = tmEmp(a.emp); var jobs = []; if(e && e.status!=='Уволен') jobs.push(tmBackup('tmemp/'+a.emp).then(function(){ return tmPatch('tmemp/'+a.emp, {status:'Уволен', prevStatus:e.status||'Работает'}); }));
+      var d = a.dept||'vz', mon = tmMon(tmToday()); var wid = tmWkId(d, mon); var w = TM.wk[wid]; if(w && w.rows && w.rows[a.emp]) jobs.push(tmBackup('tmwk/'+wid).then(function(){ var c = clone(w); delete c.rows[a.emp]; return tmSave('tmwk/'+wid, c); }));
+      return Promise.all(jobs); }).then(function(){ S.ui.adLeft = null; delete S.form[k+'leftWhy']; toast(tmEName(a.emp)+': «'+q.v+'»'); render(); }); },
+  'tm-ad-undo': function(el){ var id = el.dataset.id; var a = TM.ad[id]; if(!a) return; var e = tmEmp(a.emp);
+    tmPatch('tmad/'+id, {decision:'', leftAt:'', decBy:(tmMe()||{}).id || (tmAdmin()?'admin':''), decAt:Date.now()}).then(function(){ if(tmAdmin() && e && e.status==='Уволен') return tmPatch('tmemp/'+a.emp, {status:e.prevStatus||'Работает'}); })
+      .then(function(){ toast('Отметка снята'); render(); }); },
   'tm-ad-track': function(el){ var id = el.dataset.id; var a = TM.ad[id]; if(!a) return; var k = 'ta-'+id+'-'; var days = tmWeekDays(a.week); var dt = f(k+'day', days.indexOf(tmToday())>=0 ? tmToday() : days[0]);
     var cur = (a.track||{})[dt] || {}; var num = function(x){ var v = f(k+x, cur[x]); return v===''||v==null ? '' : Math.max(0, Math.min(100, Number(v))); };
     var row = {calls:num('calls'), chat:num('chat'), crit:f(k+'crit', cur.crit!=null?String(cur.crit):''), hw:f(k+'hw', cur.hw||''), norms:f(k+'norms', cur.norms||''), weak:String(f(k+'weak', cur.weak||'')).trim(), by:(tmMe()||{}).id||'', at:Date.now()};
