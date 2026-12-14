@@ -856,7 +856,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14t';
+var BUILD = '2026-12-14u';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -874,6 +874,7 @@ document.addEventListener('visibilitychange', function(){ if(document.hidden) ma
 setInterval(checkBuild, 300000);
 setTimeout(checkBuild, 20000);
 function writeErr(e){
+  if(S.ro){ roDeny(); return; }
   if(e && e.code==='quota_exceeded') toast('Хранилище заполнено — удалите старые записи.');
   else toast('Не удалось сохранить. Попробуйте ещё раз.');
 }
@@ -1430,6 +1431,7 @@ function render(){
     if(seen) return;
     if(o.top < r.top) el.scrollTop += o.top - r.top - 8; else el.scrollTop += o.bottom - r.bottom + 8;
   });
+  if(S.ro && S.role) roApply();
   if(S.fs) fsUpdate();
   if(aid){ var n = document.getElementById(aid); if(n && n !== document.body){ try{ n.focus({preventScroll:true}); if(ss!=null && n.setSelectionRange) n.setSelectionRange(ss,se); }catch(e){} } }
 }
@@ -1497,7 +1499,7 @@ function viewApplicant(){
   '</div></div>';
 }
 function checkSuspended(){
-  if(S.role==='intern' && me() && me().suspended){ closePlayer(); S.role=null; S.iid=null; S.ui={dayOpen:{}, edOpen:{}, loginErr:'Доступ приостановлен тренером. Обратитесь к тренеру.'}; if(sb) sb.auth.signOut(); CACHE={}; LST.forEach(function(l){ l.fire(); }); }
+  if(S.role==='intern' && me() && me().suspended){ closePlayer(); S.role=null; S.ro=false; S.iid=null; S.ui={dayOpen:{}, edOpen:{}, loginErr:'Доступ приостановлен тренером. Обратитесь к тренеру.'}; if(sb) sb.auth.signOut(); CACHE={}; LST.forEach(function(l){ l.fire(); }); }
 }
 function checkApproved(){
   if(S.role==='applicant' && S.interns[S.uid]){ S.role='intern'; S.iid=S.uid; claimTab(); S.view='home'; saveProgress({seen:Date.now()}); followLive(); toast('Заявка одобрена — добро пожаловать!'); }
@@ -1532,7 +1534,7 @@ function viewShell(){
   if(S.role==='trainer' && tmMode()==='plan'){ if(tmAdmin()) return plShell(); S.ui.mode = 'team'; }
   if(S.role==='staff' || (S.role==='trainer' && tmMode()==='team')) return tmShell();
   if(S.role==='trainer' && !tmMode()) return tmChooser();
-  if(S.role==='trainer' && S.view==='t-settings' && !S.adm) S.view = 't-access';
+  if(S.role==='trainer' && ((S.view==='t-settings' && !S.adm) || (S.view==='t-morning' && S.ro))) S.view = 't-access';
   if(S.role==='intern'){
     var m = me();
     if(S.dormant) return '<div class="login"><div class="login-card"><h1>Кабинет открыт в другой вкладке</h1><p class="muted" style="line-height:1.55">Чтобы прогресс сохранялся без путаницы, работайте в одной вкладке. Эта вкладка приостановлена.</p><button class="btn primary" type="button" data-act="tab-claim">Продолжить здесь</button></div></div>';
@@ -1559,8 +1561,8 @@ function viewShell(){
     var anyDirty = Object.keys(S.dirty).some(function(k){ return S.dirty[k]; });
     side = '<nav class="side" aria-label="Разделы тренера">'+
       '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+tmModeSwitch()+dirPicker()+
-      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+navItem('t-morning','Отчёты и доступы')+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+(S.adm ? navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null) : '')+'</div>'+
-      themeSw()+'<div class="me"><div class="ava amber">Т</div><div class="who"><b>Тренер</b><small>Управление стажировкой</small></div><button type="button" data-act="logout">Выйти</button></div>'+
+      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+(S.ro?'':navItem('t-morning','Отчёты и доступы'))+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+(S.adm ? navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null) : '')+'</div>'+
+      themeSw()+'<div class="me"><div class="ava amber">'+(S.ro?'Н':'Т')+'</div><div class="who"><b>'+(S.ro?'Наблюдатель':'Тренер')+'</b><small>'+(S.ro?'Только просмотр':'Управление стажировкой')+'</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
     var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-sims':tSims, 't-settings':tSettings}[S.view] || tAccess);
     body = (/^t-(results|pult)$/.test(S.view||'t-access') ? ocReminder() : '')+(S.view==='t-pres' ? brkPickCard() : '')+bodyFn();
@@ -3780,7 +3782,7 @@ function presencePing(){
 }
 setInterval(function(){ if(S.role==='intern' && !S.dormant) withSession(function(){ if(S.view==='pres') presencePing(); else if(S.iid) saveProgress({seen:Date.now()}); }); }, 60000);
 /* Вход завершился (вышли в другой вкладке/на другом устройстве или сессия истекла) — возвращаем на экран входа, а не молча ловим отказы базы */
-function sessionEnded(){ if(!S.role) return; pendStore(); PEND = {iid:null, p:{}}; closePlayer(); S.role=null; S.iid=null; S.dormant=false; S.ui={dayOpen:{}, edOpen:{}, loginErr:'Сессия входа завершилась. Войдите снова — сохранённый прогресс на месте.'}; S.form={}; CACHE={}; LST.forEach(function(l){ l.fire(); }); render(); }
+function sessionEnded(){ if(!S.role) return; pendStore(); PEND = {iid:null, p:{}}; closePlayer(); S.role=null; S.ro=false; S.iid=null; S.dormant=false; S.ui={dayOpen:{}, edOpen:{}, loginErr:'Сессия входа завершилась. Войдите снова — сохранённый прогресс на месте.'}; S.form={}; CACHE={}; LST.forEach(function(l){ l.fire(); }); render(); }
 function withSession(fn, failed){ if(!sb) return; sb.auth.getSession().then(function(r){ if(!r.error && !(r.data && r.data.session)){ sessionEnded(); return; } fn(); }, function(){ if(failed) failed(); else fn(); }); }
 function liveUpdate(gid, patch){ return upsert('live/'+gid, S.live[gid], patch).catch(writeErr); }
 function curDayDraft(){ var d = draft('program'); var di = Math.min(S.ui.sd||0, Math.max(0,d.days.length-1)); return d.days[di]; }
@@ -3818,7 +3820,7 @@ var A = {
   'kb-slide': function(el){ var d = el.dataset.d, n = Number(el.dataset.n)||1; if(!deck(d)) return; S.view='pres'; S.ui.freeDeck = d; S.ui.slide = n; S.ui.unsynced = true; render(); window.scrollTo(0,0); },
   'app-reload': function(){ if(PBUSY || pendHas()){ flushProgress(); toast('Сохраняем ответы… нажмите ещё раз через пару секунд.'); return; } location.reload(); },
   nav: function(el){ S.view = el.dataset.v; S.ui.modal=null; if(S.view==='pres'){ S.ui.unsynced=false; S.ui.freeDeck=null; S.ui.slide=1; presencePing(); } render(); window.scrollTo(0,0); },
-  logout: function(){ pendStore(); PEND = {iid:null, p:{}}; closePlayer(); S.role=null; S.iid=null; S.ui={dayOpen:{}, edOpen:{}}; S.form={}; if(sb) sb.auth.signOut(); CACHE={}; LST.forEach(function(l){ l.fire(); }); render(); },
+  logout: function(){ pendStore(); PEND = {iid:null, p:{}}; closePlayer(); S.role=null; S.ro=false; S.iid=null; S.ui={dayOpen:{}, edOpen:{}}; S.form={}; if(sb) sb.auth.signOut(); CACHE={}; LST.forEach(function(l){ l.fire(); }); render(); },
   'as-trainer': function(){ if(!S.canEdit) return; S.ui.trainerForm = true; S.ui.trErr = null; render(); setTimeout(function(){ var n = document.getElementById('tr-login'); if(n) n.focus(); }, 0); },
   'intern-suspend': function(el){
     var id = el.dataset.id; var on = el.dataset.on==='1'; var it = S.interns[id];
@@ -4192,18 +4194,21 @@ var CHANGE = {
 
 document.addEventListener('click', function(e){
   var el = e.target.closest('[data-act]'); if(!el) return;
+  if(S.ro && S.role && !roOk(el)){ e.preventDefault(); roDeny(); return; }
   if(el.tagName==='INPUT' && el.type==='radio'){ var fn0=A[el.dataset.act]; if(fn0) fn0(el,e); return; }
   var fn = A[el.dataset.act]; if(fn){ fn(el, e); }
 });
 document.addEventListener('toggle', function(e){ var d = e.target; if(d && d.dataset && d.dataset.day){ S.ui.dayOpen[d.dataset.day] = d.open; } }, true);
 document.addEventListener('change', function(e){
   var el = e.target;
+  if(S.ro && S.role){ if(el.dataset && el.dataset.actChange && RO_CHG[el.dataset.actChange] && CHANGE[el.dataset.actChange]) CHANGE[el.dataset.actChange](el); return; }
   if(el.dataset && el.dataset.actChange && CHANGE[el.dataset.actChange]) CHANGE[el.dataset.actChange](el);
   if(el.dataset && el.dataset.d){ setPath(draft(el.dataset.d), el.dataset.p, parseVal(el)); markDirty(el.dataset.d); if(el.dataset.rerender) render(); }
   if(el.dataset && el.dataset.note){ var p={notes:{}}; p.notes[el.dataset.note]=el.value; saveProgress(p); }
 });
 document.addEventListener('input', function(e){
   var el = e.target;
+  if(S.ro && S.role && el.dataset && (el.dataset.d || el.dataset.lines)) return;
   if(el.dataset && el.dataset.lines){ draft('settings')[el.dataset.lines] = el.value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean); markDirty('settings'); return; }
   if(el.hasAttribute && el.hasAttribute('data-keep')){ S.form[el.id] = el.value; if(el.id==='ni-name' && S.ui.loginAuto!==false){ S.form['ni-login'] = makeLogin(el.value); } if(el.id==='ni-login') S.ui.loginAuto=false; if(el.id==='ap-name' && S.ui.apLoginAuto!==false){ S.form['ap-login'] = makeLogin(el.value); } if(el.id==='ap-login') S.ui.apLoginAuto=false; }
   if(el.dataset && el.dataset.d && el.tagName!=='SELECT' && el.type!=='checkbox'){ setPath(draft(el.dataset.d), el.dataset.p, parseVal(el)); markDirty(el.dataset.d); }
@@ -4226,6 +4231,7 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ if(S.ui.
 window.addEventListener('beforeunload', function(e){ if(Object.keys(S.dirty).some(function(k){ return S.dirty[k]; })){ e.preventDefault(); e.returnValue=''; } });
 document.addEventListener('submit', function(e){
   var form = e.target; var k = form.dataset && form.dataset.form; if(!k) return; e.preventDefault();
+  if(S.ro && S.role){ roDeny(); return; }
   if(k==='login') doLogin();
   if(k==='apply') doApply();
   if(k==='trainer'){
@@ -4297,13 +4303,15 @@ function afterAuth(user, want){
     var rp = tr ? sb.rpc('is_admin').then(function(x){ return {adm: x.error ? missing(x) : !!x.data}; }, function(){ return {adm:false}; })
                 : sb.rpc('team_role').then(function(x){ return {team: x.error ? null : x.data}; }, function(){ return {team:null}; });
     return rp.then(function(rr){
-    var team = (!tr && (rr.team==='sv' || rr.team==='ruk' || rr.team==='trainer')) ? rr.team : null;
+    var team = (!tr && (rr.team==='sv' || rr.team==='ruk' || rr.team==='trainer' || rr.team==='view')) ? rr.team : null;
     if(want==='trainer' && !tr && !team){ S.ui.trErr = 'У этого аккаунта нет прав тренера.'; S.ui.busy=false; sb.auth.signOut(); render(); return; }
-    S.adm = !!rr.adm; S.uid = user.id;
+    /* «Наблюдатель» (sql/12_viewer_role.sql): видит кабинет тренера целиком, но ничего не меняет */
+    S.ro = team==='view'; if(S.ro) team = null;
+    S.adm = !!rr.adm && !S.ro; S.uid = user.id;
     return loadAll().then(function(){
       S.ui.busy = false; S.ui.loginErr = null; S.ui.trErr = null; S.ui.trainerForm = false;
       delete S.form['f-pw']; delete S.form['tr-pw'];
-      if(tr){ S.role = 'trainer'; S.view = tmMode()==='team' ? 'tm-home' : 't-access'; }
+      if(tr || S.ro){ S.role = 'trainer'; S.view = tmMode()==='team' ? 'tm-home' : 't-access'; }
       else if(team){ S.role = 'staff'; S.view = 'tm-home'; }
       else if(S.interns[user.id] && S.interns[user.id].suspended){ S.ui.loginErr = 'Доступ приостановлен тренером. Обратитесь к тренеру.'; sb.auth.signOut(); }
       else if(S.interns[user.id]){ S.role = 'intern'; S.iid = user.id; claimTab(); S.view = 'home'; saveProgress({seen:Date.now()}); S.ui.liveKey = undefined; followLive(); }
@@ -4408,7 +4416,7 @@ function followLive(){
 var TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}};
 var TM_COLS = [['tmset','set'],['tmemp','emp'],['tmwk','wk'],['tmad','ad'],['tmrot','rot'],['tm2c','c2'],['tmimp','imp']];
 var TM_DEF = {
-  norms:{trainer:25, trainerIntern:5, sv:15, ruk:10},
+  norms:{trainer:25, trainerIntern:5, sv:15, ruk:10}, viewers:[],
   pass:75, maxPerResp:2, fine:10, adFull:7, adShort:1, slot:60,
   depts:[{id:'vz', name:'ВЗ'},{id:'kc', name:'КЦ'}],
   projects:{vz:['БП','Софт','Софт+','Hard'], kc:['КЦ']},
@@ -4543,8 +4551,8 @@ function tmShell(){
   var b = brand(); var me = tmMe(); var d = tmDept();
   if(!/^tm-/.test(S.view||'') || !tmNavOk(S.view)) S.view = 'tm-home';
   var deptSw = tmAdmin() || !me ? '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>' : '<p class="small" style="margin:0 0 12px;color:var(--side-muted)">Отдел: <b>'+esc(tmDeptName(d))+'</b></p>';
-  var who = me ? me.name : (tmAdmin() ? 'Администратор' : (S.role==='staff' ? 'Ответственный' : 'Тренер'));
-  var roleTxt = tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
+  var who = S.ro ? 'Наблюдатель' : me ? me.name : (tmAdmin() ? 'Администратор' : (S.role==='staff' ? 'Ответственный' : 'Тренер'));
+  var roleTxt = S.ro ? 'Только просмотр' : tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
   var adToday = Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.dept===d && !a.decision && a.week===tmMon(tmToday()); }).length;
   var side = '<nav class="side" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+deptSw+
     '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
@@ -4619,7 +4627,22 @@ function tmSetPeople(){ var d = tmDept(); var ps = tmPeople().filter(function(p)
     '<section class="card"><div class="row between"><h2>Ответственные · '+esc(tmDeptName(d))+'</h2><button class="btn sm primary" type="button" data-act="tm-p-add">Добавить</button></div>'+
     '<p class="hint" style="margin:0">Приоритет при назначении на адаптацию: 1 — тренер, 2 — СВ, 3 — руководитель. «Логин» связывает человека с его входом на сайт: тогда журнал 2С и трекер сами подставляют его имя. Тренерам стажировки (у кого вход уже есть) просто впишите их логин. Остальным — «Создать вход»: с ролью «Тренер» человек получает и стажировку (группы, стажёры, эфир, итоги), и «Сопровождение»; СВ и руководитель — только «Сопровождение». Настройку видит только администратор. У каждого один вход — второй не создавайте. Пароли, выданные здесь, хранятся и видны только администратору; если человек забыл пароль, которого здесь нет, — «Новый пароль».</p>'+
     (S.ui.tmCredErr ? '<p class="small bad-ink" style="margin:0">Пароли не загрузились: '+esc(S.ui.tmCredErr)+'</p>' : '')+
-    (ps.length ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Роль</th><th>Приор.</th><th>Проекты</th><th>Вход</th><th></th></tr></thead><tbody>'+ps.map(row).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Пока никого. Добавьте вручную или загрузите таблицы в «Загрузке данных».</p>')+'</section>'; }
+    (ps.length ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Роль</th><th>Приор.</th><th>Проекты</th><th>Вход</th><th></th></tr></thead><tbody>'+ps.map(row).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Пока никого. Добавьте вручную или загрузите таблицы в «Загрузке данных».</p>')+'</section>'+tmViewersCard(); }
+/* наблюдатели: вход «только просмотр» для руководителей (sql/12_viewer_role.sql). Список — tmset/main.viewers, общий для отделов */
+function tmViewers(){ return (tmMain().viewers||[]).filter(function(v){ return v && v.login; }); }
+function tmViewer(id){ return tmViewers().filter(function(v){ return v.id===id; })[0] || null; }
+function tmViewersCard(){ var vs = tmViewers(); var cm = S.ui.tmCredMap || {}; var shown = S.ui.tmPwShow || {};
+  var row = function(v){ var pw = cm[v.login];
+    var pwc = pw ? '<span class="row" style="gap:6px;flex-wrap:wrap;align-items:center">'+(shown[v.id] ? '<code>'+esc(pw)+'</code>' : '<span class="muted">••••••</span>')+'<button class="btn sm" type="button" data-act="tm-pw-show" data-id="'+esc(v.id)+'">'+(shown[v.id]?'Скрыть':'Показать')+'</button><button class="btn sm" type="button" data-act="tm-v-copy" data-id="'+esc(v.id)+'">Скопировать вход</button></span>'
+      : (S.ui.tmCredMap ? '<span class="small muted">пароль не сохранён на сайте</span>' : '');
+    var act = S.ui.confirm==='tvpw:'+v.id ? '<button class="btn sm danger" type="button" data-act="tm-v-pw" data-id="'+esc(v.id)+'">Да, сменить пароль</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>'
+      : S.ui.confirm==='tvdel:'+v.id ? '<button class="btn sm danger" type="button" data-act="tm-v-del" data-id="'+esc(v.id)+'">Да, закрыть доступ</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>'
+      : '<button class="btn sm" type="button" data-act="confirm" data-c="tvpw:'+esc(v.id)+'">Новый пароль</button><button class="btn sm" type="button" data-act="confirm" data-c="tvdel:'+esc(v.id)+'">Закрыть доступ</button>';
+    return '<tr><td><b>'+esc(v.name)+'</b></td><td><div class="stack" style="gap:4px"><code>'+esc(v.login)+'</code>'+pwc+'</div></td><td><div class="row" style="gap:6px;flex-wrap:wrap">'+act+'</div></td></tr>'; };
+  return '<section class="card"><h2>Наблюдатели · только просмотр</h2>'+
+    '<p class="hint" style="margin:0">Для руководителей, которые хотят смотреть, что есть на сайте. Наблюдатель входит на сайт по своему логину, как все, и видит стажировку (группы, стажёров, итоги, материалы) и «Сопровождение», но ничего не может отметить или изменить: кнопки скрыты, а база не примет изменения с его входа. «Отчёты и доступы», настройки и «Сбор 2С» ему не видны. Список общий для ВЗ и КЦ.</p>'+
+    (vs.length ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Вход</th><th></th></tr></thead><tbody>'+vs.map(row).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Пока никого.</p>')+
+    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('ФИО', tmInp('tv-name', '', 'Фамилия Имя'), 240)+tmFld('Логин', tmInp('tv-login', '', 'если пусто — из ФИО'), 160)+'<button class="btn sm amber" type="button" data-act="tm-v-create">Создать вход наблюдателя</button></div></section>'; }
 function tmSetTests(){ var ts = tmTests(); var ids = Object.keys(ts).sort(function(a,b){ return String(ts[a].title).localeCompare(String(ts[b].title),'ru'); });
   var cur = S.ui.tmTEd && ts[S.ui.tmTEd] ? S.ui.tmTEd : ids[0]; var t = cur ? ts[cur] : null;
   var used = function(id){ var u = []; tmDirs().forEach(function(d){ if(d.test===id) u.push('ротация «'+d.name+'»'); }); var at = tmTestsDoc().adapt || {}; Object.keys(at).forEach(function(k){ if(at[k]===id) u.push('адаптация '+k.replace('vz-','ВЗ ').replace('kc-','КЦ ')); }); return u; };
@@ -4726,6 +4749,25 @@ var TMA2 = {
       (S.ui.tmCredMap = S.ui.tmCredMap || {})[p.login] = pw; S.ui.tmCreds = {name:p.name, login:p.login, pw:pw, reset:true}; render(); }); },
   'tm-creds-copy': function(el){ var c = S.ui.tmCreds; if(c) copy('Сайт: '+location.origin+location.pathname+'\nЛогин: '+c.login+'\nПароль: '+c.pw, el); },
   'tm-creds-close': function(){ S.ui.tmCreds = null; render(); },
+  'tm-v-create': function(){ var name = String(f('tv-name','')).trim().replace(/\s+/g, ' ');
+    if(name.split(' ').length < 2){ toast('Укажите фамилию и имя'); return; }
+    var login = String(f('tv-login','')).trim().toLowerCase() || makeLogin(name); var pw = genPw(); var newUid = null;
+    if(!/^[a-z0-9._-]{3,}$/.test(login)){ toast('Логин — латиница, цифры, точка; от 3 символов'); return; }
+    if(tmViewers().some(function(v){ return v.login===login; }) || tmPeople().some(function(p){ return p.login===login; })){ toast('Логин «'+login+'» уже занят'); return; }
+    S.ui.busy = true; render();
+    signUpIntern(login, pw).then(function(newId){ newUid = newId; return sb.rpc('admin_set_team_role', {target:newId, new_role:'view', new_name:name}).then(function(r){ if(r.error) throw r.error; }); })
+      .then(function(){ var vs = clone(tmMain().viewers||[]); vs.push({id:uid('v'), name:name, login:login, uid:newUid, at:Date.now()}); return tmSaveMain({viewers:vs}); })
+      .then(function(){ return tmCredSave(login, pw); })
+      .then(function(err){ S.ui.busy = false; tmClr('tv-'); S.ui.tmCreds = {name:name, login:login, pw:pw, saveErr:err||''}; render(); window.scrollTo(0,0); },
+        function(e){ S.ui.busy = false; toast((e && e.message) || 'Не удалось создать вход'); render(); }); },
+  'tm-v-copy': function(el){ var v = tmViewer(el.dataset.id); var pw = v && (S.ui.tmCredMap||{})[v.login]; if(pw) copy('Сайт: '+location.origin+location.pathname+'\nЛогин: '+v.login+'\nПароль: '+pw, el); },
+  'tm-v-pw': function(el){ var v = tmViewer(el.dataset.id); S.ui.confirm = null; if(!v) return; var pw = genPw(); S.ui.busy = true; render();
+    sb.rpc('admin_team_password', {target_login:v.login, new_pw:pw}).then(function(r){ S.ui.busy = false; if(r.error){ toast('Не удалось сменить пароль: '+r.error.message); render(); return; }
+      (S.ui.tmCredMap = S.ui.tmCredMap || {})[v.login] = pw; S.ui.tmCreds = {name:v.name, login:v.login, pw:pw, reset:true}; render(); window.scrollTo(0,0); }); },
+  'tm-v-del': function(el){ var v = tmViewer(el.dataset.id); S.ui.confirm = null; if(!v) return; S.ui.busy = true; render();
+    (v.uid ? sb.rpc('admin_set_team_role', {target:v.uid, new_role:null, new_name:null}).then(function(r){ if(r.error) throw r.error; }) : Promise.resolve())
+      .then(function(){ return tmSaveMain({viewers:clone(tmMain().viewers||[]).filter(function(x){ return x.id!==v.id; })}); })
+      .then(function(){ S.ui.busy = false; toast('Доступ наблюдателя закрыт'); render(); }, function(e){ S.ui.busy = false; toast((e && e.message) || 'Не удалось закрыть доступ'); render(); }); },
   'tm-t-pick': function(el){ S.ui.tmTEd = el.dataset.id; tmClr('tq-'); render(); },
   'tm-t-new': function(){ var doc = clone(tmTestsDoc()); doc.tests = doc.tests || {}; var id = uid('t'); doc.tests[id] = {title:'Новый тест', questions:[{id:uid('q'), topic:'', type:'открытый', q:'', a:'', src:''}]}; tmSaveTests(doc).then(function(){ S.ui.tmTEd = id; render(); }); },
   'tm-t-save': function(){ var id = S.ui.tmTEd || Object.keys(tmTests())[0]; var doc = clone(tmTestsDoc()); var t = doc.tests[id]; if(!t) return; var k = 'tq-'+id+'-';
@@ -4933,10 +4975,10 @@ function tm2cPrev(empId, date, exceptId){ var l = tm2cOf(empId).filter(function(
 function tm2cNo(c){ var l = tm2cOf(c.emp); return l.map(function(x){ return x.id; }).indexOf(c.id)+1; }
 function tm2cOwnGroup(c){ var r = tmRespOf(c.emp, (tmEmp(c.emp)||{}).dept||tmDept(), tmMon(c.date)); return !r || r===c.by; }
 function tm2cView(){ var d = tmDept(); var mon = tmWeek(); var me = tmMe(); var adm = tmAdmin(); var m = tmMain();
-  var tab = S.ui.tmSub_2c || 'add';
+  var tab = S.ui.tmSub_2c || (S.ro ? 'list' : 'add'); if(S.ro && tab==='add') tab = 'list';
   var body = tab==='sum' ? tm2cSum(d, mon) : tab==='list' ? tm2cList(d, mon) : tm2cForm(d, mon, me, adm, m);
   return tmHead('Журнал 2С · '+tmDeptName(d), 'Одна запись — одна 2С с одним сотрудником. Запись включаем с первой минуты; без записи без тех. причины — штраф '+tmFmtSum(m.fine)+' USDT.', tab==='add' ? '' : tmWeekPick())+
-    tmSub('2c', [['add','Записать 2С'],['list','Записи недели'],['sum','Сводка по проводящим']], tab)+body; }
+    tmSub('2c', [['add','Записать 2С'],['list','Записи недели'],['sum','Сводка по проводящим']].filter(function(x){ return !S.ro || x[0]!=='add'; }), tab)+body; }
 function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null; var k = 'tc-';
   var by = f(k+'by', ed ? ed.by : (me ? me.id : '')); var date = f(k+'date', ed ? ed.date : tmToday());
   var wk = tmWeekRows(d, tmMon(date)); var mineIds = Object.keys(wk).filter(function(id){ return wk[id].resp===by; });
@@ -5054,7 +5096,7 @@ function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon
       (myAd.length ? '<div class="stack" style="gap:6px"><b>Адаптация</b>'+myAd.map(function(a){ var filled = !!(a.track||{})[t]; return '<div class="row between" style="gap:8px;flex-wrap:wrap"><span>'+tmEmpLink(a.emp)+' · '+esc(a.project||'')+'</span><span class="row" style="gap:6px">'+(tmWd(t)<5 ? tmChip(filled?'трекер за сегодня заполнен':'заполните трекер за сегодня', filled?'ok':'warn') : '')+tmChip(tmAdState(a).t, tmAdState(a).k)+'</span></div>'; }).join('')+'<button class="btn sm" type="button" data-act="nav" data-v="tm-ad" style="align-self:flex-start">Открыть адаптацию</button></div>' : '')+
       (myRot.length ? '<div class="stack" style="gap:6px"><b>Ротации</b>'+myRot.map(function(r){ var st = tmRotState(r); return '<span>'+tmEmpLink(r.emp)+' · '+esc((tmDir(r.dir)||{}).name||'')+' · срез '+tmDM(r.end)+' '+tmChip(st.t, st.k)+'</span>'; }).join('')+'</div>' : '')+
       '<div class="row"><button class="btn primary" type="button" data-act="tm-go-2c">Записать 2С</button></div></section>'; }
-  else if(!tmAdmin()) my = '<section class="card" style="border-color:var(--amber)"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные».</p></section>';
+  else if(!tmAdmin() && !S.ro) my = '<section class="card" style="border-color:var(--amber)"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные».</p></section>';
   var miss = tmAdmin() ? tm2cWeek(d, mon).filter(function(c){ return c.rec==='Нет'; }) : [];
   return tmHead('Сводка · '+tmDeptName(d), 'Сегодня '+tmDMY(t)+' ('+TM_DAYS[tmWd(t)]+')')+my+
     '<div class="kpis">'+kp(ads.length, 'на адаптации на этой неделе')+kp(ads.filter(function(a){ return a.decision; }).length+' / '+ads.length, 'с решением')+(d==='vz'?kp(rots.length, 'ротаций идёт сейчас'):'')+kp(jr.length+' / '+plan.length, '2С сегодня: в журнале / в плане')+kp(Object.keys(w.rows||{}).length, 'людей в группах недели')+'</div>'+
@@ -5685,12 +5727,63 @@ Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, PLA, PLA2, PLA3);
 Object.assign(TMC, TMC2, TMC5, PLC);
 Object.assign(A, TMA); Object.assign(CHANGE, TMC);
 
+/* ---------- режим просмотра: роль «Наблюдатель» (sql/12_viewer_role.sql) ----------
+   Наблюдатель входит как тренер и видит стажировку и «Сопровождение», но ничего не меняет.
+   1) Кнопки: работают только из списка RO_ACT (переходы, фильтры, раскрытие, выгрузки в Excel); остальные скрыты.
+   2) Поля ввода выключены, кроме фильтров и переключателей из RO_CHG.
+   3) Любая запись в базу (docs, rpc, картинки) останавливается ещё на сайте; база её тоже не примет (нет политик записи). */
+var RO_ACT = {};
+('nav theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
+ 'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
+ 'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
+ 'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
+ 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-mon tm-rot-open tm-pl-day tm-wk').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
+var RO_CHG = {};
+('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
+var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
+var RO_READ_RPC =/^(is_trainer|is_admin|is_staff|is_viewer|is_intern|team_role|progress_history_list)$/;
+function roOk(el){ var a = el.dataset.act; return !!RO_ACT[a] && !(a==='nav' && el.dataset.v==='t-morning'); }
+var RO_T = 0;
+function roDeny(){ if(Date.now()-RO_T < 1500) return; RO_T = Date.now(); toast('Режим просмотра: изменения недоступны'); }
+function roRefuse(){ var r = {data:null, error:{code:'42501', message:'Режим просмотра: нет прав на изменение (permission)'}};
+  var q = {then:function(a, b){ return Promise.resolve(r).then(a, b); }, catch:function(b){ return Promise.resolve(r).catch(b); }};
+  ['eq','neq','in','like','match','is','select','single','maybeSingle','order','limit'].forEach(function(m){ q[m] = function(){ return q; }; });
+  return q; }
+function roWrap(c){
+  var from = c.from.bind(c);
+  c.from = function(t){ var q = from(t); if(!S.ro) return q;
+    ['upsert','insert','update','delete'].forEach(function(m){ q[m] = function(){ return roRefuse(); }; }); return q; };
+  var rpc = c.rpc.bind(c);
+  c.rpc = function(n, a){ if(S.ro && !RO_READ_RPC.test(String(n))) return roRefuse(); return rpc(n, a); };
+  if(c.storage && c.storage.from){ var sf = c.storage.from.bind(c.storage);
+    c.storage.from = function(b){ var o = sf(b); if(!S.ro) return o;
+      ['upload','update','remove','move','copy'].forEach(function(m){ if(o[m]) o[m] = function(){ return roRefuse(); }; }); return o; }; }
+  return c;
+}
+function roApply(){
+  Array.prototype.forEach.call(app.querySelectorAll('[data-act]'), function(el){ if(roOk(el)) return;
+    /* кнопки, которые сами показывают данные (посещаемость, открытый материал, оценки), оставляем видимыми, но не нажимаемыми */
+    if(RO_SHOW[el.dataset.act]){ el.removeAttribute('data-act'); el.disabled = true; el.style.cursor = 'default'; el.style.opacity = '1'; return; }
+    if(/^(BUTTON|A|INPUT|LABEL|SELECT)$/.test(el.tagName)) el.style.display = 'none';
+    else { el.removeAttribute('data-act'); el.style.cursor = 'default'; } });
+  Array.prototype.forEach.call(app.querySelectorAll('input,select,textarea'), function(el){
+    if(el.type==='hidden' || el.style.display==='none') return;
+    var ok = (el.dataset.actChange && RO_CHG[el.dataset.actChange]) || el.dataset.live || el.id==='r-find' || el.type==='search';
+    if(!ok) el.disabled = true; });
+  /* формы создания (новый стажёр, группа, отзыв и т. п.): прячем форму, а если карточка без неё пустая — и карточку */
+  Array.prototype.forEach.call(app.querySelectorAll('form[data-form]'), function(fm){ fm.style.display = 'none';
+    var c = fm.closest('.card'); if(c && String(c.innerText||'').trim().length < 150) c.style.display = 'none'; });
+  if(!document.getElementById('ro-badge')){ var b = document.createElement('div'); b.id = 'ro-badge'; b.setAttribute('role', 'status');
+    b.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:60;padding:6px 12px;border-radius:999px;background:var(--amber,#e0a526);color:#1a1a1a;font-size:13px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none';
+    b.textContent = 'Режим просмотра'; app.appendChild(b); }
+}
+
 /* ---------- boot ---------- */
 render();
 if(!window.supabase || !CFG.url || !CFG.anonKey || /ВСТАВЬТЕ|XXXX/.test(CFG.url + CFG.anonKey)){
   S.dbState = 'none'; render();
 } else {
-  sb = supabase.createClient(CFG.url, CFG.anonKey);
+  sb = roWrap(supabase.createClient(CFG.url, CFG.anonKey));
   S.db = DB; S.assets = ASSETS; S.canEdit = true; S.dbState = 'ok';
   ['settings'].forEach(function(k){
     S.db.doc('content/'+k).onSnapshot(function(s){ S.content[k] = s.exists ? s.data() : null; S.loaded[k]=true; if(k==='settings') subDirs(); schedule(); });
