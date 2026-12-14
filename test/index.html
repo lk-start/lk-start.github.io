@@ -856,7 +856,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14z';
+var BUILD = '2026-12-14aa';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4938,8 +4938,15 @@ function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().s
   /* сегодняшний день ротации: пн–вт общее занятие, ср–пт индивидуально, последний день — срез (по рабочим дням от старта) */
   var dayOf = function(r){ if(!(r.start<=today && (r.end||r.start)>=today)) return ''; var n = 0; for(var dt = r.start; dt<=today; dt = tmAdd(dt, 1)) if(tmWd(dt) < 5) n++; var tot = 0; for(var d2 = r.start; d2<=(r.end||r.start); d2 = tmAdd(d2, 1)) if(tmWd(d2) < 5) tot++;
     return 'день '+n+' из '+tot+' · '+(today===(r.end||r.start) ? 'срез' : n<=2 ? 'общее занятие' : 'индивидуально'); };
+  /* время занятий по дням — тем же расчётом, что в «Сборе 2С» (свободное окно тренера, когда ротант на смене), чтобы не мешать 2С тренера (решение 14.12) */
+  var times = function(r){ if((r.end||r.start) < today) return ''; var p = tmPerson(r.trainer); if(!p) return ''; var out = [];
+    for(var dt = r.start; dt<=(r.end||r.start); dt = tmAdd(dt, 1)){ if(tmWd(dt) > 4) continue; var rd = plRespDay('vz', tmAdd(dt, -tmWd(dt)), p, dt);
+      var b = rd && rd.busy.filter(function(x){ return x[3]==='ad' && (/общее занятие/.test(x[2]) || x[2]==='ротация: '+tmEName(r.emp)); })[0];
+      var txt = TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+' '+(b ? plRTxt(b)+(/общее/.test(b[2]) ? ' общее' : ' индив.') : (rd ? '—' : 'нет смены тренера'));
+      out.push(dt===today ? '<b>'+esc(txt)+'</b>' : esc(txt)); }
+    return out.length ? '<span class="small">Время занятий: '+out.join(' · ')+'</span>' : ''; };
   var card = function(r){ var st = tmRotState(r); var dd = tmDir(r.dir) || {}; var isOpen = open===r.id; var dn = dayOf(r);
-    return '<section class="card'+(isOpen?' focus':'')+'"><div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
+    return '<section class="card'+(isOpen?' focus':'')+'"><div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b style="font-size:17px">'+tmEmpLink(r.emp)+'</b><span class="small muted">'+esc(dd.name||r.dir)+' · '+tmDM(r.start)+'–'+tmDM(r.end)+' · тренер: '+esc(tmPName(r.trainer)||'—')+'</span>'+times(r)+(r.comment?'<span class="small">'+esc(r.comment)+'</span>':'')+'</div>'+
       '<div class="row" style="gap:6px;flex-wrap:wrap">'+(dn?tmChip(dn, 'warn'):'')+(st.sc.n?tmChip(tmFmtSum(st.sc.sum)+' из '+st.sc.total+(st.sc.done?' · '+tmPct(st.sc.pct):'')):'')+tmChip(st.t, st.k)+'<button class="btn sm'+(isOpen?'':' primary')+'" type="button" data-act="tm-rot-open" data-id="'+esc(r.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+(isOpen ? tmRotBody(r) : '')+'</section>'; };
   /* сверху — идут сейчас, потом впереди, завершённые — свёрнуты внизу, новые первыми (решение 14.12) */
   var nowL = list.filter(function(r){ return r.start<=today && (r.end||r.start)>=today; }), nextL = list.filter(function(r){ return r.start>today; }), pastL = list.filter(function(r){ return (r.end||r.start)<today; }).sort(function(a,b){ return a.start<b.start?1:a.start>b.start?-1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
