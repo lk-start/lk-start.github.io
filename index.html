@@ -856,7 +856,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-14s';
+var BUILD = '2026-12-14t';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5256,10 +5256,11 @@ function tmXFact(aoa, X){ var h = tmXHead(aoa, ['Дата','Тренер','Уч�
   Object.keys(by).forEach(function(k){ var old = (TM.imp[k]||{}).rows || []; var dates = {}; by[k].rows.forEach(function(r){ dates[r.date] = 1; }); by[k].rows = old.filter(function(r){ return !dates[r.date]; }).concat(by[k].rows); X.imp[k] = by[k]; X.mark('tmimp/'+k); X.n.fact += by[k].rows.length; }); }
 /* Метабейс: 145 — план сбора, % в группы недели (старт или текущий) */
 /* 145 (ВЗ, сбор) или 87 (КЦ, выдача): у 87 процент = «Выдача всего» / «План всего» (колонка «Выполнение всего», решение 14.12) */
-function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Оператор','Сумма сбора']); var kc = !h; if(kc) h = tmXHead(aoa, ['ID','Оператор','Выполнение всего']); if(!h) return; var n = 0;
+function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Оператор','Сумма сбора']); var kc = !h; if(kc) h = tmXHead(aoa, ['ID','Оператор','Выполнение всего']); if(!h) return; var n = 0, acc = {};
   aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm || /^(всего|бот)$/i.test(nm)) return; var eid = tmFindEmp(nm, null, mid) || plFindByKey(nm); if(!eid) return;
-    var sum = tmXNum(h.get(l, kc ? 'Выдача всего' : 'Сумма сбора')), plan = tmXNum(h.get(l, kc ? 'План всего' : 'План')); var pct = plan ? sum/plan*100 : tmXPct(h.get(l, kc ? 'Выполнение всего' : 'Выполнение')); if(pct==null || pct==='') return;
-    var d = (X.E[eid]||{}).dept || 'vz'; var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; r[which] = Math.round(pct*10)/10; if(!(X.E[eid]||{}).mid && mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } n++; });
+    var sum = tmXNum(h.get(l, kc ? 'Выдача всего' : 'Сумма сбора')), plan = tmXNum(h.get(l, kc ? 'План всего' : 'План')); if(kc){ var a0 = acc[eid] = acc[eid] || {s:0, p:0, k:0}; a0.s += sum||0; a0.p += plan||0; a0.k++; sum = a0.s; plan = a0.p; } /* в 87 у оператора бывает несколько строк (по проектам) — суммируем план и выдачу */
+    var pct = plan ? sum/plan*100 : tmXPct(h.get(l, kc ? 'Выполнение всего' : 'Выполнение')); if(pct==null || pct==='') return;
+    var d = (X.E[eid]||{}).dept || 'vz'; var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; r[which] = Math.round(pct*10)/10; if(!(X.E[eid]||{}).mid && mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } if(!kc || acc[eid].k===1) n++; });
   X.n.wkrows += n; if(!n) X.warn.push('Ни один оператор из выгрузки не найден в группах недели '+tmDMY(mon)+'. Сначала соберите группы недели.'); }
 /* Метабейс: графики смен (970 / 1007) — храним по месяцам */
 function tmXSched(aoa, X, month){ var h = tmXHead(aoa, ['ФИО']); if(!h) return; var hd = aoa[h.row]; var kcFile = hd.some(function(c){ return tmNorm(c)==='раздел'; }); var dayCols = []; hd.forEach(function(c, i){ var s = tmXStr(c); if(/^\d{1,2}$/.test(s)) dayCols.push([Number(s), i]); });
