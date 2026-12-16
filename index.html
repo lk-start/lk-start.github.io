@@ -451,6 +451,12 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .tm2c-plan{border:2px solid var(--amber);position:sticky;top:16px}
 .tm2c-plan ol{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.4}
 .tm2c-plan li::marker{font-weight:800;color:var(--amber)}
+.j2r{align-items:flex-start;gap:14px}.j2d{flex:0 0 74px;font-weight:700;font-variant-numeric:tabular-nums;padding-top:3px;white-space:nowrap}.j2r.ghost{opacity:.85;border-top-style:dashed}.j2r.ghost .j2d{color:var(--muted)}
+.j2t{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4;min-width:0;max-width:100%}.j2t>span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.j2t.open>span{display:block;-webkit-line-clamp:unset;white-space:pre-wrap}.j2t:hover>span{color:var(--ink,inherit)}.j2t:focus-visible{outline:2px solid var(--amber);border-radius:6px}
+.j2m{display:flex;gap:6px;align-items:flex-start;margin-left:auto}
+.j2b{display:flex;flex-direction:column;gap:3px;min-width:110px}.j2b i{display:block;height:6px;border-radius:4px;background:var(--line2);overflow:hidden}.j2b s{display:block;height:100%;border-radius:4px;text-decoration:none}.j2b s.ok{background:var(--ok-ink)}.j2b s.bad{background:var(--danger)}
+.jpl{display:flex;flex-wrap:wrap;gap:8px}.jpt{font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:130px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;cursor:pointer;text-align:left}.jpt:hover{border-color:var(--amber)}.jpt b{font-size:16px}.jpt.on{border:2px solid var(--amber)}.jpt.late{border-color:var(--warn-ink)}.jpt.late .small{color:var(--warn-ink)}.jpt.done{background:var(--ok-soft);color:var(--ok-ink);cursor:default;border-color:transparent}
+@media (max-width:760px){.j2d{flex-basis:100%}.j2m{margin-left:0}}
 @media (max-width:1100px){ .tm2c-grid{grid-template-columns:1fr} .tm2c-plan{position:static} }
 .ed.open{border-color:var(--accent)}
 .ed-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -894,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16p';
+var BUILD = '2026-12-16r';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5331,15 +5337,15 @@ function tm2cView(){ var d = tmDept(); var mon = tmWeek(); var me = tmMe(); var 
     tmSub('2c', [['add','Записать 2С'],['list','Записи недели'],['sum','Сводка по проводящим']].filter(function(x){ return !S.ro || x[0]!=='add'; }), tab)+body; }
 function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null; var k = 'tc-';
   var by = f(k+'by', ed ? ed.by : (me ? me.id : '')); var date = f(k+'date', ed ? ed.date : tmToday());
-  var wk = tmWeekRows(d, tmMon(date)); var mineIds = Object.keys(wk).filter(function(id){ return wk[id].resp===by; });
-  var empOpts = mineIds.map(function(id){ return [id, tmEName(id)+' · '+tmBrName(id)+' · ваша группа']; }).concat(tmEmpOpts(d, function(e){ return mineIds.indexOf(e.id)<0 && (e.status||'Работает')==='Работает'; }));
+  var wk = tmWeekRows(d, tmMon(date)); var mineIds = by ? Object.keys(wk).filter(function(id){ return wk[id].resp===by; }) : [];
+  var gLab = me && by===me.id ? 'ваша группа' : 'группа '+String(tmPName(by)||'').split(' ')[0]; var empOpts = mineIds.map(function(id){ return [id, tmEName(id)+' · '+tmBrName(id)+' · '+gLab]; }).concat(tmEmpOpts(d, function(e){ return mineIds.indexOf(e.id)<0 && (e.status||'Работает')==='Работает'; }));
   var emp = f(k+'emp', ed ? ed.emp : (mineIds[0]||'')); if(S.form[k+'emp']==null && emp) S.form[k+'emp'] = emp;
   var prev = emp ? tm2cPrev(emp, date, ed ? ed.id : null) : null;
   var own = !emp || !wk[emp] || !wk[emp].resp || wk[emp].resp===by;
   var card = emp ? '<div class="ed" style="gap:6px;background:var(--line2)"><b>Перед 2С: '+esc(tmEName(emp))+'</b>'+(prev ? '<span class="small">Прошлая 2С '+tmDMY(prev.date)+' · '+esc(tmPName(prev.by))+'</span><span class="small"><b>Ошибка:</b> '+esc(prev.err||'—')+'</span><span class="small"><b>ДЗ:</b> '+esc(prev.hw||'—')+'</span>' : '<span class="small">Это первая 2С сотрудника.</span>')+
     (!own ? '<span class="small bad-ink">Сотрудник не из вашей группы на этой неделе (ответственный: '+esc(tmPName(wk[emp].resp))+').</span>' : '')+'<button type="button" class="linkbtn small" data-act="tm-card" data-id="'+esc(emp)+'" style="align-self:flex-start">Вся история сотрудника</button></div>' : '';
   var rec = f(k+'rec', ed ? ed.rec : '');
-  return '<div class="tm2c-grid"><section class="card">'+(ed?'<h2>Изменить запись</h2>':'')+'<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Дата', '<input id="'+k+'date" class="input" data-keep type="date" data-act-change="tm-rr" value="'+esc(date)+'">', 140)+
+  return '<div class="tm2c-grid"><section class="card">'+(ed?'<h2>Изменить запись</h2>':tm2cPick(d, date, by))+'<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Дата', '<input id="'+k+'date" class="input" data-keep type="date" data-act-change="tm-rr" value="'+esc(date)+'">', 140)+
     (adm || !me ? tmFld('Проводит 2С', tmSel(k+'by', tmPeopleOpts(d), by, '—', ' data-act-change="tm-rr"'), 220) : '<div class="stack" style="gap:2px"><span class="small muted">Проводит</span><b>'+esc(me.name)+'</b></div>')+
     tmFld('Сотрудник', tmSel(k+'emp', empOpts, emp, 'выберите', ' data-act-change="tm-rr"'), 260)+'</div>'+card+
     '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Записали 2С?', tmSel(k+'rec', m.rec, rec, '—', ' data-act-change="tm-rr"'), 170)+(/тех/i.test(rec) ? tmFld('Тех. причина', tmInp(k+'tech', ed ? ed.tech : '', 'что случилось'), 240) : '')+
@@ -5348,33 +5354,76 @@ function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd]
     tmFld('ДЗ: что, сколько, срок', tmTa(k+'hw', ed ? ed.hw : '', 'например: 10 диалогов с пролонгацией до конца завтрашней смены', 2), 400)+
     '<div class="row"><button class="btn primary" type="button" data-act="tm-2c-save">'+(ed?'Сохранить изменения':'Записать 2С')+'</button>'+(ed?'<button class="btn" type="button" data-act="tm-2c-cancel">Отмена</button>':'')+'</div></section>'+
     '<section class="card tm2c-plan"><h2 style="margin:0">План 2С — пройти на записи</h2><p class="small muted" style="margin:0">Каждый пункт проговариваем вслух: по записи проверяют, что план пройден.</p><ol start="0"><li><b>Включить запись</b> и убедиться, что идёт.</li><li>Проверить <b>ДЗ с прошлой 2С</b>, проговорить результат.</li><li>Контакт и показатели: <b>план и факт</b>.</li><li><b>Цель 2С</b>: 1–2 показателя или зоны.</li><li>Материалы и инструменты: алгоритмы, памятки, доступы.</li><li>Наблюдение и услуги: пролонгация, заморозка, мотивация, визуализация.</li><li><b>Разбор по чек-листу</b>: что получилось → что не так → как надо → что изменить.</li><li>Контроль применения на следующих сделках.</li><li><b>Итог и ДЗ</b>: что, сколько, срок.</li></ol></section></div>'+
-    tm2cMine(d, me); }
-function tm2cMine(d, me){ if(!me) return ''; var t = tmToday(); var l = Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ return c.by===me.id && c.date===t; });
-  var w = tmWk(d, tmMon(t)) || {}; var plan = (w.sched||[]).filter(function(s){ return !s.cancel && s.resp===me.id && s.date===t; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); }); var adE = {}; tmAdList(d, tmMon(t)).forEach(function(a){ adE[a.emp] = 1; });
-  if(!l.length && !plan.length) return '';
-  return '<section class="card"><h2>Ваши 2С сегодня</h2>'+(plan.length ? '<div class="table-wrap"><table><thead><tr><th>Время</th><th>Сотрудник</th><th>Тип</th><th>В журнале</th></tr></thead><tbody>'+(function(){ var dn = tmJrDone(plan, l); return plan.map(function(s){ var done = !!dn[s.id]; return '<tr><td>'+esc(s.from)+'–'+esc(s.to)+'</td><td>'+tmEmpLink(s.emp)+'</td><td>'+esc(s.type||'')+'</td><td>'+(adE[s.emp]?tmChip('практика'):done?tmChip('записано','ok'):tmChip('нет'))+'</td></tr>'; }).join(''); })()+'</tbody></table></div>' : '')+
-    (l.length ? '<p class="small" style="margin:0">Записано сегодня: '+l.length+'</p>' : '')+'</section>'; }
+    ''; }
 function tm2cWeek(d, mon){ var end = tmAdd(mon, 6); return Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ var e = tmEmp(c.emp); var pd = (tmPerson(c.by)||{}).dept; return c.date>=mon && c.date<=end && ((e && (e.dept||'vz')===d) || (!e && pd===d)); }).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0); }); }
 /* какая 2С по плану закрыта записью в журнале: одна запись закрывает одну встречу (дата, кто проводит, сотрудник), по порядку времени — утренняя, потом вечерняя (решение 14.12) */
 function tmJrDone(slots, jr){ var cnt = {}; jr.forEach(function(c){ var k = c.date+'|'+c.by+'|'+c.emp; cnt[k] = (cnt[k]||0) + 1; }); var out = {};
   slots.slice().sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:tmMin(a.from)-tmMin(b.from); }).forEach(function(s){ var k = s.date+'|'+s.resp+'|'+s.emp; if(cnt[k]){ cnt[k]--; out[s.id] = true; } }); return out; }
-function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var fb = f('tl-by'); var l = tm2cWeek(d, mon).filter(function(c){ return !fb || c.by===fb; });
-  var rows = l.map(function(c){ var own = tm2cOwnGroup(c); var canEd = adm || (me && c.by===me.id);
-    return '<tr><td>'+tmDM(c.date)+'</td><td'+(own?'':' class="bad-ink" title="Не своя группа"')+'>'+esc(tmPName(c.by))+'</td><td>'+tmEmpLink(c.emp)+' <span class="small muted">№'+tm2cNo(c)+'</span></td><td>'+esc(c.rec||'—')+(c.tech?'<div class="small muted">'+esc(c.tech)+'</div>':'')+'</td><td>'+esc(c.prevDone||'—')+'</td><td style="max-width:260px">'+esc(c.err||'')+'</td><td style="max-width:260px">'+esc(c.hw||'')+'</td><td>'+esc(c.res||'')+'</td>'+
-      '<td>'+(canEd?'<button class="btn sm" type="button" data-act="tm-2c-ed" data-id="'+esc(c.id)+'">Изменить</button>'+(S.ui.confirm==='tc:'+c.id?'<button class="btn sm danger" type="button" data-act="tm-2c-del" data-id="'+esc(c.id)+'">Удалить</button>':'<button class="btn sm" type="button" data-act="confirm" data-c="tc:'+esc(c.id)+'">×</button>'):'')+'</td></tr>'; }).join('');
-  return '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Проводит', tmSel('tl-by', tmPeopleOpts(d), '', 'все', ' data-act-change="tm-rr"'), 240)+'<span class="small muted">Записей: '+l.length+'</span></div>'+
-    (rows ? '<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Проводил</th><th>Сотрудник</th><th>Запись</th><th>Прошлое ДЗ</th><th>Главная ошибка</th><th>ДЗ</th><th>Итог</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">За эту неделю записей нет.</p>')+
-    '<p class="hint" style="margin:0">Имя проводящего красным — сотрудник не из его группы на этой неделе.</p></section>'; }
-function tm2cSum(d, mon){ var l = tm2cWeek(d, mon); var by = {};
-  l.forEach(function(c){ var o = by[c.by] || (by[c.by] = {n:0, foreign:0, rec:0, norec:0, hw:0, prevN:0, prevOk:0, full:0}); o.n++;
+/* журнал против плана (решение 16.12): какие 2С по плану уже прошли, а записи в журнале нет. Сотрудники на практике в журнал не пишутся — их не считаем */
+function tm2cGap(d, mon){ var w = tmWk(d, mon) || {}; var jr = tm2cWeek(d, mon); var adE = {}; tmAdList(d, mon).forEach(function(a){ adE[a.emp] = 1; });
+  var t = tmToday(); var nw = new Date(); var nowM = nw.getHours()*60 + nw.getMinutes();
+  var slots = (w.sched||[]).filter(function(s){ return !s.cancel && !adE[s.emp]; }); var dn = tmJrDone(slots, jr);
+  var due = function(s){ return s.date < t || (s.date===t && tmMin(s.to) <= nowM); };
+  return {slots:slots, done:dn, due:due, miss:slots.filter(function(s){ return due(s) && !dn[s.id]; })}; }
+function tm2cProblem(c){ return !tm2cOwnGroup(c) || /^нет/i.test(c.rec||'') || c.prevDone==='Не выполнено' || c.prevDone==='Частично' || !String(c.err||'').trim() || !String(c.hw||'').trim(); }
+/* «Записи недели» — блоки по проводящим, как в «Практике стажёров» */
+function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var fb = f('tl-by'); var days = tmWeekDays(mon).slice(0, 5); var t = tmToday();
+  var fd = S.ui.tlDay && days.indexOf(S.ui.tlDay)>=0 ? S.ui.tlDay : ''; var prob = !!S.ui.tlProb;
+  var all = tm2cWeek(d, mon); var gp = tm2cGap(d, mon);
+  var keep = function(x, date, by){ return (!fb || by===fb) && (!fd || date===fd); };
+  var l = all.filter(function(c){ return keep(c, c.date, c.by) && (!prob || tm2cProblem(c)); });
+  var gh = gp.miss.filter(function(s){ return keep(s, s.date, s.resp); });
+  var dayBtn = function(v, lab){ return '<button type="button" class="'+(fd===v?'on':'')+'" data-act="tm-2c-day" data-d="'+v+'">'+lab+'</button>'; };
+  var filt = '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:center"><div class="subnav" style="margin:0">'+dayBtn('', 'Вся неделя')+days.map(function(dt, i){ var n = all.filter(function(c){ return c.date===dt; }).length; return dayBtn(dt, TM_DAYS[i]+' '+tmDM(dt)+(n?' · '+n:'')); }).join('')+'</div>'+
+    '<button type="button" class="btn sm'+(prob?' primary':'')+'" data-act="tm-2c-prob" aria-pressed="'+prob+'">Только проблемы</button>'+
+    '<div style="min-width:220px">'+tmSel('tl-by', tmPeopleOpts(d), fb, 'все проводящие', ' data-act-change="tm-rr"')+'</div></div>';
+  var by = {}; l.forEach(function(c){ (by[c.by] = by[c.by] || {c:[], g:[]}).c.push(c); }); gh.forEach(function(s){ (by[s.resp] = by[s.resp] || {c:[], g:[]}).g.push(s); });
+  var keys = Object.keys(by).sort(function(x, y){ var mx = me && x===me.id ? 0 : 1, my = me && y===me.id ? 0 : 1; return (mx - my) || String(tmPName(x)||'я').localeCompare(String(tmPName(y)||'я'), 'ru'); });
+  var dl = function(dt){ return TM_DAYS[tmWd(dt)]+' '+tmDM(dt); };
+  var recChip = function(c){ var r = c.rec||''; return /^да/i.test(r) ? tmChip(/не залита/i.test(r) ? 'записано, не залита' : 'записано', /не залита/i.test(r) ? 'warn' : 'ok') : /тех/i.test(r) ? tmChip('тех. причина'+(c.tech ? ': '+c.tech : ''), 'warn') : r ? tmChip('без записи', 'bad') : tmChip('запись —'); };
+  var prevChip = function(c){ var p = c.prevDone||''; return p==='Первая 2С' ? tmChip('первая 2С') : p==='Выполнено' ? tmChip('прошлое ДЗ выполнено', 'ok') : p==='Частично' ? tmChip('прошлое ДЗ частично', 'warn') : p==='Не выполнено' ? tmChip('прошлое ДЗ не выполнено', 'bad') : tmChip('прошлое ДЗ не отмечено', 'warn'); };
+  var row = function(c){ var own = tm2cOwnGroup(c); var canEd = !S.ro && (adm || (me && c.by===me.id)); var op = !!(S.ui.tlx||{})[c.id]; var mn = S.ui.tlm===c.id;
+    var rs = tmRespOf(c.emp, (tmEmp(c.emp)||{}).dept||d, tmMon(c.date));
+    var txt = '<button type="button" class="j2t'+(op?' open':'')+'" data-act="tm-2c-x" data-id="'+esc(c.id)+'" aria-expanded="'+op+'" title="'+(op?'Свернуть':'Показать полностью')+'"><span><b>Ошибка:</b> '+(esc(c.err||'')||'<span class="bad-ink">не заполнено</span>')+'</span><span><b>ДЗ:</b> '+(esc(c.hw||'')||'<span class="bad-ink">не заполнено</span>')+'</span></button>';
+    var act = canEd ? '<div class="j2m">'+(mn ? '<button class="btn sm" type="button" data-act="tm-2c-ed" data-id="'+esc(c.id)+'">Изменить</button>'+(S.ui.confirm==='tc:'+c.id ? '<button class="btn sm danger" type="button" data-act="tm-2c-del" data-id="'+esc(c.id)+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tc:'+esc(c.id)+'">Удалить</button>') : '')+'<button class="btn sm" type="button" data-act="tm-2c-menu" data-id="'+esc(c.id)+'" aria-label="Действия" aria-expanded="'+mn+'">⋯</button></div>' : '';
+    return '<div class="adr j2r"><span class="j2d">'+dl(c.date)+'</span><div class="stack" style="gap:6px;min-width:0;flex:1 1 320px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>'+tmEmpLink(c.emp)+'</b><span class="small muted">№'+tm2cNo(c)+'</span>'+
+      recChip(c)+prevChip(c)+(c.res ? tmChip(c.res, c.res==='Готов самостоятельно' ? 'ok' : '') : '')+(own ? '' : tmChip('не своя группа'+(rs ? ' · отв. '+String(tmPName(rs)||'').split(' ')[0] : ''), 'bad'))+'</div>'+txt+'</div>'+act+'</div>'; };
+  var ghost = function(s){ return '<div class="adr j2r ghost"><span class="j2d">'+dl(s.date)+'<span class="small muted"> '+esc(s.from)+'</span></span><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 320px"><b>'+tmEmpLink(s.emp)+'</b>'+tmChip('по плану '+s.from+' — нет в журнале', 'warn')+'</div>'+
+    (S.ro ? '' : '<button class="btn sm" type="button" data-act="tm-2c-pick" data-id="'+esc(s.id)+'">Записать</button>')+'</div>'; };
+  var cards = keys.map(function(k){ var o = by[k]; var cs = o.c, gs = o.g; var n = cs.length;
+    var nF = cs.filter(function(c){ return !tm2cOwnGroup(c); }).length, nN = cs.filter(function(c){ return /^нет/i.test(c.rec||''); }).length;
+    var pl = gp.slots.filter(function(s){ return s.resp===k && (!fd || s.date===fd); }).length;
+    var items = cs.map(function(c){ return {d:c.date, m:9999, h:row(c)}; }).concat(gs.map(function(s){ return {d:s.date, m:tmMin(s.from), h:ghost(s)}; })).sort(function(a, b){ return a.d<b.d?1:a.d>b.d?-1:a.m-b.m; });
+    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'—')+' · '+n+' '+plural(n, 'запись', 'записи', 'записей')+(me && k===me.id ? ' · вы' : '')+'</b><span class="row" style="gap:6px;flex-wrap:wrap">'+
+      (gs.length ? tmChip('нет в журнале: '+gs.length, 'warn') : '')+(nF ? tmChip('не своя группа: '+nF, 'bad') : '')+(nN ? tmChip('без записи: '+nN, 'bad') : '')+(pl ? '<span class="small muted">по плану '+pl+'</span>' : '')+'</span></div>'+items.map(function(x){ return x.h; }).join('')+'</section>'; }).join('');
+  return '<section class="card" style="gap:10px">'+filt+'<span class="small muted">Записей: '+l.length+(gh.length ? ' · по плану прошло и нет в журнале: '+gh.length : '')+'. Нажмите на ошибку или ДЗ, чтобы прочитать полностью.</span></section>'+
+    (cards || '<section class="card"><p class="muted" style="margin:0">'+(prob ? 'Проблемных записей нет.' : 'За этот период записей нет.')+'</p></section>'); }
+/* «Сводка по проводящим»: план → журнал, качество записей; без 2С — одной строкой */
+function tm2cSum(d, mon){ var l = tm2cWeek(d, mon); var by = {}; var gp = tm2cGap(d, mon);
+  var z = function(){ return {n:0, foreign:0, rec:0, norec:0, hw:0, prevN:0, prevOk:0, full:0, plan:0, due:0, jd:0}; };
+  l.forEach(function(c){ var o = by[c.by] || (by[c.by] = z()); o.n++;
     if(!tm2cOwnGroup(c)) o.foreign++; if(/^да/i.test(c.rec||'')) o.rec++; if(c.rec==='Нет') o.norec++; if(String(c.hw||'').trim()) o.hw++;
     if(c.prevDone && c.prevDone!=='Первая 2С'){ o.prevN++; o.prevOk++; } else if(!c.prevDone && tm2cPrev(c.emp, c.date, c.id)){ o.prevN++; }
     if(c.rec && c.prevDone && String(c.err||'').trim() && String(c.hw||'').trim()) o.full++; });
+  gp.slots.forEach(function(s){ var o = by[s.resp] || (by[s.resp] = z()); o.plan++; if(gp.due(s)){ o.due++; if(gp.done[s.id]) o.jd++; } });
   var pct = function(a, b){ if(!b) return '—'; var v = Math.round(a/b*100); return '<span class="'+(v<80?'bad-ink':'')+'">'+v+'%</span>'; };
-  var ids = tmPeople().filter(function(p){ return p.dept===d; }).map(function(p){ return p.id; }); Object.keys(by).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); });
-  var rows = ids.map(function(id){ var o = by[id] || {n:0, foreign:0, rec:0, norec:0, hw:0, prevN:0, prevOk:0, full:0};
-    return '<tr><td>'+esc(tmPName(id)||'—')+'</td><td>'+o.n+'</td><td class="'+(o.foreign?'bad-ink':'')+'">'+o.foreign+'</td><td>'+pct(o.rec, o.n)+'</td><td class="'+(o.norec?'bad-ink':'')+'">'+o.norec+'</td><td>'+pct(o.hw, o.n)+'</td><td>'+pct(o.prevOk, o.prevN)+'</td><td>'+pct(o.full, o.n)+'</td></tr>'; }).join('');
-  return '<section class="card"><p class="small muted" style="margin:0">Цель по каждому показателю — 100%. Красным — ниже 80%. «Прошлое ДЗ проверено» — без первых 2С сотрудника.</p><div class="table-wrap"><table><thead><tr><th>Проводит 2С</th><th>2С</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'; }
+  var ids = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }).map(function(p){ return p.id; }); Object.keys(by).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); });
+  var bad = function(o){ return (o.due - o.jd) + o.foreign + o.norec; };
+  var act = ids.filter(function(id){ var o = by[id]; return o && (o.n || o.plan); }), idle = ids.filter(function(id){ return act.indexOf(id)<0; });
+  act.sort(function(x, y){ return (bad(by[y]) - bad(by[x])) || String(tmPName(x)).localeCompare(String(tmPName(y)), 'ru'); });
+  var bar = function(o){ if(!o.due) return '<span class="small muted">'+(o.plan ? 'впереди '+o.plan : '—')+'</span>'; var v = Math.round(o.jd/o.due*100); var k = o.jd<o.due ? 'bad' : 'ok';
+    return '<span class="j2b"><b class="'+(k==='bad'?'bad-ink':'')+'">'+o.jd+' из '+o.due+'</b><i><s class="'+k+'" style="width:'+Math.min(100, v)+'%"></s></i>'+(o.plan>o.due ? '<span class="small muted">впереди '+(o.plan-o.due)+'</span>' : '')+'</span>'; };
+  var rows = act.map(function(id){ var o = by[id];
+    return '<tr><td><button type="button" class="linkbtn" style="text-align:left" data-act="tm-2c-who" data-id="'+esc(id)+'" title="Открыть записи этого человека">'+esc(tmPName(id)||'—')+'</button></td><td>'+bar(o)+'</td><td>'+o.n+'</td><td class="'+(o.foreign?'bad-ink':'')+'">'+o.foreign+'</td><td>'+pct(o.rec, o.n)+'</td><td class="'+(o.norec?'bad-ink':'')+'">'+o.norec+'</td><td>'+pct(o.hw, o.n)+'</td><td>'+pct(o.prevOk, o.prevN)+'</td><td>'+pct(o.full, o.n)+'</td></tr>'; }).join('');
+  return '<section class="card"><p class="small muted" style="margin:0">«План → журнал» — сколько 2С по плану уже прошло и сколько из них записано в журнал (сотрудники на практике не считаются). Остальные показатели — цель 100%, красным ниже 80%. «Прошлое ДЗ проверено» — без первых 2С сотрудника. Сверху — у кого больше проблем; нажмите на имя, чтобы открыть его записи.</p>'+
+    (rows ? '<div class="table-wrap"><table><thead><tr><th>Проводит 2С</th><th>План → журнал</th><th>Записей</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">На этой неделе 2С нет.</p>')+
+    (idle.length ? '<p class="small muted" style="margin:0">Без 2С на неделе: '+idle.map(function(id){ return esc(tmPName(id)||'—'); }).join(', ')+'</p>' : '')+'</section>'; }
+/* «Записать 2С»: плитки 2С по плану на выбранный день; клик — подставить дату, проводящего и сотрудника */
+function tm2cPick(d, date, by){ var gp = tm2cGap(d, tmMon(date)); var sl = gp.slots.filter(function(s){ return s.date===date && (!by || s.resp===by); }).sort(function(a, b){ return tmMin(a.from)-tmMin(b.from) || String(tmPName(a.resp)).localeCompare(String(tmPName(b.resp)), 'ru'); });
+  if(!sl.length) return '<p class="small muted" style="margin:0">'+(by ? 'У '+esc(String(tmPName(by)||'').split(' ')[0])+' на '+tmDM(date)+' 2С по плану нет — выберите сотрудника вручную.' : 'На '+tmDM(date)+' 2С по плану нет.')+'</p>';
+  var nd = sl.filter(function(s){ return gp.done[s.id]; }).length;
+  return '<div class="stack" style="gap:6px"><span class="small muted">2С по плану на '+tmDM(date)+(by ? '' : ' · все проводящие')+' — нажмите, чтобы заполнить форму · записано '+nd+' из '+sl.length+'</span><div class="jpl">'+sl.map(function(s){ var dn = !!gp.done[s.id]; var cur = f('tc-emp')===s.emp && f('tc-by')===s.resp;
+    return '<button type="button" class="jpt'+(dn?' done':gp.due(s)?' late':'')+(cur?' on':'')+'" data-act="tm-2c-pick" data-id="'+esc(s.id)+'"'+(dn?' disabled':'')+'><b>'+esc(s.from)+'</b><span>'+esc(tmEName(s.emp))+'</span>'+(by ? '' : '<span class="small muted">с '+esc(String(tmPName(s.resp)||'').split(' ')[0])+'</span>')+'<span class="small">'+(dn ? '✔ записано' : gp.due(s) ? 'прошла — не записано' : 'впереди')+'</span></button>'; }).join('')+'</div></div>'; }
 var TMA5 = {
   'tm-2c-save': function(){ var k = 'tc-'; var me = tmMe(); var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null;
     var c = {date:f(k+'date', ed ? ed.date : tmToday()), by:f(k+'by', ed ? ed.by : (me ? me.id : '')), emp:f(k+'emp', ed ? ed.emp : ''), rec:f(k+'rec', ed ? ed.rec : ''), tech:String(f(k+'tech', ed ? ed.tech||'' : '')).trim(), prevDone:f(k+'prev', ed ? ed.prevDone : ''), err:String(f(k+'err', ed ? ed.err : '')).trim(), hw:String(f(k+'hw', ed ? ed.hw : '')).trim(), res:f(k+'res', ed ? ed.res||'' : '')};
@@ -5386,7 +5435,14 @@ var TMA5 = {
     var id = S.ui.tm2cEd || uid('c'); tmSave('tm2c/'+id, c).then(function(){ var keep = {}; keep[k+'date'] = S.form[k+'date']; keep[k+'by'] = S.form[k+'by']; tmClr(k); if(!ed){ if(keep[k+'date']) S.form[k+'date'] = keep[k+'date']; if(keep[k+'by']) S.form[k+'by'] = keep[k+'by']; } S.ui.tm2cEd = null; toast(ed ? 'Запись изменена' : '2С записана'); render(); }); },
   'tm-2c-ed': function(el){ S.ui.tm2cEd = el.dataset.id; tmClr('tc-'); S.ui.tmSub_2c = 'add'; render(); window.scrollTo(0,0); },
   'tm-2c-cancel': function(){ S.ui.tm2cEd = null; tmClr('tc-'); render(); },
-  'tm-2c-del': function(el){ S.ui.confirm = null; tmDel('tm2c/'+el.dataset.id).then(function(){ render(); }); }
+  'tm-2c-del': function(el){ S.ui.confirm = null; S.ui.tlm = null; tmDel('tm2c/'+el.dataset.id).then(function(){ render(); }); },
+  'tm-2c-day': function(el){ S.ui.tlDay = el.dataset.d || ''; render(); },
+  'tm-2c-prob': function(){ S.ui.tlProb = !S.ui.tlProb; render(); },
+  'tm-2c-x': function(el){ var o = S.ui.tlx = S.ui.tlx || {}; o[el.dataset.id] = !o[el.dataset.id]; render(); },
+  'tm-2c-menu': function(el){ S.ui.tlm = S.ui.tlm===el.dataset.id ? null : el.dataset.id; S.ui.confirm = null; render(); },
+  'tm-2c-who': function(el){ S.form['tl-by'] = el.dataset.id; S.ui.tlDay = ''; S.ui.tlProb = false; S.ui.tmSub_2c = 'list'; render(); window.scrollTo(0,0); },
+  /* клик по 2С из плана: открыть форму с датой, проводящим и сотрудником */
+  'tm-2c-pick': function(el){ var s = null; Object.keys(TM.wk).some(function(k){ return (TM.wk[k].sched||[]).some(function(x){ if(x.id===el.dataset.id){ s = x; return true; } }); }); if(!s) return; S.ui.tm2cEd = null; S.form['tc-date'] = s.date; S.form['tc-by'] = s.resp; S.form['tc-emp'] = s.emp; delete S.form['tc-prev']; S.ui.tmSub_2c = 'add'; render(); }
 };
 
 /* ---------- План 2С (по времени, КЗ) ---------- */
@@ -6210,7 +6266,7 @@ var RO_ACT = {};
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
- 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
+ 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk tm-2c-day tm-2c-prob tm-2c-x tm-2c-who').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
 ('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
