@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-17c';
+var BUILD = '2026-12-17d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1573,6 +1573,8 @@ function navItem(id, label, extra){
 }
 function viewShell(){
   var side, body, b = brand();
+  /* утренний тест по 2С: ответственный не попадает в кабинет, пока не пройдёт его сегодня (16.12) */
+  var mtn = mtNeed(); if(mtn==='wait') return mtWaitScreen(); if(mtn) return mtScreen(mtn);
   /* развилка тренера: «Стажировка» или «Сопровождение»; СВ и руководители видят только сопровождение */
   /* третья развилка «Сбор 2С» — только администратор */
   if(S.role==='trainer' && tmMode()==='plan'){ if(tmAdmin()) return plShell(); S.ui.mode = 'team'; }
@@ -4457,8 +4459,8 @@ function followLive(){
    Права (sql/09_team_roles.sql): настройки (tmset) меняет только администратор; списки (сотрудники, группы недели,
    назначения, ответственные) ведёт администратор; трекер, тесты, срезы, журнал 2С и решения заполняют ответственные.
    ===================================================================================== */
-var TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}};
-var TM_COLS = [['tmset','set'],['tmemp','emp'],['tmwk','wk'],['tmad','ad'],['tmrot','rot'],['tm2c','c2'],['tmimp','imp']];
+var TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}, mt:{}};
+var TM_COLS = [['tmset','set'],['tmemp','emp'],['tmwk','wk'],['tmad','ad'],['tmrot','rot'],['tm2c','c2'],['tmimp','imp'],['tmmt','mt']];
 var TM_DEF = {
   norms:{trainer:25, trainerIntern:5, sv:15, ruk:10}, viewers:[],
   pass:75, maxPerResp:2, fine:10, adFull:7, adShort:1, rotFull:2, slot:60,
@@ -4598,10 +4600,10 @@ function tmChooser(){ var b = brand();
 function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() || 'intern';
   var all = [['intern','← Стажировка'],['team','Сопровождение'],['plan','Сбор 2С']].filter(function(x){ return x[0]!==cur && (x[0]!=='plan' || tmAdmin()); });
   return '<div class="stack" style="gap:6px;margin:0 0 12px">'+all.map(function(x){ return '<button type="button" class="btn sm" data-act="tm-mode" data-m="'+x[0]+'" style="width:100%;background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.18)">'+(x[0]==='intern' ? x[1] : x[1]+' →')+'</button>'; }).join('')+'</div>'; }
-var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Контроль норм'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
+var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Контроль норм'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 /* меню ответственного короче (16.12): «План 2С» и «Сотрудники» скрыты, «Группы недели» и «Контроль норм» — вместе в «Моя неделя»; у администратора и наблюдателя всё как было */
 function tmNavFull(){ return tmAdmin() || S.ro; }
-function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-plan' || v==='tm-emp' || v==='tm-week' || v==='tm-norm') return tmNavFull(); return true; }
+function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-plan' || v==='tm-emp' || v==='tm-week' || v==='tm-norm' || v==='tm-mt') return tmNavFull(); return true; }
 /* «Моя неделя» ответственного: группы недели и контроль норм на одной вкладке (16.12) */
 function tmMyView(){ var tab = S.ui.tmSub_my==='norm' ? 'norm' : 'week'; return tmSub('my', [['week','Группы недели'],['norm','Контроль норм']], tab)+(tab==='norm' ? tmNormView() : tmWeekView()); }
 function tmShell(){
@@ -4615,7 +4617,7 @@ function tmShell(){
     '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
   var body;
-  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView}[S.view] || tmHome)(); }
+  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-mt':tmMtView}[S.view] || tmHome)(); }
   catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
   var warn = !S.loaded.tmset && S.role==='staff' ? '' : '';
   return '<div class="shell">'+side+'<main class="main"><div class="wrap"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
@@ -6343,7 +6345,118 @@ var PLA = {
 };
 var PLC = {};
 /* для загрузки строк, которые Claude забирает через Chrome: обеды КЦ — tmImportRows('kc-lunch', aoa, {src:'Обеды декабрь кр24'}) */
-Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, PLA, PLA2, PLA3);
+/* ---------- утренний тест по 2С для ответственных (решение 16.12) ----------
+   Каждый день (по времени КЗ) при первом входе кабинет закрыт тестом. Не проходят администратор и наблюдатель.
+   Открывается, только когда все ответы верные: вопросы с ошибкой повторяются в конце круга, варианты — в другом порядке.
+   Вопросы и варианты каждый раз вперемешку. Ход теста хранится на устройстве (localStorage), чтобы перезагрузка не сбрасывала его.
+   Результат: tmmt/<id ответственного> → days[дата] = {start, first:{ok,total,wrong[]}, rounds, done}. Источник вопросов — Doc «Тест по вторым стульям (2С)». */
+var MT_Q = [
+  {id:'q1', q:'Какая цель второго стула?', o:['Проверить менеджера и зафиксировать его ошибки для руководителя','Улучшить качество работы и показатели менеджера','Выполнить недельную норму часов 2С','Показать менеджеру, как работает проводящий'], a:1},
+  {id:'q2', q:'Из каких блоков состоит 2С и в каком порядке?', o:['Обратная связь → наблюдение → домашнее задание','Старт → обратная связь → наблюдение → итог','Старт → наблюдение и разбор → обратная связь и практика → итог и ДЗ','Наблюдение → итог → разбор показателей'], a:2},
+  {id:'q3', q:'Что проводящий называет менеджеру в начале 2С?', o:['Какие показатели или зоны улучшаем и на чём сегодня акцент','Сколько продлится 2С и когда будет следующая','Какие ошибки были у менеджера на прошлой неделе','Какие штрафы возможны за слабый результат'], a:0},
+  {id:'q4', q:'Что проводящий проверяет на старте по материалам и инструментам?', o:['Только наличие гарнитуры и интернета','Какими алгоритмами, памятками и шаблонами пользуется менеджер и работают ли телефония, мессенджеры и доступы','Ничего, это проверяют при выходе на смену','Знание алгоритма наизусть, устным опросом'], a:1},
+  {id:'q5', q:'Как проходит наблюдение на 2С?', o:['Менеджер работает самостоятельно, проводящий по ходу отмечает конкретные ошибки в его диалогах','Проводящий сам ведёт диалоги, менеджер слушает','Проводящий молча слушает до конца и даёт общую оценку','Проводящий разбирает только записи прошлых звонков'], a:0},
+  {id:'q6', q:'На что проводящий обращает внимание менеджера при разборе диалога?', o:['На скорость речи и тембр голоса','На количество звонков за час','На этапы алгоритма: вопросы, отработку возражений, мотивацию, фиксацию договорённости и итог','На результат сделки, без разбора этапов'], a:2},
+  {id:'q7', q:'Как строится обратная связь менеджеру?', o:['Только ошибки, чтобы не тратить время','Только похвала, чтобы не демотивировать','Общая оценка диалога по пятибалльной шкале','Что сделано правильно → что неправильно → как надо было → что изменить в следующем диалоге'], a:3},
+  {id:'q8', q:'Проводящий заметил ошибку в диалоге. Что нужно сделать?', o:['Сказать, что так нельзя, и перейти к следующему звонку','Показать конкретную правильную формулировку или действие','Записать ошибку и разобрать её на следующей 2С','Отправить менеджеру алгоритм, чтобы перечитал сам'], a:1},
+  {id:'q9', q:'Проводящий дал рекомендацию. Что дальше?', o:['Проследить, применил ли её менеджер в следующих сделках, и отреагировать на результат','Перейти к следующей теме, рекомендация уже дана','Проверить применение на следующей неделе','Попросить менеджера письменно подтвердить, что он понял'], a:0},
+  {id:'q10', q:'Что проводящий проговаривает в конце 2С?', o:['Только дату следующей 2С','Оценку менеджера по итогам встречи','Что проработали, какие ошибки выявили, что стало лучше, какие зоны остались и какие показатели должны измениться','Ничего, итоги фиксируются в Плутосе'], a:2},
+  {id:'q11', q:'Каким должно быть домашнее задание?', o:['Общим: «работать лучше», «следовать алгоритму»','Конкретным, по выявленной проблеме, с типом диалогов и количеством или сроком','Одинаковым для всей группы','Перечитать алгоритм проекта целиком'], a:1},
+  {id:'q12', q:'Как часто задаём и проверяем ДЗ?', o:['Раз в неделю','Только если выполнение плана у менеджера ниже 100%','По усмотрению проводящего','На каждой 2С: проверяем прошлое ДЗ и задаём новое'], a:3},
+  {id:'q13', q:'Когда и что заносим в Плутос (Тренинги админов)?', o:['Сразу после 2С, в течение 10 минут: саму 2С, «Домашнее задание» и «Предыдущее домашнее задание»','В конце рабочего дня все 2С одним списком','Сразу после 2С, но только новое ДЗ, предыдущее не указываем','Только 2С, ДЗ ведём в своих заметках'], a:0},
+  {id:'q14', q:'Какой тип тренинга выбираем в Плутосе?', o:['Всегда «Работа 2С»','«Работа 2С» — со штатом, «Практика стажеров» — со стажёрами, «Ротация» — при ротации','«Практика стажеров» — для всех, кто работает меньше месяца','Тип не важен, главное заполнить комментарий'], a:1},
+  {id:'q15', q:'Какая норма молчания на 2С?', o:['Не более 10% времени','Не более 20% времени','Не более 5% времени','Нормы нет'], a:2},
+  {id:'q16', q:'Что считается молчанием на 2С?', o:['Когда проводящий молчит, пока менеджер разговаривает с клиентом','Когда молчат все: менеджер не в диалоге и проводящий ничего не говорит','Когда клиент не берёт трубку','Когда менеджер слушает клиента'], a:1},
+  {id:'q17', q:'Какая норма разговоров не по теме?', o:['Не более 5%','Не более 30%','Нормы нет','Потолок 20%, цель 10%'], a:3},
+  {id:'q18', q:'Что делаем с записью занятий?', o:['Записываем все занятия, кроме практики стажёров в пн и вт, и в тот же день заливаем запись в Nextcloud','Записываем по запросу рук ОО','Заливаем записи раз в неделю, в пятницу','Запись не нужна, если занятие внесено в Плутос'], a:0},
+  {id:'q19', q:'2С по графику не может состояться (болезнь и т. п.). Что делать?', o:['Пропустить, норма пересчитается сама','Отметить в Плутосе как проведённую и провести позже','Заранее согласовать с рук ОО и перенести на ближайшие дни недели','Сообщить в конце недели в отчёте'], a:2},
+  {id:'q20', q:'Во время 2С у менеджера техническая проблема. Что делает проводящий?', o:['Отмечает в комментарии и продолжает 2С','Передаёт её ответственным или договаривается о передаче','Завершает 2С и переносит её','Просит менеджера решить вопрос самому после смены'], a:1}
+];
+function mtQ(id){ return MT_Q.filter(function(q){ return q.id===id; })[0] || null; }
+function mtNum(id){ return MT_Q.indexOf(mtQ(id)) + 1; }
+function mtShuf(a){ a = a.slice(); for(var i = a.length-1; i > 0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+/* новый порядок вариантов, не совпадающий с прошлым */
+function mtPerm(prev){ var p = mtShuf([0,1,2,3]); for(var k = 0; prev && k < 20 && p.join()===prev.join(); k++) p = mtShuf([0,1,2,3]); return p; }
+function mtKey(pid, dt){ return 'start-lk-mt-'+pid+'-'+dt; }
+function mtLoc(pid, dt){ try{ return JSON.parse(localStorage.getItem(mtKey(pid, dt)) || 'null'); }catch(e){ return null; } }
+function mtLocSet(pid, dt, st){ try{ localStorage.setItem(mtKey(pid, dt), JSON.stringify(st)); }catch(e){} }
+function mtDay(pid, dt){ var r = TM.mt[pid]; return (r && r.days && r.days[dt]) || null; }
+function mtDone(pid, dt){ var d = mtDay(pid, dt); if(d && d.done) return true; var l = mtLoc(pid, dt); return !!(l && l.done); }
+/* кому сейчас нужен тест: ответственный (СВ, рук, тренер), привязанный к своему входу; не администратор и не наблюдатель.
+   'wait' — ещё грузятся данные (не дольше 10 секунд, чтобы сбой загрузки не запер кабинет) */
+function mtNeed(){ if(S.ro || S.adm || (S.role!=='staff' && S.role!=='trainer')) return null;
+  if(!S.loaded.tmset || !S.loaded.tmmt){ if(!S.mtW0) S.mtW0 = Date.now(); if(Date.now()-S.mtW0 < 10000){ setTimeout(function(){ schedule(); }, 1000); return 'wait'; } }
+  if(!S.loaded.tmset) return null; var me = tmMe(); if(!me) return null; return mtDone(me.id, tmToday()) ? null : me; }
+function mtSave(pid, dt, rec){ var cur = clone(TM.mt[pid] || {}); var me = tmPerson(pid); cur.name = me ? me.name : (cur.name||''); cur.days = cur.days || {};
+  cur.days[dt] = rec; var lim = tmAdd(dt, -120); Object.keys(cur.days).forEach(function(k){ if(k < lim) delete cur.days[k]; });
+  TM.mt[pid] = cur; return tmSave('tmmt/'+pid, cur).catch(function(){}); }
+function mtRec(st){ var r = {start:st.start, rounds:st.round}; if(st.first) r.first = st.first; if(st.done) r.done = st.done; return r; }
+function mtScreen(me){
+  var b = brand(); var dt = tmToday(); var st = mtLoc(me.id, dt);
+  var card = function(inner){ return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-mt"><div class="login-card" style="max-width:640px;align-items:stretch">'+
+    '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>'+esc(me.name)+'</small></div></div>'+inner+
+    '<button class="linkbtn small" type="button" data-act="logout" style="align-self:center">Выйти из кабинета</button></div></div>'; };
+  if(!st || !st.list) return card('<div class="stack" style="gap:8px"><h1 id="h-mt">Доброе утро! Сначала тест по 2С</h1>'+
+    '<p style="margin:0;line-height:1.55">'+MT_Q.length+' вопросов, в каждом один верный ответ. Все ответы должны быть верными: вопросы с ошибкой повторятся в конце, варианты будут в другом порядке. Кабинет откроется после теста.</p></div>'+
+    '<button class="btn primary roll-btn" type="button" data-act="mt-start">Начать тест</button>');
+  if(st.phase==='res'){ var n = st.wrong.length;
+    return card('<div class="stack" style="gap:8px"><h1 id="h-mt">'+(st.round===1 ? 'Верно '+(st.list.length-n)+' из '+st.list.length : 'Ещё '+n+' '+plural(n,'ошибка','ошибки','ошибок'))+'</h1>'+
+      '<p style="margin:0;line-height:1.55">'+n+' '+plural(n,'вопрос','вопроса','вопросов')+' с ошибкой '+plural(n,'повторится','повторятся','повторятся')+' ещё раз, варианты ответов будут в другом порядке. Кабинет откроется, когда все ответы будут верными.</p></div>'+
+      '<button class="btn primary roll-btn" type="button" data-act="mt-again">Повторить '+plural(n,'вопрос','вопросы','вопросы')+' с ошибкой</button>'); }
+  var qid = st.list[st.i]; var q = mtQ(qid); var perm = st.perm[qid]; var sel = st.sel;
+  var opts = perm.map(function(oi, k){ var on = sel===oi;
+    return '<button type="button" class="btn'+(on?' primary':'')+'" data-act="mt-pick" data-o="'+oi+'" aria-pressed="'+on+'" style="justify-content:flex-start;text-align:left;white-space:normal;min-height:48px;line-height:1.4"><b style="margin-right:8px">'+'АБВГ'[k]+'.</b>'+esc(q.o[oi])+'</button>'; }).join('');
+  var pct = Math.round(st.i/st.list.length*100);
+  return card('<div class="stack" style="gap:6px"><span class="small muted">'+(st.round>1 ? 'Повтор ошибок · ' : '')+'Вопрос '+(st.i+1)+' из '+st.list.length+'</span><div class="progress"><i style="width:'+pct+'%"></i></div></div>'+
+    '<h1 id="h-mt" style="font-size:20px;line-height:1.35">'+esc(q.q)+'</h1><div class="stack" style="gap:8px">'+opts+'</div>'+
+    '<button class="btn primary roll-btn" type="button" data-act="mt-next"'+(sel==null?' disabled':'')+'>'+(st.i+1<st.list.length ? 'Дальше' : 'Завершить')+'</button>');
+}
+function mtWaitScreen(){ return '<div class="login"><div class="login-card"><p class="muted" style="margin:0">Загружаем кабинет…</p></div></div>'; }
+var MTA = {
+  'mt-start': function(){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var list = mtShuf(MT_Q.map(function(q){ return q.id; })); var perm = {};
+    list.forEach(function(id){ perm[id] = mtPerm(); }); var st = {list:list, perm:perm, i:0, ans:{}, round:1, start:Date.now(), phase:'q'};
+    mtLocSet(me.id, dt, st); render(); window.scrollTo(0,0); },
+  'mt-pick': function(el){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var st = mtLoc(me.id, dt); if(!st || st.phase!=='q') return;
+    st.sel = Number(el.dataset.o); mtLocSet(me.id, dt, st); render(); },
+  'mt-next': function(){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var st = mtLoc(me.id, dt); if(!st || st.phase!=='q' || st.sel==null) return;
+    st.ans[st.list[st.i]] = st.sel; delete st.sel; st.i++;
+    if(st.i >= st.list.length){
+      var wrong = st.list.filter(function(id){ return st.ans[id]!==mtQ(id).a; });
+      if(st.round===1) st.first = {ok:st.list.length-wrong.length, total:st.list.length, wrong:wrong};
+      if(wrong.length){ st.phase = 'res'; st.wrong = wrong; }
+      else { st.done = Date.now(); st.phase = 'done'; }
+      mtLocSet(me.id, dt, st); mtSave(me.id, dt, mtRec(st));
+      if(st.done) toast('Тест пройден'+(st.first ? ': с первого раза верно '+st.first.ok+' из '+st.first.total : '')+'. Хорошего дня!');
+    } else mtLocSet(me.id, dt, st);
+    render(); window.scrollTo(0,0); },
+  'mt-again': function(){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var st = mtLoc(me.id, dt); if(!st || st.phase!=='res') return;
+    st.round++; st.list = mtShuf(st.wrong); st.list.forEach(function(id){ st.perm[id] = mtPerm(st.perm[id]); delete st.ans[id]; }); st.i = 0; st.phase = 'q'; delete st.wrong;
+    mtLocSet(me.id, dt, st); render(); window.scrollTo(0,0); },
+  'tm-mt-day': function(el){ var n = Number(el.dataset.d); S.ui.mtDate = n ? tmAdd(S.ui.mtDate || tmToday(), n) : tmToday(); render(); }
+};
+/* «Тест по 2С» в «Сопровождении»: администратор и наблюдатель видят, кто прошёл утренний тест и где ошибались */
+function tmMtView(){
+  var dt = S.ui.mtDate || tmToday(); var today = dt===tmToday(); var self = tmMe();
+  var tm = function(t){ try{ return new Date(t).toLocaleTimeString('ru-RU', {timeZone:TM_TZ, hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; } };
+  var ppl = tmPeople().filter(function(p){ return p.active!==false && p.login && !(self && p.id===self.id); })
+    .sort(function(a,b){ return String(a.dept).localeCompare(String(b.dept)) || String(a.name).localeCompare(String(b.name), 'ru'); });
+  var cnt = {}, nDone = 0, nFirst = 0;
+  var rows = ppl.map(function(p){ var r = mtDay(p.id, dt);
+    var chip = r && r.done ? tmChip('Пройден в '+tm(r.done), 'ok') : r ? tmChip('Проходит', 'warn') : tmChip(today ? 'Ещё не проходил' : 'Не проходил', today ? '' : 'bad');
+    if(r && r.done) nDone++;
+    var fr = r && r.first; if(fr){ nFirst++; fr.wrong.forEach(function(id){ cnt[id] = (cnt[id]||0)+1; }); }
+    var wr = fr && fr.wrong.length ? '<details data-keep-open="mt-'+esc(p.id)+'-'+dt+'"><summary class="small" style="cursor:pointer">Ошибки: '+fr.wrong.map(mtNum).sort(function(a,b){ return a-b; }).join(', ')+'</summary><ol class="small" style="margin:6px 0 0;padding-left:20px">'+
+      fr.wrong.slice().sort(function(a,b){ return mtNum(a)-mtNum(b); }).map(function(id){ var q = mtQ(id); return q ? '<li value="'+mtNum(id)+'">'+esc(q.q)+'<br><span class="muted">Верно: '+esc(q.o[q.a])+'</span></li>' : ''; }).join('')+'</ol></details>' : '';
+    return '<tr><td><b>'+esc(p.name)+'</b><br><span class="small muted">'+esc(tmDeptName(p.dept))+' · '+esc(TM_ROLES[p.role]||'')+'</span></td><td>'+chip+'</td>'+
+      '<td>'+(fr ? '<b>'+fr.ok+' из '+fr.total+'</b>' : '—')+'</td><td>'+(r && r.done && r.rounds>1 ? (r.rounds-1)+' '+plural(r.rounds-1,'повтор','повтора','повторов') : (r && r.done ? 'без ошибок' : '—'))+'</td><td>'+wr+'</td></tr>'; }).join('');
+  var top = Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a] || mtNum(a)-mtNum(b); }).slice(0, 5);
+  var nav = '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-mt-day" data-d="-1" aria-label="Предыдущий день">←</button><b>'+tmDMY(dt)+'</b><button class="btn sm" type="button" data-act="tm-mt-day" data-d="1" aria-label="Следующий день">→</button>'+(today?'':'<button class="btn sm" type="button" data-act="tm-mt-day" data-d="0">Сегодня</button>')+'</div>';
+  return tmHead('Утренний тест по 2С', 'Каждое утро при первом входе ответственные проходят тест из '+MT_Q.length+' вопросов. Кабинет открывается, когда все ответы верные. «С первого раза» — сколько верных в первом круге.', nav)+
+    '<section class="card"><div class="row" style="gap:8px;flex-wrap:wrap">'+tmChip('Прошли: '+nDone+' из '+ppl.length, nDone===ppl.length && ppl.length ? 'ok' : '')+'</div>'+
+    (ppl.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Ответственный</th><th>Статус</th><th>С первого раза</th><th>Повторы</th><th>Ошибки в первом круге</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Нет ответственных со входом: добавьте логины в «Настройка → Ответственные и входы».</p>')+'</section>'+
+    (top.length ? '<section class="card"><h2 style="margin:0">Чаще всего ошибаются · '+tmDMY(dt)+'</h2><ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">'+top.map(function(id){ var q = mtQ(id); return '<li value="'+mtNum(id)+'">'+esc(q.q)+' — <b>'+cnt[id]+' из '+nFirst+'</b><br><span class="small muted">Верно: '+esc(q.o[q.a])+'</span></li>'; }).join('')+'</ol></section>' : '');
+}
+Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, PLA, PLA2, PLA3, MTA);
 Object.assign(TMC, TMC2, TMC5, PLC);
 Object.assign(A, TMA); Object.assign(CHANGE, TMC);
 
@@ -6357,7 +6470,7 @@ var RO_ACT = {};
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
- 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk tm-2c-day tm-2c-prob tm-2c-x tm-2c-who').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
+ 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk tm-2c-day tm-2c-prob tm-2c-x tm-2c-who tm-mt-day').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
 ('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
