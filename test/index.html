@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-17e';
+var BUILD = '2026-12-17f';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4656,7 +4656,9 @@ function tmSetGen(){ var m = tmMain(); var n = m.norms;
   /* список с замком: системные значения — чипами, ниже — только свои (решение 14.12) */
   var linesL = function(id, sys, arr, lbl, rows){ var lo = sys.map(function(s){ return s.toLowerCase(); }); var own = (arr||[]).filter(function(x){ return lo.indexOf(String(x).toLowerCase())<0; });
     return '<div class="field" style="flex:1 1 220px;min-width:0">'+esc(lbl)+'<div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0" title="Системные значения: на них опираются раздача, план 2С и проверки. Их нельзя удалить или переименовать.">'+sys.map(function(s){ return tmChip('🔒 '+s); }).join('')+'</div>'+tmTa(id, own.join('\n'), 'свои — по одному в строке', rows||3)+'</div>'; };
-  return '<section class="card"><h2>Нормы 2С в неделю, часов</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-n-tr', n.trainer, 'Тренер')+num('ts-n-ti', n.trainerIntern, 'Тренер, который ведёт стажировку')+num('ts-n-sv', n.sv, 'СВ')+num('ts-n-ruk', n.ruk, 'Руководитель')+'</div>'+
+  var mtOnNow = mtOn();
+  return '<section class="card" aria-labelledby="h-mt-sw"><div class="row" style="gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div class="stack" style="gap:4px;min-width:0;flex:1 1 320px"><h2 id="h-mt-sw" style="margin:0">Утренний тест по 2С</h2><p class="small muted" style="margin:0">'+(mtOnNow ? '<b style="color:var(--accent-ink)">Включён.</b> Ответственные в «Сопровождении» каждое утро читают материал и проходят тест, только потом открывается кабинет.' : '<b>Выключен.</b> Ответственные заходят в кабинет без материала и теста.')+'</p></div><button class="btn'+(mtOnNow?' outline':' primary')+'" type="button" data-act="tm-mt-toggle" aria-pressed="'+mtOnNow+'">'+(mtOnNow ? 'Выключить тест' : 'Включить тест всем')+'</button></div></section>'+
+    '<section class="card"><h2>Нормы 2С в неделю, часов</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-n-tr', n.trainer, 'Тренер')+num('ts-n-ti', n.trainerIntern, 'Тренер, который ведёт стажировку')+num('ts-n-sv', n.sv, 'СВ')+num('ts-n-ruk', n.ruk, 'Руководитель')+'</div>'+
     '<p class="hint" style="margin:0">Часы со стажёрами на практике идут в норму: пн–вт по '+tmFmtSum(m.adFull)+' ч на всю группу ответственного, ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого стажёра. Ротация: пн–вт общее занятие по '+tmFmtSum(m.rotFull)+' ч в день (в свободное время тренера, когда все ротанты на смене; остальное время — 2С), ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого ротанта.</p>'+
     '<div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-adf', m.adFull, 'Практика пн–вт, ч в день')+num('ts-ads', m.adShort, 'Практика и ротация ср–пт, ч на человека')+num('ts-rotf', m.rotFull, 'Ротация пн–вт, общее занятие, ч в день')+num('ts-slot', m.slot, 'Длина 2С, минут')+'</div></section>'+
     '<section class="card"><h2>Правила</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+num('ts-pass', m.pass, 'Проходной балл тестов и срезов, %')+num('ts-max', m.maxPerResp, 'Стажёров на практике на ответственного')+num('ts-fine', m.fine, 'Штраф за 2С без записи, USDT')+'</div></section>'+
@@ -6385,25 +6387,68 @@ function mtLocSet(pid, dt, st){ try{ localStorage.setItem(mtKey(pid, dt), JSON.s
 function mtDay(pid, dt){ var r = TM.mt[pid]; return (r && r.days && r.days[dt]) || null; }
 function mtDone(pid, dt){ var d = mtDay(pid, dt); if(d && d.done) return true; var l = mtLoc(pid, dt); return !!(l && l.done); }
 /* кому сейчас нужен тест: ответственный (СВ, рук, тренер), привязанный к своему входу; не администратор и не наблюдатель.
-   'wait' — ещё грузятся данные (не дольше 10 секунд, чтобы сбой загрузки не запер кабинет) */
+   'wait' — ещё грузятся данные (не дольше 10 секунд, чтобы сбой загрузки не запер кабинет).
+   17.12: только в развилке «Сопровождение» (тренеру в «Стажировке» тест не нужен) и только когда тест включён в Настройке (tmset/main.mtOn) */
+function mtOn(){ var m = (TM.set||{}).main || {}; return m.mtOn !== false; }
 function mtNeed(){ if(S.ro || S.adm || (S.role!=='staff' && S.role!=='trainer')) return null;
+  if(S.role==='trainer' && tmMode()!=='team') return null;
   if(!S.loaded.tmset || !S.loaded.tmmt){ if(!S.mtW0) S.mtW0 = Date.now(); if(Date.now()-S.mtW0 < 10000){ setTimeout(function(){ schedule(); }, 1000); return 'wait'; } }
-  if(!S.loaded.tmset) return null; var me = tmMe(); if(!me) return null; return mtDone(me.id, tmToday()) ? null : me; }
+  if(!S.loaded.tmset || !mtOn()) return null; var me = tmMe(); if(!me) return null; return mtDone(me.id, tmToday()) ? null : me; }
 function mtSave(pid, dt, rec){ var cur = clone(TM.mt[pid] || {}); var me = tmPerson(pid); cur.name = me ? me.name : (cur.name||''); cur.days = cur.days || {};
   cur.days[dt] = rec; var lim = tmAdd(dt, -120); Object.keys(cur.days).forEach(function(k){ if(k < lim) delete cur.days[k]; });
   TM.mt[pid] = cur; return tmSave('tmmt/'+pid, cur).catch(function(){}); }
 function mtRec(st){ var r = {start:st.start, rounds:st.round}; if(st.first) r.first = st.first; if(st.done) r.done = st.done; return r; }
+/* материал перед утренним тестом (Claude Doc «Второй стул (2С): подготовка к тесту», 17.12) */
+function mtMatTbl(head, rows){ return '<div class="table-wrap"><table style="min-width:0;font-size:14px"><thead><tr>'+head.map(function(h){ return '<th scope="col">'+esc(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+
+  rows.map(function(r){ return '<tr>'+r.map(function(c, i){ return '<td style="vertical-align:top;line-height:1.45">'+(i===0 ? '<b>'+esc(c)+'</b>' : esc(c))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'; }
+function mtMaterial(){ var p = function(t){ return '<p style="margin:0;line-height:1.55">'+t+'</p>'; }, h = function(t){ return '<h2 style="font-size:18px;margin:8px 0 0">'+esc(t)+'</h2>'; },
+    ul = function(a){ return '<ul style="margin:0;padding-left:20px;line-height:1.55">'+a.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>'; };
+  return '<div class="stack" style="gap:12px">'+
+    p('Второй стул нужен, чтобы улучшить качество работы и показатели менеджера. Здесь собрано всё, что нужно знать перед тестом: ход 2С по блокам, домашнее задание, нормы и учёт в Плутосе. В тесте 20 вопросов, в каждом один правильный ответ из четырёх.')+
+    h('Ход 2С по блокам')+p('2С состоит из четырёх блоков и всегда идёт в одном порядке: старт, наблюдение и разбор, обратная связь и практика, итог и ДЗ.')+
+    mtMatTbl(['Блок','Шаг','Что делает проводящий'], [
+      ['Старт','Запись','Включает запись и убеждается, что она идёт'],
+      ['Старт','Прошлое ДЗ','Проверяет ДЗ с прошлой 2С и проговаривает результат'],
+      ['Старт','Контакт и показатели','Говорит доброжелательно. Проговаривает план и факт или спрашивает, знает ли менеджер свой результат относительно плана'],
+      ['Старт','Цель 2С','Называет, какие показатели или зоны улучшаем и на чём сегодня акцент'],
+      ['Старт','Материалы и инструменты','Проверяет, какими алгоритмами, памятками и шаблонами пользуется менеджер и работают ли телефония, мессенджеры и доступы'],
+      ['Наблюдение и разбор','Наблюдение','Менеджер работает самостоятельно, проводящий по ходу отмечает конкретные ошибки в его диалогах'],
+      ['Наблюдение и разбор','Разбор диалога','Идёт по этапам алгоритма: вопросы, отработка возражений, мотивация, визуализация, фиксация договорённости, итог диалога'],
+      ['Обратная связь и практика','Обратная связь','Строит её по схеме: что сделано правильно → что неправильно → как надо было → что изменить в следующем диалоге'],
+      ['Обратная связь и практика','Правильный вариант','На ошибку показывает конкретную правильную формулировку или действие'],
+      ['Обратная связь и практика','Контроль применения','Следит, применил ли менеджер рекомендацию в следующих сделках, и реагирует на результат'],
+      ['Итог и ДЗ','Итог','Проговаривает: что проработали, какие ошибки выявили, что стало лучше, какие зоны остались, какие показатели должны измениться'],
+      ['Итог и ДЗ','Домашнее задание','Задаёт новое ДЗ']])+
+    p('Обратная связь только из критики или только из похвалы не считается обратной связью. Обязательно звучит, что было неправильно и как надо было сделать.')+
+    h('Домашнее задание')+p('ДЗ обязательно на каждой 2С: в начале проверяем прошлое, в конце задаём новое.')+
+    ul(['ДЗ конкретное и связано с проблемой, которую нашли на этой 2С.','В нём указан тип диалогов и количество или срок. Пример: «10 диалогов с мотивацией до пятницы».',
+      'Общие формулировки вроде «работать лучше» или «следовать алгоритму» домашним заданием не считаются.','Новое ДЗ и результат прошлого фиксируем в Плутосе, не в своих заметках.'])+
+    h('Нормы')+p('На записи 2С считают две вещи: сколько времени все молчали и сколько говорили не по теме.')+
+    mtMatTbl(['Показатель','Норма'], [['Молчание','Не более 5% времени'],['Разговоры не по теме','Потолок 20%, цель 10%']])+
+    p('Молчанием считается время, когда молчат все: менеджер не в диалоге и проводящий ничего не говорит. Когда менеджер разговаривает с клиентом, а проводящий слушает, это не молчание. Между звонками проводящий разбирает диалог или даёт рекомендации.')+
+    h('После 2С: Плутос и запись')+p('В течение 10 минут после 2С заносим её в Плутос, в раздел «Тренинги админов». Заполняем саму 2С и оба поля про ДЗ: «Домашнее задание» и «Предыдущее домашнее задание».')+
+    mtMatTbl(['С кем работали','Тип тренинга в Плутосе'], [['Сотрудник штата','Работа 2С'],['Стажёр','Практика стажеров'],['Сотрудник на ротации','Ротация']])+
+    p('Записываем все занятия, кроме практики стажёров в понедельник и вторник. Запись заливаем в Nextcloud в тот же день.')+
+    h('Нестандартные ситуации')+
+    ul(['2С по графику не может состояться (болезнь и т. п.): заранее согласуйте это с руководителем ОО и перенесите 2С на ближайшие дни недели.',
+      'У менеджера во время 2С техническая проблема: передайте её ответственным или договоритесь о передаче. Просто отметить проблему недостаточно.'])+
+    '</div>'; }
 function mtScreen(me){
   var b = brand(); var dt = tmToday(); var st = mtLoc(me.id, dt);
-  var card = function(inner){ return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-mt"><div class="login-card" style="max-width:640px;align-items:stretch">'+
+  var wide = !st || !st.list;
+  var card = function(inner){ return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-mt"><div class="login-card" style="max-width:'+(wide?'820':'640')+'px;align-items:stretch">'+
     '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>'+esc(me.name)+'</small></div></div>'+inner+
+    (S.role==='trainer' ? '<button class="linkbtn small" type="button" data-act="tm-mode" data-m="intern" style="align-self:center">← Вернуться в стажировку</button>' : '')+
     '<button class="linkbtn small" type="button" data-act="logout" style="align-self:center">Выйти из кабинета</button></div></div>'; };
-  if(!st || !st.list) return card('<div class="stack" style="gap:8px"><h1 id="h-mt">Доброе утро! Сначала тест по 2С</h1>'+
-    '<p style="margin:0;line-height:1.55">'+MT_Q.length+' вопросов, в каждом один верный ответ. Все ответы должны быть верными: вопросы с ошибкой повторятся в конце, варианты будут в другом порядке. Кабинет откроется после теста.</p></div>'+
-    '<button class="btn primary roll-btn" type="button" data-act="mt-start">Начать тест</button>');
+  if(!st || !st.list) return card('<div class="stack" style="gap:8px"><h1 id="h-mt">Доброе утро! Сначала материал и тест по 2С</h1>'+
+    '<p style="margin:0;line-height:1.55">Прочитайте материал, отметьте, что ознакомились, и приступайте к тесту. '+MT_Q.length+' вопросов, в каждом один верный ответ. Все ответы должны быть верными: вопросы с ошибкой повторятся в конце, варианты будут в другом порядке. Кабинет откроется после теста.</p></div>'+
+    '<section class="card" aria-label="Второй стул (2С): подготовка к тесту" style="padding:20px"><h2 style="font-size:20px;margin:0 0 12px">Второй стул (2С): подготовка к тесту</h2>'+mtMaterial()+'</section>'+
+    '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;line-height:1.45"><input type="checkbox" data-act="mt-ack"'+(S.mtAck?' checked':'')+' style="width:20px;height:20px;margin:1px 0 0;flex:none"> <span>Я ознакомился(-ась) с материалом</span></label>'+
+    '<button class="btn primary roll-btn" type="button" data-act="mt-start"'+(S.mtAck?'':' disabled')+'>Приступить к тесту</button>');
   if(st.phase==='res'){ var n = st.wrong.length;
     return card('<div class="stack" style="gap:8px"><h1 id="h-mt">'+(st.round===1 ? 'Верно '+(st.list.length-n)+' из '+st.list.length : 'Ещё '+n+' '+plural(n,'ошибка','ошибки','ошибок'))+'</h1>'+
       '<p style="margin:0;line-height:1.55">'+n+' '+plural(n,'вопрос','вопроса','вопросов')+' с ошибкой '+plural(n,'повторится','повторятся','повторятся')+' ещё раз, варианты ответов будут в другом порядке. Кабинет откроется, когда все ответы будут верными.</p></div>'+
+      '<details><summary class="small" style="cursor:pointer">Перечитать материал</summary><div style="margin-top:12px">'+mtMaterial()+'</div></details>'+
       '<button class="btn primary roll-btn" type="button" data-act="mt-again">Повторить '+plural(n,'вопрос','вопросы','вопросы')+' с ошибкой</button>'); }
   var qid = st.list[st.i]; var q = mtQ(qid); var perm = st.perm[qid]; var sel = st.sel;
   var opts = perm.map(function(oi, k){ var on = sel===oi;
@@ -6415,7 +6460,9 @@ function mtScreen(me){
 }
 function mtWaitScreen(){ return '<div class="login"><div class="login-card"><p class="muted" style="margin:0">Загружаем кабинет…</p></div></div>'; }
 var MTA = {
-  'mt-start': function(){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var list = mtShuf(MT_Q.map(function(q){ return q.id; })); var perm = {};
+  'mt-ack': function(el){ S.mtAck = !!el.checked; render(); },
+  'tm-mt-toggle': function(){ if(!tmAdmin()) return; var on = !mtOn(); tmSaveMain({mtOn:on}).then(function(){ toast(on ? 'Утренний тест включён для всех ответственных' : 'Утренний тест выключен'); render(); }); },
+  'mt-start': function(){ var me = mtNeed(); if(!me || me==='wait' || !S.mtAck) return; var dt = tmToday(); var list = mtShuf(MT_Q.map(function(q){ return q.id; })); var perm = {};
     list.forEach(function(id){ perm[id] = mtPerm(); }); var st = {list:list, perm:perm, i:0, ans:{}, round:1, start:Date.now(), phase:'q'};
     mtLocSet(me.id, dt, st); render(); window.scrollTo(0,0); },
   'mt-pick': function(el){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var st = mtLoc(me.id, dt); if(!st || st.phase!=='q') return;
@@ -6453,7 +6500,8 @@ function tmMtView(){
       '<td>'+(fr ? '<b>'+fr.ok+' из '+fr.total+'</b>' : '—')+'</td><td>'+(r && r.done && r.rounds>1 ? (r.rounds-1)+' '+plural(r.rounds-1,'повтор','повтора','повторов') : (r && r.done ? 'без ошибок' : '—'))+'</td><td>'+wr+'</td></tr>'; }).join('');
   var top = Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a] || mtNum(a)-mtNum(b); }).slice(0, 5);
   var nav = '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-mt-day" data-d="-1" aria-label="Предыдущий день">←</button><b>'+tmDMY(dt)+'</b><button class="btn sm" type="button" data-act="tm-mt-day" data-d="1" aria-label="Следующий день">→</button>'+(today?'':'<button class="btn sm" type="button" data-act="tm-mt-day" data-d="0">Сегодня</button>')+'</div>';
-  return tmHead('Утренний тест по 2С', 'Каждое утро при первом входе ответственные проходят тест из '+MT_Q.length+' вопросов. Кабинет открывается, когда все ответы верные. «С первого раза» — сколько верных в первом круге.', nav)+
+  return tmHead('Утренний тест по 2С', 'Каждое утро при первом входе в «Сопровождение» ответственные читают материал и проходят тест из '+MT_Q.length+' вопросов. Кабинет открывается, когда все ответы верные. «С первого раза» — сколько верных в первом круге.', nav)+
+    (mtOn() ? '' : '<section class="card" role="status"><p style="margin:0"><b>Тест сейчас выключен.</b> Включить его можно в «Настройке» → «Правила и списки».</p></section>')+
     '<section class="card"><div class="row" style="gap:8px;flex-wrap:wrap">'+tmChip('Прошли: '+nDone+' из '+ppl.length, nDone===ppl.length && ppl.length ? 'ok' : '')+'</div>'+
     (ppl.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Ответственный</th><th>Статус</th><th>С первого раза</th><th>Повторы</th><th>Ошибки в первом круге</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Нет ответственных со входом: добавьте логины в «Настройка → Ответственные и входы».</p>')+'</section>'+
     (top.length ? '<section class="card"><h2 style="margin:0">Чаще всего ошибаются · '+tmDMY(dt)+'</h2><ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">'+top.map(function(id){ var q = mtQ(id); return '<li value="'+mtNum(id)+'">'+esc(q.q)+' — <b>'+cnt[id]+' из '+nFirst+'</b><br><span class="small muted">Верно: '+esc(q.o[q.a])+'</span></li>'; }).join('')+'</ol></section>' : '');
