@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16z';
+var BUILD = '2026-12-17a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6124,13 +6124,15 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
   /* норма: 2С + практика/ротация не больше нормы ответственного — 2С сверх нормы не ставим (приоритет — стажёры/испытательные, потом самый низкий %) */
   var wk = tmWk(d, mon) || {}; var adL = plAdLoad(d, mon); var adSum = function(pid){ return ((adL.filter(function(x){ return x.pid===pid; })[0] || {}).hours || []).reduce(function(s, v){ return s + v; }, 0); };
   var budget = {}; Object.keys(people).forEach(function(pid){ budget[pid] = Math.max(0, Math.floor((tmNormOf(people[pid], wk) - adSum(pid)) * 60 / L)); }); var planned = {}; kept.forEach(function(s){ planned[s.resp] = (planned[s.resp]||0) + 1; });
+  /* решение 16.12: практика и ротация — тоже работа с людьми. Если они уже закрывают норму — 2С у ответственного нет совсем; обязательный минимум (1 / испытательным 3) можно ставить сверх нормы только в допуске +3 ч (правило 14.12) */
+  var budMax = {}; Object.keys(people).forEach(function(pid){ var n = tmNormOf(people[pid], wk), a = adSum(pid); budMax[pid] = a >= n ? 0 : Math.max(0, Math.floor((n + 3 - a) * 60 / L)); });
   /* 1) дни: свободные у обоих, сначала по шаблону (3 — пн/ср/пт), при одной встрече — где у ответственного меньше всего */
   /* порядок (решение 14.12): сначала стажёры и испытательные — все их встречи; потом весь штат — по одной (охват: с каждым хоть раз за неделю);
      потом повторы по кругу — от самого низкого %, каждому по одной сверху, и снова, пока есть часы (чтобы со всеми сидели равномерно) */
   var want = []; cand.forEach(function(c){ var av = days.filter(function(dt){ return ED[c.emp][dt] && RD[c.resp][dt]; });
     c.av = av; c.order = (pref[c.need] || pref[5]).map(function(i){ return days[i]; }).filter(function(dt){ return av.indexOf(dt)>=0; }); c.pick = kept.filter(function(s){ return s.emp===c.emp; }).map(function(s){ return s.date; }); c.over = 0; });
   /* решение 16.12: обязательный минимум (каждому 1, испытательным 3) ставится, даже если норма ответственного уже набрана; часы считаются оценкой — если по оценке места нет, берём самый свободный день, точное время проверит раскладка */
-  var req = function(c, spread){ if(c.pick.length >= c.need) return false;
+  var req = function(c, spread){ if(c.pick.length >= c.need) return false; if((planned[c.resp]||0) >= budMax[c.resp]){ c.over++; return false; }
     var o = c.order.filter(function(dt){ return c.pick.indexOf(dt)<0; }); if(spread) o.sort(function(x, y){ return used(c.resp, x) - used(c.resp, y); });
     var take = function(dt){ c.pick.push(dt); planned[c.resp] = (planned[c.resp]||0) + 1; load[c.resp+'|'+dt] = used(c.resp, dt) + 1; return true; };
     for(var i = 0; i < o.length; i++){ if(used(c.resp, o[i]) < cap(c.resp, o[i])) return take(o[i]); }
@@ -6138,10 +6140,10 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
   var byPct = function(a, b){ return a.pct - b.pct; }; var mornC = cand.filter(function(c){ return c.morning; }).sort(byPct), restC = cand.filter(function(c){ return !c.morning; }).sort(byPct);
   for(var ra = 1; ra <= 3; ra++) mornC.forEach(function(c){ if(c.pick.length===ra-1) req(c, ra>1); }); /* испытательные — по кругу до 3, чтобы один не съел норму руководителя */
   var allC = cand.slice().sort(byPct); for(var rr = 1; rr <= 5; rr++) allC.forEach(function(c){ if(c.pick.length===rr-1) req(c, true); });
-  cand.forEach(function(c){ c.full = c.order.filter(function(dt){ return c.pick.indexOf(dt)<0; }); c.pick.forEach(function(dt, i){ if(days.indexOf(dt)>=0) want.push({c:c, date:dt, cov:true}); }); });
+  cand.forEach(function(c){ c.full = c.order.filter(function(dt){ return c.pick.indexOf(dt)<0; }); c.pick.forEach(function(dt, i){ if(days.indexOf(dt)>=0) want.push({c:c, date:dt, cov:"min"}); }); });
   /* 2) время: по каждому ответственному и дню — сначала стажёры и испытательные, потом по % снизу; самое раннее свободное время */
   var slots = kept.slice(); var miss = [];
-  var place = function(c, dt, force){ var r = RD[c.resp][dt], e = ED[c.emp][dt]; if(!r || !e || r.full) return false; if(!force && slots.filter(function(o){ return o.resp===c.resp; }).length >= budget[c.resp]) return false; var mine = slots.filter(function(o){ return o.resp===c.resp && o.date===dt; }).map(function(o){ var a = tmMin(o.from); return [a, a+L]; });
+  var place = function(c, dt, force){ var r = RD[c.resp][dt], e = ED[c.emp][dt]; if(!r || !e || r.full) return false; var nR = slots.filter(function(o){ return o.resp===c.resp; }).length; if(!force && nR >= budget[c.resp]) return false; if(force==="min" && nR >= budMax[c.resp]) return false; var mine = slots.filter(function(o){ return o.resp===c.resp && o.date===dt; }).map(function(o){ var a = tmMin(o.from); return [a, a+L]; });
     for(var t = Math.max(r.start, e.from); t + L <= Math.min(r.to, e.to); t += 5){ var b = t + L;
       if(r.busy.some(function(x){ return plOver(t, b, x[0], x[1]); }) || e.busy.some(function(x){ return plOver(t, b, x[0], x[1]); })) continue;
       if(mine.some(function(x){ return plOver(t - PL_GAP, b + PL_GAP, x[0], x[1]); })) continue; if(!plWinOk(r.win, mine.concat([[t, b]]))) continue;
