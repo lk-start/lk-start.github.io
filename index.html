@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16u';
+var BUILD = '2026-12-16v';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5441,10 +5441,10 @@ function tm2cSum(d, mon){ var l = tm2cWeek(d, mon); var by = {}; var gp = tm2cGa
     (rows ? '<div class="table-wrap"><table><thead><tr><th>Проводит 2С</th><th>План → журнал</th><th>Записей</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">На этой неделе 2С нет.</p>')+
     (idle.length ? '<p class="small muted" style="margin:0">Без 2С на неделе: '+idle.map(function(id){ return esc(tmPName(id)||'—'); }).join(', ')+'</p>' : '')+'</section>'; }
 /* «Записать 2С»: плитки 2С по плану на выбранный день; клик — подставить дату, проводящего и сотрудника */
-function tm2cPick(d, date, by){ var gp = tm2cGap(d, tmMon(date)); var sl = gp.slots.filter(function(s){ return s.date===date && (!by || s.resp===by); }).sort(function(a, b){ return tmMin(a.from)-tmMin(b.from) || String(tmPName(a.resp)).localeCompare(String(tmPName(b.resp)), 'ru'); });
-  if(!sl.length) return '<p class="small muted" style="margin:0">'+(by ? 'У '+esc(String(tmPName(by)||'').split(' ')[0])+' на '+tmDM(date)+' 2С по плану нет — выберите сотрудника вручную.' : 'На '+tmDM(date)+' 2С по плану нет.')+'</p>';
+function tm2cPick(d, date, by){ var gp = tm2cGap(d, tmMon(date)); /* у администратора после клика по плитке — кнопка назад ко всем проводящим (16.12) */ var back = by && (tmAdmin() || !tmMe()) ? '<button class="btn sm" type="button" data-act="tm-2c-all">← Все проводящие</button>' : ''; var sl = gp.slots.filter(function(s){ return s.date===date && (!by || s.resp===by); }).sort(function(a, b){ return tmMin(a.from)-tmMin(b.from) || String(tmPName(a.resp)).localeCompare(String(tmPName(b.resp)), 'ru'); });
+  if(!sl.length) return '<p class="small muted" style="margin:0">'+(by ? 'У '+esc(String(tmPName(by)||'').split(' ')[0])+' на '+tmDM(date)+' 2С по плану нет — выберите сотрудника вручную.' : 'На '+tmDM(date)+' 2С по плану нет.')+'</p>'+back;
   var nd = sl.filter(function(s){ return gp.done[s.id]; }).length;
-  return '<div class="stack" style="gap:6px"><span class="small muted">2С по плану на '+tmDM(date)+(by ? '' : ' · все проводящие')+' — нажмите, чтобы заполнить форму · записано '+nd+' из '+sl.length+'</span><div class="jpl">'+sl.map(function(s){ var dn = !!gp.done[s.id]; var cur = f('tc-emp')===s.emp && f('tc-by')===s.resp;
+  return '<div class="stack" style="gap:6px"><div class="row between" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="small muted">2С по плану на '+tmDM(date)+(by ? ' · '+esc(String(tmPName(by)||'').split(' ')[0]) : ' · все проводящие')+' — нажмите, чтобы заполнить форму · записано '+nd+' из '+sl.length+'</span>'+back+'</div><div class="jpl">'+sl.map(function(s){ var dn = !!gp.done[s.id]; var cur = f('tc-emp')===s.emp && f('tc-by')===s.resp;
     return '<button type="button" class="jpt'+(dn?' done':gp.due(s)?' late':'')+(cur?' on':'')+'" data-act="tm-2c-pick" data-id="'+esc(s.id)+'"'+(dn?' disabled':'')+'><b>'+esc(s.from)+'</b><span>'+esc(tmEName(s.emp))+'</span>'+(by ? '' : '<span class="small muted">с '+esc(String(tmPName(s.resp)||'').split(' ')[0])+'</span>')+'<span class="small">'+(dn ? '✔ записано' : gp.due(s) ? 'прошла — не записано' : 'впереди')+'</span></button>'; }).join('')+'</div></div>'; }
 var TMA5 = {
   'tm-2c-save': function(){ var k = 'tc-'; var me = tmMe(); var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null;
@@ -5460,6 +5460,7 @@ var TMA5 = {
     var id = S.ui.tm2cEd || uid('c'); tmSave('tm2c/'+id, c).then(function(){ var keep = {}; keep[k+'date'] = S.form[k+'date']; keep[k+'by'] = S.form[k+'by']; tmClr(k); if(!ed){ if(keep[k+'date']) S.form[k+'date'] = keep[k+'date']; if(keep[k+'by']) S.form[k+'by'] = keep[k+'by']; } S.ui.tm2cEd = null; S.ui.tm2cSlot = null; toast(ed ? 'Запись изменена' : '2С записана'); render(); }); },
   'tm-2c-ed': function(el){ S.ui.tm2cEd = el.dataset.id; S.ui.tm2cSlot = null; tmClr('tc-'); S.ui.tmSub_2c = 'add'; render(); window.scrollTo(0,0); },
   'tm-2c-cancel': function(){ S.ui.tm2cEd = null; S.ui.tm2cSlot = null; tmClr('tc-'); render(); },
+  'tm-2c-all': function(){ ['tc-by','tc-emp','tc-slot','tc-time','tc-prev'].forEach(function(k){ delete S.form[k]; }); S.ui.tm2cSlot = null; render(); },
   'tm-2c-del': function(el){ S.ui.confirm = null; S.ui.tlm = null; tmDel('tm2c/'+el.dataset.id).then(function(){ render(); }); },
   'tm-2c-day': function(el){ S.ui.tlDay = el.dataset.d || ''; render(); },
   'tm-2c-prob': function(){ S.ui.tlProb = !S.ui.tlProb; render(); },
