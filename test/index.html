@@ -5237,7 +5237,7 @@ function tm2cView(){ var d = tmDept(); var mon = tmWeek(); var me = tmMe(); var 
 function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null; var k = 'tc-';
   var by = f(k+'by', ed ? ed.by : (me ? me.id : '')); var date = f(k+'date', ed ? ed.date : tmToday());
   var wk = tmWeekRows(d, tmMon(date)); var mineIds = Object.keys(wk).filter(function(id){ return wk[id].resp===by; });
-  var empOpts = mineIds.map(function(id){ return [id, tmEName(id)+' · ваша группа']; }).concat(tmEmpOpts(d, function(e){ return mineIds.indexOf(e.id)<0 && (e.status||'Работает')==='Работает'; }));
+  var empOpts = mineIds.map(function(id){ return [id, tmEName(id)+' · '+tmBrName(id)+' · ваша группа']; }).concat(tmEmpOpts(d, function(e){ return mineIds.indexOf(e.id)<0 && (e.status||'Работает')==='Работает'; }));
   var emp = f(k+'emp', ed ? ed.emp : (mineIds[0]||'')); if(S.form[k+'emp']==null && emp) S.form[k+'emp'] = emp;
   var prev = emp ? tm2cPrev(emp, date, ed ? ed.id : null) : null;
   var own = !emp || !wk[emp] || !wk[emp].resp || wk[emp].resp===by;
