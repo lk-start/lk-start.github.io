@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16b';
+var BUILD = '2026-12-16c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5720,6 +5720,8 @@ function plShell(){ var b = brand(); var d = tmDept();
 /* занятость ответственных адаптацией по дням (как в «Контроле норм»: пн–вт полный день на группу, ср–пт по 1 ч на стажёра) */
 /* кто у ответственного на адаптации и ротации по дням недели. Ротация: из «Сопровождение → Ротации» (trainer, start–end), а пока имён нет — число из «Смены и правила» (rotN на неделю) */
 function plRotOn(pid, dt){ return Object.keys(TM.rot).filter(function(k){ var r = TM.rot[k]; return r.trainer===pid && r.start && r.start<=dt && (r.end||r.start)>=dt && !(r.early && r.early.at && dt > r.early.at); }).map(function(k){ return TM.rot[k].emp; }); }
+/* ротант отмечен «не был» в этот день — его час у тренера свободен под 2С (решение 16.12) */
+function plRotAbsent(pid, eid, dt){ return Object.keys(TM.rot).some(function(k){ var r = TM.rot[k]; return r.trainer===pid && r.emp===eid && ((r.days||{})[dt]||{}).att==='не был'; }); }
 /* время занятия ротации, заданное вручную на день (tmrot.at[дата] = 'ЧЧ:ММ'), например по просьбе тренера — вместо расчёта свободного окна (решение 14.12) */
 function plRotFix(dt, emps){ var v = null; Object.keys(TM.rot).forEach(function(k){ var r = TM.rot[k]; if(v==null && r.at && r.at[dt] && emps.indexOf(r.emp)>=0) v = tmMin(r.at[dt]); }); return v; }
 function plRotN(mon, pid){ return +(((plSet().rotN||{})[mon]||{})[pid]) || 0; }
@@ -5727,7 +5729,7 @@ function plRotEmps(d, mon){ var days = tmWeekDays(mon).slice(0, 5); var out = []
 function plAdLoad(d, mon){ var m = tmMain(); var days = tmWeekDays(mon).slice(0, 5); var by = {};
   var get = function(p, dt){ by[p] = by[p] || {}; return by[p][dt] = by[p][dt] || {ad:[], rot:[], rotN:0}; };
   tmAdList(d, mon).forEach(function(a){ days.forEach(function(dt){ if(tmAdGone(a, dt)) return; var p = tmAdRespOn(a, dt); if(p) get(p, dt).ad.push(a.emp); }); });
-  tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).forEach(function(p){ var n = plRotN(mon, p.id); days.forEach(function(dt){ var r = plRotOn(p.id, dt); if(r.length) get(p.id, dt).rot = r; else if(n) get(p.id, dt).rotN = n; }); });
+  tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).forEach(function(p){ var n = plRotN(mon, p.id); days.forEach(function(dt){ var r0 = plRotOn(p.id, dt), r = r0.filter(function(e){ return !plRotAbsent(p.id, e, dt); }); if(r0.length){ if(r.length) get(p.id, dt).rot = r; } else if(n) get(p.id, dt).rotN = n; }); });
   return Object.keys(by).map(function(pid){ var day = {}; var h = days.map(function(dt, i){ var x = by[pid][dt] || {ad:[], rot:[], rotN:0}; x.n = x.ad.length + (x.rot.length || x.rotN); day[dt] = x; return !x.n ? 0 : i<2 ? (x.ad.length ? m.adFull : m.rotFull) : m.adShort*x.n; });
     var uniq = function(k){ return [].concat.apply([], days.map(function(dt){ return day[dt][k]; })).filter(function(v, i, a){ return a.indexOf(v)===i; }); };
     var ad = uniq('ad').map(tmEName), rot = uniq('rot').map(tmEName), rn = Math.max.apply(null, days.map(function(dt){ return day[dt].rotN; }));
