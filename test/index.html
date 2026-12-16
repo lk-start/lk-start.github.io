@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16w';
+var BUILD = '2026-12-16x';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6044,11 +6044,7 @@ function plRespView(){ var d = tmDept(); var ppl = tmPeople().filter(function(p)
     '<span>• Утром сначала стажёры и испытательные. Испытательные — к руководителям и тренерам своего проекта, «рост 20%», не меньше 3 встреч в неделю, утренние слоты.</span>'+
     '<span>• Не ставим 2С на обеды (сотрудника и ответственного), брифы, практику и вне смены. Последняя 2С заканчивается до конца смены сотрудника.</span>'+
     (PL_BRIEFS[d].length ? '<span>• Брифы пн, ср, пт по 30 мин: '+PL_BRIEFS[d].map(function(b){ return b[0]+' '+b[1]; }).join(', ')+'.</span>' : '')+'</div>'+
-    '<h3 style="margin:8px 0 0">Сколько 2С в неделю по % на старте</h3><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+
-    tmFld('ниже 50%', '<input id="pl-thr-lt50" class="input" data-keep type="number" min="0" max="7" value="'+esc(f('pl-thr-lt50', th.lt50))+'">', 110)+
-    tmFld('50–80%', '<input id="pl-thr-lt80" class="input" data-keep type="number" min="0" max="7" value="'+esc(f('pl-thr-lt80', th.lt80))+'">', 110)+
-    tmFld('80–100%', '<input id="pl-thr-lt100" class="input" data-keep type="number" min="0" max="7" value="'+esc(f('pl-thr-lt100', th.lt100))+'">', 110)+
-    '<button class="btn primary" type="button" data-act="pl-thr-save">Сохранить</button></div></section>'; }
+    '<h3 style="margin:8px 0 0">Сколько 2С в неделю</h3><div class="stack small" style="gap:4px"><span>• Каждому из группы ниже 100% — хотя бы одна 2С за неделю; испытательным — не меньше 3.</span><span>• Дальше повторы по очереди: первым — у кого % ниже всех, по кругу, пока не закрыта норма ответственного.</span><span>• Ответственный всю неделю работает только со своей группой. Не хватает своих на смене — повторы своих; не выходит и так — из резерва своего проекта и бренда.</span></div></section>'; }
 /* ---------- этап 2: черновик плана 2С по правилам «Как заполнять» + правки ----------
    черновик хранится в tmimp/draft-<отдел>-<пн>: {kind:'draft', dept, mon, slots:[{id,date,resp,emp,from,to,auto}], at} */
 var PL_GAP = 20, PL_SV_OFF = 45, PL_WIN = 45;
@@ -6064,8 +6060,9 @@ function plOver(a, b, c, e){ return a < e && c < b; }
 /* сколько встреч в неделю: по % на старте; испытательным — не меньше 3 */
 /* % на старт; если нет — считаем 0% (решение 14.12) */
 function plPct(r){ var p = r && r.start; return (p==null || p==='' || isNaN(p)) ? 0 : +p; }
-function plNeed(d, mon, eid){ var r = (tmWeekRows(d, mon)||{})[eid] || {}; var p = plPct(r); if(p >= 100) return 0; var t = plThr();
-  var n = p < 50 ? t.lt50 : p < 80 ? t.lt80 : t.lt100; if(plIsProb(plCat(d, mon, eid))) n = Math.max(n, 3); return Math.min(5, n); }
+/* решение 16.12: порогов по % больше нет — каждому ниже 100% одна 2С, испытательным 3; остальное — повторы по кругу от низкого % до нормы ответственного */
+function plNeed(d, mon, eid){ var r = (tmWeekRows(d, mon)||{})[eid] || {}; var p = plPct(r); if(p >= 100) return 0;
+  return plIsProb(plCat(d, mon, eid)) ? 3 : 1; }
 /* занятость ответственного на день: смена, обед, брифы, практика (часы) */
 function plRespDay(d, mon, p, dt){ var sh = plRespShift(p, dt); if(!sh || sh.off) return null; var c = plRespCfg(p) || {};
   var start = sh.from + (p.role==='trainer' ? 0 : PL_SV_OFF); var busy = sh.busy.map(function(r){ return [r[0], r[1], 'обед']; }).concat(plBriefs(d, dt, plProj(p.projects)));
@@ -6232,7 +6229,7 @@ function plDraftView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekD
   var etab = '<section class="card"><h2>Сотрудники в плане</h2><div class="table-wrap"><table><thead><tr><th>Сотрудник</th><th>Категория</th><th>% старт</th><th>Ответственный</th><th>Нужно</th><th>Стоит</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+'</th>'; }).join('')+'</tr></thead><tbody>'+er.map(function(x){
       var short = x.need!=null && x.n < x.need; return '<tr><td>'+tmEmpLink(x.e)+'</td><td class="small">'+esc(plCat(d, mon, x.e))+'</td><td>'+(plPct(x.r)===0 && (x.r.start==null || x.r.start==='') ? '<span class="muted" title="% на старт нет — считаем 0%">0% (нет)</span>' : tmPct(x.r.start))+'</td><td class="small">'+esc(tmPName(x.r.resp)||'—')+'</td><td>'+(x.need==null ? tmChip('нет %','warn') : x.need)+'</td><td>'+(short ? tmChip(x.n+'', 'bad') : tmChip(x.n+'', x.n ? 'ok' : ''))+(x.fill ? ' <span class="small muted">+'+x.fill+' до нормы</span>' : '')+'</td>'+
         days.map(function(dt){ var ss = slots.filter(function(o){ return o.emp===x.e && o.date===dt; }); var s = ss[0]; var sh = plEmpShift(x.e, dt); return '<td class="small">'+(s ? ss.map(function(o){ return '<b>'+esc(o.from)+'</b>'; }).join('<br>') : sh && !sh.off ? '<span class="muted">·</span>' : '<span class="muted">вых</span>')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'+
-    '<p class="hint" style="margin:0">«Нужно» — по % на старте: ниже 50% — '+plThr().lt50+', 50–80% — '+plThr().lt80+', 80–100% — '+plThr().lt100+' (испытательным не меньше 3). Если у ответственного норма не закрыта, черновик добавляет 2С с людьми из группы ответственного ниже 100%, начиная с самого низкого % («+N до нормы»). От 100% и стажёры на практике в план не входят. «вых» — у сотрудника нет смены.</p></section>';
+    '<p class="hint" style="margin:0">«Нужно» — каждому ниже 100% одна 2С за неделю, испытательным 3. Дальше, пока норма ответственного не закрыта, черновик добавляет повторы по кругу с людьми его группы — первым у кого % ниже всех («+N до нормы»). От 100% и стажёры на практике в план не входят. «вых» — у сотрудника нет смены.</p></section>';
   /* сводка по ответственным: часы 2С + практика к норме */
   var w = tmWk(d, mon) || {}; var ad = plAdLoad(d, mon);
   var rtab = '<section class="card"><h2>Ответственные: нормы</h2><div class="table-wrap"><table><thead><tr><th>Ответственный</th><th>2С</th><th>Практика</th><th>Итого / норма</th>'+days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+'</th>'; }).join('')+'</tr></thead><tbody>'+ppl.map(function(p){
