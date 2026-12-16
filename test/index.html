@@ -894,7 +894,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16k';
+var BUILD = '2026-12-16l';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5151,7 +5151,7 @@ function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().s
       var cls = at==='не был' ? 'no' : HM[hm] ? hm : '';
       var ab = can && dt<=today ? '<span class="rtd-a">'+['был','не был'].map(function(v){ return '<button type="button" class="attm'+(at===v ? (v==='был' ? ' yes' : ' no') : '')+'" data-act="tm-rot-att" data-id="'+esc(r.id)+'" data-d="'+dt+'" data-v="'+v+'" aria-pressed="'+(at===v)+'">'+v+'</button>'; }).join('')+'</span>' : '';
       out.push('<div class="rtd'+(dt===today?' now':dt<today?' past':'')+(sel?' sel':'')+(cls?' h-'+cls:'')+'"'+(dt===today?' aria-current="date"':'')+'><span class="rtd-d">'+TM_DAYS[tmWd(dt)]+' '+tmDM(dt)+(dt===today?'<span class="rtd-x"> · сегодня</span>':'')+'</span>'+
-        (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(rd ? 'нет окна' : 'нет смены')+'</span>')+(kind?'<span class="rtd-k">'+kind+'</span>':'')+'<span class="rtd-w">с '+esc(String(p.name).split(' ')[0])+'</span>'+(man?'<span class="rtd-m">вручную</span>':'')+
+        (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(at==='не был' ? 'занятия нет' : rd ? 'нет окна' : 'нет смены')+'</span>')+(kind?'<span class="rtd-k">'+kind+'</span>':'')+'<span class="rtd-w">с '+esc(String(p.name).split(' ')[0])+'</span>'+(man?'<span class="rtd-m">вручную</span>':'')+
         (at==='не был' ? '<span class="rtd-h">✖ не был</span>' : at==='опоздал' ? '<span class="rtd-h" style="color:var(--warn-ink)">⏱ опоздал</span>' : '')+(HM[hm] && at!=='не был' ? '<span class="rtd-h">'+HM[hm]+'</span>' : '')+ab+
         (ed ? '<button type="button" class="attm" data-act="tm-rot-at" data-id="'+esc(r.id)+'" data-d="'+dt+'" aria-expanded="'+(sel?'true':'false')+'" title="Изменить время занятия" style="margin-top:3px">время</button>' : '')+'</div>'); }
     return out.length ? '<div class="rtg" role="group" aria-label="Время занятий по дням">'+out.join('')+'</div>' : ''; };
