@@ -894,7 +894,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16m';
+var BUILD = '2026-12-16n';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4998,7 +4998,7 @@ function tmAdFixPlan(id, patch){ var a0 = TM.ad[id]; if(!a0) return null; var d 
         var bad = plCheck(d, mon, s, act()).filter(function(x){ return /практика|ротация/.test(x); }); if(!bad.length) return;
         var rd = plRespDay(d, mon, p, dt); var t0 = rd ? rd.start : 0; if(dt===today) t0 = Math.max(t0, nowM + 15); t0 = Math.ceil(t0/5)*5; var to = '';
         if(rd) for(var t = t0; t + L <= rd.to; t += 5){ if(!plCheck(d, mon, Object.assign({}, s, {from:tmHm(t), to:tmHm(t+L)}), act()).length){ to = tmHm(t); break; } }
-        if(to){ ch.push({k:'move', s:clone(s), to:to, why:'в '+s.from+' у '+pn+' час практики с '+nmE}); s.note = (s.note ? s.note+'; ' : '')+'перенесена с '+s.from+': практика '+nmE+' у '+pn; s.from = to; s.to = tmHm(tmMin(to)+L); }
+        if(to){ ch.push({k:'move', s:clone(s), to:to, why:'пересекается с часом практики '+nmE}); s.note = (s.note ? s.note+'; ' : '')+'перенесена с '+s.from+': практика '+nmE+' у '+pn; s.from = to; s.to = tmHm(tmMin(to)+L); }
         else { ch.push({k:'cancel', s:clone(s), why:'пересекается с практикой '+nmE+', свободного времени в этот день нет'}); s.cancel = true; s.note = (s.note ? s.note+'; ' : '')+'снята: пересекалась с практикой '+nmE; } }); });
       /* 2) норма за неделю */
       var norm = tmNormOf(p, w); var ld = plAdLoad(d, mon).filter(function(x){ return x.pid===pid; })[0]; var adH = days.map(function(dt, i){ return ld ? ld.hours[i] || 0 : 0; });
@@ -5009,7 +5009,7 @@ function tmAdFixPlan(id, patch){ var a0 = TM.ad[id]; if(!a0) return null; var d 
         var cand = act().filter(function(s){ var i = days.indexOf(s.date); return s.resp===pid && i>=0 && fut(s) && dayH(s.date, i) - Math.max(0, tmMin(s.to)-tmMin(s.from))/60 >= min - 1e-9; });
         if(!cand.length) break; var cnt = function(e){ return act().filter(function(x){ return x.emp===e; }).length; };
         cand.sort(function(x, y){ var px = plPct(rows[x.emp]) >= 100 ? 0 : 1, py = plPct(rows[y.emp]) >= 100 ? 0 : 1; return (px - py) || (cnt(y.emp) - cnt(x.emp)) || (plPct(rows[y.emp]) - plPct(rows[x.emp])) || (x.date < y.date ? 1 : x.date > y.date ? -1 : 0); });
-        var s = cand[0]; var pc = plPct(rows[s.emp]); ch.push({k:'cancel', s:clone(s), why:'норма '+pn+' '+tmFmtSum(norm)+' ч/нед'+(pc >= 100 ? ', план '+tmPct(pc) : cnt(s.emp) > 1 ? ', у сотрудника 2С на неделе: '+cnt(s.emp) : '')});
+        var s = cand[0]; var pc = plPct(rows[s.emp]); var why = 'сверх нормы ответственного '+tmFmtSum(norm)+' ч/нед'+(pc >= 100 ? ', план '+tmPct(pc) : cnt(s.emp) > 1 ? ', у сотрудника 2С на неделе: '+cnt(s.emp) : ''); var mv = ch.filter(function(c){ return c.k==='move' && c.s.id===s.id; })[0]; if(mv){ mv.k = 'cancel'; mv.why = why+'; пересекалась с практикой'; s.from = mv.s.from; s.to = mv.s.to; s.note = mv.s.note || ''; } else ch.push({k:'cancel', s:clone(s), why:why});
         s.cancel = true; s.note = (s.note ? s.note+'; ' : '')+'снята: норма '+pn+' '+tmFmtSum(norm)+' ч/нед (практика '+nmE+')'; }
       if(t1 > norm) info.push(pn+': после правок '+tmFmtSum(tot())+' ч'+(tot() > norm ? ' — прошедшие дни и минимум '+tmFmtSum(min)+' ч в день уже не уменьшить' : '')); });
   } finally { TM.ad[id] = keep; }
