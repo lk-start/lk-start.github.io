@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-17a';
+var BUILD = '2026-12-17b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4800,8 +4800,9 @@ function twAutoDist(d, mon){ var rows = tmWeekRows(d, mon); var w = tmWk(d, mon)
     if((e.status||'Работает')==='Уволен') return false; if(adE.indexOf(id)>=0 || /ротац|адапт/i.test(r.cat||'')){ out.keep.push(id); return false; }
     if((r.cat||e.cat)==='Резерв' || (r.start!=null && r.start>=100)){ out.assign[id] = ''; return false; } return true; })
     .map(function(id){ return {id:id, e:TM.emp[id]||{}, need:plNeed(d, mon, id) || 1, pct:plPct(rows[id]), prob:plIsProb(plCat(d, mon, id))}; }).sort(function(a, b){ return a.pct - b.pct; });
-  todo.filter(function(x){ return x.prob; }).forEach(function(x){ var c = people.filter(function(p){ return (p.role==='ruk' || p.role==='trainer') && twCan(p, x.e); }); /* испытательные — руководителям и тренерам своего проекта (решение 16.12) */ if(c.length){ give(x.id, pick(c, x.e, x.need), x.need); x.done = true; } });
-  todo.filter(function(x){ return !x.done; }).forEach(function(x){ var c = people.filter(function(p){ return twCan(p, x.e); }); if(c.length) give(x.id, pick(c, x.e, x.need), x.need); else { out.none.push(x.id); out.assign[x.id] = ''; } });
+  /* решение 16.12: людей не даём тому, у кого практика/ротация уже закрывают норму (свободно 0 ч) — передавать посреди недели потом нельзя */
+  todo.filter(function(x){ return x.prob; }).forEach(function(x){ var c = people.filter(function(p){ return (p.role==='ruk' || p.role==='trainer') && twCan(p, x.e) && R[p.id].budget > 0; }); /* испытательные — руководителям и тренерам своего проекта (решение 16.12) */ if(c.length){ give(x.id, pick(c, x.e, x.need), x.need); x.done = true; } });
+  todo.filter(function(x){ return !x.done; }).forEach(function(x){ var c = people.filter(function(p){ return twCan(p, x.e) && R[p.id].budget > 0; }); if(c.length) give(x.id, pick(c, x.e, x.need), x.need); else { out.none.push(x.id); out.assign[x.id] = ''; } });
   return out; }
 function twAutoCard(d, mon){ var A = S.ui.twAuto; if(!A || A.mon!==mon || A.d!==d) return ''; var rows = tmWeekRows(d, mon); var R = A.R; var L = tmMain().slot || 60;
   var nCh = Object.keys(A.assign).filter(function(id){ return (rows[id]||{}).resp !== A.assign[id] && !(!(rows[id]||{}).resp && !A.assign[id]); }).length;
@@ -4811,7 +4812,7 @@ function twAutoCard(d, mon){ var A = S.ui.twAuto; if(!A || A.mon!==mon || A.d!==
     return '<div class="adr" style="align-items:flex-start"><div style="flex:0 0 220px"><b>'+esc(tmPName(k))+'</b><div class="small muted">'+esc(role[r.p.role]+' · '+(r.p.projects||''))+'</div><div class="small '+(over?'bad-ink':'muted')+'">нужно 2С: '+r.need+' · свободно: '+r.budget+' ч</div></div><div style="flex:1 1 300px">'+
       (r.ids.length ? r.ids.map(function(id){ var e = TM.emp[id]||{}; var was = (rows[id]||{}).resp; var cat = plCat(d, mon, id);
         return '<div class="small">'+esc(tmEName(id))+' <span class="muted">· '+esc([twIsK24(e)?'К24':'Алем', e.project||'без проекта', tmPct(plPct(rows[id])), plIsProb(cat)?'испыт.':''].filter(Boolean).join(' · '))+'</span>'+(was!==k ? ' '+tmChip(was ? 'было: '+tmPName(was).split(' ')[0] : 'новый', 'warn') : '')+'</div>'; }).join('') : '<span class="small muted">никого</span>')+'</div></div>'; }).join('');
-  var none = A.none.length ? '<p class="small bad-ink" style="margin:6px 0 0">Некому отдать (нет подходящего ответственного по проекту/бренду): '+esc(A.none.map(tmEName).join(', '))+'</p>' : '';
+  var none = A.none.length ? '<p class="small bad-ink" style="margin:6px 0 0">Некому отдать (нет ответственного по проекту/бренду со свободными часами — у кого практика закрывает норму, людей не получает): '+esc(A.none.map(tmEName).join(', '))+'</p>' : '';
   var over = ks.filter(function(k){ return R[k].need > R[k].budget; }); var ovTxt = over.length ? '<p class="small muted" style="margin:6px 0 0">Где «нужно» больше «свободно» — план 2С поставит только сколько влезает в норму, остальное покажет в «Не поместилось».</p>' : '';
   return '<section class="card" style="border-color:var(--amber)"><h2>Раздать автоматически — предпросмотр</h2><p class="hint" style="margin:0 0 8px">Практика и ротация уже стоят и не меняются. Испытательные — руководителям и тренерам своего проекта, штат — всем по проекту и бренду, поровну по свободным часам и числу людей. Резерв — без ответственного. Изменится: '+nCh+' '+plural(nCh,'строка','строки','строк')+'.</p>'+blk+none+ovTxt+
     '<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-act="tw-auto-ok">Применить</button><button class="btn" type="button" data-act="tw-auto-no">Отмена</button></div><p class="hint" style="margin:6px 0 0">После «Применить» пересоберите план в «План 2С» — встречи там пока стоят по старым ответственным.</p></section>'; }
