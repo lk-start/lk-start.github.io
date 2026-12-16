@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16v';
+var BUILD = '2026-12-16w';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6089,6 +6089,26 @@ function plCheck(d, mon, s, slots){ var L = tmMain().slot || 60; var a = tmMin(s
   var same = slots.filter(function(o){ return o.id!==s.id && o.emp===s.emp && o.date===s.date; }); if(same.length > 2 || (same.length && !s.rep && !same.some(function(o){ return o.rep; }))) out.push('у сотрудника уже есть 2С в этот день'); else if(same.some(function(o){ var oa = tmMin(o.from); return plOver(a - PL_GAP, b + PL_GAP, oa, oa + L); })) out.push('две 2С сотрудника подряд — нужен перерыв 20 мин'); /* до 3 встреч в день с одним человеком (решение 16.12) */
   return out; }
 /* ---------- сборка черновика ---------- */
+/* решение 16.12: у одного ответственного в один день две 2С с одним сотрудником подряд не ставим. Если стоят подряд — меняем время местами
+   с другой 2С того же ответственного в тот же день (слоты и их число не меняются), только если оба сотрудника по сменам, обедам и перерыву 20 мин могут в новое время */
+function plSpread(d, slots, fromDt){ var L = tmMain().slot || 60; var moved = [], stuck = [];
+  var ok = function(s, from){ var e = plEmpDay(d, s.emp, s.date); if(!e) return false; var a = tmMin(from), b = a + L; if(a < e.from || b > e.to) return false;
+    if(e.busy.some(function(x){ return plOver(a, b, x[0], x[1]); })) return false;
+    return !slots.some(function(o){ return o!==s && !o.cancel && o.emp===s.emp && o.date===s.date && plOver(a - PL_GAP, b + PL_GAP, tmMin(o.from), tmMin(o.from) + L); }); };
+  var srt = function(g){ g.sort(function(a, b){ return tmMin(a.from) - tmMin(b.from); }); };
+  var pairs = function(g){ srt(g); var n = 0; for(var i = 1; i < g.length; i++) if(g[i].emp===g[i-1].emp) n++; return n; };
+  var groups = {}; slots.forEach(function(s){ if(s.cancel || (fromDt && s.date < fromDt)) return; var k = s.resp+'|'+s.date; (groups[k] = groups[k] || []).push(s); });
+  Object.keys(groups).forEach(function(k){ var g = groups[k]; var was = {}; g.forEach(function(s){ was[s.id] = s.from; });
+    for(var guard = 0; guard < 30; guard++){ var before = pairs(g); if(!before) break; var better = false;
+      for(var i = 1; i < g.length && !better; i++){ if(g[i].emp!==g[i-1].emp) continue;
+        for(var side = 0; side < 2 && !better; side++){ var s = g[side ? i-1 : i];
+          for(var j = 0; j < g.length && !better; j++){ var t = g[j]; if(t===s || t.emp===s.emp) continue; var sf = s.from, st = s.to, tf = t.from, tt = t.to;
+            if(!ok(s, tf) || !ok(t, sf)) continue; s.from = tf; s.to = tt; t.from = sf; t.to = st;
+            if(pairs(g) < before) better = true; else { t.from = tf; t.to = tt; s.from = sf; s.to = st; } } } }
+      if(!better) break; }
+    srt(g); for(var i = 1; i < g.length; i++) if(g[i].emp===g[i-1].emp) stuck.push({resp:g[i].resp, date:g[i].date, emp:g[i].emp, from:g[i-1].from, to:g[i].from});
+    g.forEach(function(s){ if(was[s.id]!==s.from) moved.push({id:s.id, resp:s.resp, date:s.date, emp:s.emp, from:was[s.id], to:s.from}); }); });
+  return {moved:moved, stuck:stuck}; }
 /* fromDt (решение 14.12): собрать только с этого дня; встречи раньше него берутся из «Плана 2С» как есть и засчитываются в норму и охват */
 function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return (abs||[]).some(function(x){ return x.who===who && x.id===id && dt>=x.from && dt<=(x.to||'9999-12-31'); }); }; var L = tmMain().slot || 60; var days = tmWeekDays(mon).slice(0, 5).filter(function(dt){ return !fromDt || dt >= fromDt; });
   var keptAll = fromDt ? ((tmWk(d, mon) || {}).sched || []).filter(function(s){ return s.date < fromDt; }).map(function(s){ return {id:s.id || uid('d'), date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, auto:false, keep:true, note:s.note || '', cancel:!!s.cancel, rep:!!s.rep, res:!!s.res}; }) : [];
@@ -6165,7 +6185,8 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
         for(var j = 0; j < pool.length && !ok; j++){ var c = pool[j]; var k = slots.filter(function(o){ return o.emp===c.emp && o.date===dt; }).length; if(k >= pass) continue; if(place(c, dt)){ slots[slots.length-1].fill = true; if(k) slots[slots.length-1].rep = true; ok = true; } } }
       if(!ok) break; }
     if(hrs() < norm) short.push({pid:pid, h:hrs(), norm:norm, pool:pool.length}); });
-  return {kind:'draft', dept:d, mon:mon, slots:slots.concat(keptAll.filter(function(s){ return s.cancel; })), miss:miss, short:short, dshort:dshort, at:Date.now(), fromDt:fromDt || ''}; }
+  var spr = plSpread(d, slots, fromDt); /* 5) не ставить подряд одного человека (16.12) */
+  return {kind:'draft', dept:d, mon:mon, slots:slots.concat(keptAll.filter(function(s){ return s.cancel; })), miss:miss, short:short, dshort:dshort, stuck:spr.stuck, at:Date.now(), fromDt:fromDt || ''}; }
 /* ---------- экран черновика ---------- */
 /* с какого дня собирать: по умолчанию на текущей неделе — с завтра, если «План 2С» уже есть (решение 14.12) */
 function plFromOpts(mon){ return tmWeekDays(mon).slice(1, 5); }
@@ -6221,7 +6242,7 @@ function plDraftView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekD
   var dshortC = (dr.dshort||[]).length ? '<section class="card"><h2>Меньше нормы в день ('+dr.dshort.length+')</h2><p class="small muted" style="margin:0 0 6px">Правило: каждый рабочий день у ответственного не меньше нормы/5 — 2С вместе с практикой и ротацией. Не хватает своих людей — добираем из резерва того же проекта и бренда.</p><div class="stack small" style="gap:2px">'+dr.dshort.map(function(x){ return '<span>• <b>'+esc(tmPName(x.pid))+'</b>, '+TM_DAYS[tmWd(x.dt)]+' '+tmDM(x.dt)+': '+tmH(x.h)+' из '+tmH(x.min)+' — '+(x.pool ? 'нет общего свободного времени с людьми группы ниже 100%' : 'в группе нет людей ниже 100%')+(x.res ? ' и с резервом ('+x.res+' чел.)' : ' и в резерве нет подходящих людей')+'</span>'; }).join('')+'</div></section>' : '';
   var shortC = (dr.short||[]).length ? '<section class="card"><h2>Норма не закрыта ('+dr.short.length+')</h2><div class="stack small" style="gap:2px">'+dr.short.map(function(x){ return '<span>• <b>'+esc(tmPName(x.pid))+'</b>: '+tmH(x.h)+' из '+x.norm+' ч — '+(x.pool ? 'свободных окон больше нет — ни у ответственного, ни у людей группы ниже 100%' : 'в группе нет людей ниже 100% с % на старт')+'</span>'; }).join('')+'</div></section>' : '';
   var nbad = Object.keys(bad).length;
-  return head+build+(nbad ? '<section class="card" style="border-color:#e5484d"><b>2С с ошибками: '+nbad+'</b><span class="small muted"> — красные на шкале; дни с ошибками помечены ⚠.</span></section>' : '')+plApproveCard(d, mon, dr, nbad)+plAbsCard(d, mon, dr)+tabs+grid+edit+shortC+dshortC+miss+etab+rtab; }
+  return head+build+(nbad ? '<section class="card" style="border-color:#e5484d"><b>2С с ошибками: '+nbad+'</b><span class="small muted"> — красные на шкале; дни с ошибками помечены ⚠.</span></section>' : '')+plApproveCard(d, mon, dr, nbad)+plAbsCard(d, mon, dr)+tabs+grid+edit+shortC+dshortC+((dr.stuck||[]).length ? '<section class="card"><h2>Подряд с одним человеком ('+dr.stuck.length+')</h2><p class="small muted" style="margin:0 0 6px">Правило: у ответственного в один день две 2С с одним сотрудником подряд не ставим. Здесь развести не удалось — других людей на смене в это время нет. Поправьте вручную.</p>'+dr.stuck.map(function(x){ return '<span class="small">'+TM_DAYS[tmWd(x.date)]+' '+tmDM(x.date)+' · '+esc(tmPName(x.resp))+' → '+esc(tmEName(x.emp))+' '+esc(x.from)+' и '+esc(x.to)+'</span>'; }).join('<br>')+'</section>' : '')+miss+etab+rtab; }
 /* ближайшее свободное время для слота у этого ответственного в этот день */
 function plFreeTime(d, mon, s, slots){ var L = tmMain().slot || 60; var p = tmPerson(s.resp); if(!p) return ''; var r = plRespDay(d, mon, p, s.date), e = plEmpDay(d, s.emp, s.date); if(!r || !e) return '';
   for(var t = Math.max(r.start, e.from); t + L <= Math.min(r.to, e.to); t += 5){ var c = plCheck(d, mon, Object.assign({}, s, {from:tmHm(t)}), slots); if(!c.length) return tmHm(t); } return ''; }
