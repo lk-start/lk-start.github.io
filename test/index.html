@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16q';
+var BUILD = '2026-12-16r';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5414,7 +5414,7 @@ function tm2cSum(d, mon){ var l = tm2cWeek(d, mon); var by = {}; var gp = tm2cGa
   var bar = function(o){ if(!o.due) return '<span class="small muted">'+(o.plan ? 'впереди '+o.plan : '—')+'</span>'; var v = Math.round(o.jd/o.due*100); var k = o.jd<o.due ? 'bad' : 'ok';
     return '<span class="j2b"><b class="'+(k==='bad'?'bad-ink':'')+'">'+o.jd+' из '+o.due+'</b><i><s class="'+k+'" style="width:'+Math.min(100, v)+'%"></s></i>'+(o.plan>o.due ? '<span class="small muted">впереди '+(o.plan-o.due)+'</span>' : '')+'</span>'; };
   var rows = act.map(function(id){ var o = by[id];
-    return '<tr><td><button type="button" class="linkbtn" data-act="tm-2c-who" data-id="'+esc(id)+'" title="Открыть записи этого человека">'+esc(tmPName(id)||'—')+'</button></td><td>'+bar(o)+'</td><td>'+o.n+'</td><td class="'+(o.foreign?'bad-ink':'')+'">'+o.foreign+'</td><td>'+pct(o.rec, o.n)+'</td><td class="'+(o.norec?'bad-ink':'')+'">'+o.norec+'</td><td>'+pct(o.hw, o.n)+'</td><td>'+pct(o.prevOk, o.prevN)+'</td><td>'+pct(o.full, o.n)+'</td></tr>'; }).join('');
+    return '<tr><td><button type="button" class="linkbtn" style="text-align:left" data-act="tm-2c-who" data-id="'+esc(id)+'" title="Открыть записи этого человека">'+esc(tmPName(id)||'—')+'</button></td><td>'+bar(o)+'</td><td>'+o.n+'</td><td class="'+(o.foreign?'bad-ink':'')+'">'+o.foreign+'</td><td>'+pct(o.rec, o.n)+'</td><td class="'+(o.norec?'bad-ink':'')+'">'+o.norec+'</td><td>'+pct(o.hw, o.n)+'</td><td>'+pct(o.prevOk, o.prevN)+'</td><td>'+pct(o.full, o.n)+'</td></tr>'; }).join('');
   return '<section class="card"><p class="small muted" style="margin:0">«План → журнал» — сколько 2С по плану уже прошло и сколько из них записано в журнал (сотрудники на практике не считаются). Остальные показатели — цель 100%, красным ниже 80%. «Прошлое ДЗ проверено» — без первых 2С сотрудника. Сверху — у кого больше проблем; нажмите на имя, чтобы открыть его записи.</p>'+
     (rows ? '<div class="table-wrap"><table><thead><tr><th>Проводит 2С</th><th>План → журнал</th><th>Записей</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">На этой неделе 2С нет.</p>')+
     (idle.length ? '<p class="small muted" style="margin:0">Без 2С на неделе: '+idle.map(function(id){ return esc(tmPName(id)||'—'); }).join(', ')+'</p>' : '')+'</section>'; }
