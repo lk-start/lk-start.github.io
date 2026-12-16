@@ -894,7 +894,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16l';
+var BUILD = '2026-12-16m';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4980,6 +4980,40 @@ function tmAdLeft(a){ return ['Ушёл / уволен','Ушёл сам','За�
 /* явка на практике (решение 16.12): att в трекере дня — 'был' | 'опоздал' | 'не был'; «не был» закрывает день — трекер за него не нужен */
 function tmAdAtt(r){ return (r||{}).att||''; }
 function tmAdDone(r){ return !!r && (r.att==='не был' || Object.keys(r).some(function(k){ return ['att','by','at'].indexOf(k)<0; })); }
+/* передача практики с учётом нормы (решение 16.12). У того, кто получает стажёра, смотрим утверждённый «План 2С» с текущего момента:
+   1) 2С, которые пересекаются с часом практики, — переносим на ближайшее свободное время (проверка как в «Сборе 2С»), некуда — снимаем;
+   2) если за неделю 2С + практика/ротация больше нормы — снимаем по одной 2С в будущие дни, пока в дне остаётся не меньше нормы/5; сначала у кого план от 100%, потом у кого больше 2С за неделю.
+   Возвращает {sched: новый список, ch: [{k:'move'|'cancel', s, to, why}], info: [строки]} или null, если менять нечего. */
+function tmAdFixPlan(id, patch){ var a0 = TM.ad[id]; if(!a0) return null; var d = a0.dept || 'vz', mon = a0.week; var w = tmWk(d, mon); if(!w || !(w.sched||[]).length) return null;
+  var a1 = Object.assign({}, a0, patch); var days = tmWeekDays(mon).slice(0, 5); var L = tmMain().slot || 60; var today = tmToday(); var nw = new Date(); var nowM = nw.getHours()*60 + nw.getMinutes();
+  var fut = function(s){ return s.date > today || (s.date===today && tmMin(s.from) > nowM); };
+  var gain = {}; days.forEach(function(dt){ if(tmAdGone(a1, dt) || dt < today) return; var n = tmAdRespOn(a1, dt), o = tmAdGone(a0, dt) ? '' : tmAdRespOn(a0, dt); if(n && n!==o) (gain[n] = gain[n] || []).push(dt); });
+  if(!Object.keys(gain).length) return null;
+  var keep = TM.ad[id]; TM.ad[id] = a1; var sched = clone(w.sched); var ch = [], info = []; var nmE = tmEName(a1.emp); var rows = tmWeekRows(d, mon);
+  try {
+    var act = function(){ return sched.filter(function(s){ return !s.cancel; }); };
+    Object.keys(gain).forEach(function(pid){ var p = tmPerson(pid); if(!p) return; var pn = String(p.name).split(' ')[0];
+      /* 1) пересечения с часом практики */
+      gain[pid].forEach(function(dt){ sched.filter(function(s){ return !s.cancel && s.resp===pid && s.date===dt && fut(s); }).forEach(function(s){
+        var bad = plCheck(d, mon, s, act()).filter(function(x){ return /практика|ротация/.test(x); }); if(!bad.length) return;
+        var rd = plRespDay(d, mon, p, dt); var t0 = rd ? rd.start : 0; if(dt===today) t0 = Math.max(t0, nowM + 15); t0 = Math.ceil(t0/5)*5; var to = '';
+        if(rd) for(var t = t0; t + L <= rd.to; t += 5){ if(!plCheck(d, mon, Object.assign({}, s, {from:tmHm(t), to:tmHm(t+L)}), act()).length){ to = tmHm(t); break; } }
+        if(to){ ch.push({k:'move', s:clone(s), to:to, why:'в '+s.from+' у '+pn+' час практики с '+nmE}); s.note = (s.note ? s.note+'; ' : '')+'перенесена с '+s.from+': практика '+nmE+' у '+pn; s.from = to; s.to = tmHm(tmMin(to)+L); }
+        else { ch.push({k:'cancel', s:clone(s), why:'пересекается с практикой '+nmE+', свободного времени в этот день нет'}); s.cancel = true; s.note = (s.note ? s.note+'; ' : '')+'снята: пересекалась с практикой '+nmE; } }); });
+      /* 2) норма за неделю */
+      var norm = tmNormOf(p, w); var ld = plAdLoad(d, mon).filter(function(x){ return x.pid===pid; })[0]; var adH = days.map(function(dt, i){ return ld ? ld.hours[i] || 0 : 0; });
+      var dayH = function(dt, i){ return adH[i] + act().filter(function(s){ return s.resp===pid && s.date===dt; }).reduce(function(m, s){ return m + Math.max(0, tmMin(s.to)-tmMin(s.from))/60; }, 0); };
+      var tot = function(){ return days.reduce(function(m, dt, i){ return m + dayH(dt, i); }, 0); }; var min = norm/5; var t1 = tot();
+      if(t1 > norm) info.push(pn+': за неделю '+tmFmtSum(t1)+' ч при норме '+tmFmtSum(norm)+' (не меньше '+tmFmtSum(min)+' ч в день)');
+      var guard = 0; while(tot() - L/60 >= norm - 1e-9 && guard++ < 20){
+        var cand = act().filter(function(s){ var i = days.indexOf(s.date); return s.resp===pid && i>=0 && fut(s) && dayH(s.date, i) - Math.max(0, tmMin(s.to)-tmMin(s.from))/60 >= min - 1e-9; });
+        if(!cand.length) break; var cnt = function(e){ return act().filter(function(x){ return x.emp===e; }).length; };
+        cand.sort(function(x, y){ var px = plPct(rows[x.emp]) >= 100 ? 0 : 1, py = plPct(rows[y.emp]) >= 100 ? 0 : 1; return (px - py) || (cnt(y.emp) - cnt(x.emp)) || (plPct(rows[y.emp]) - plPct(rows[x.emp])) || (x.date < y.date ? 1 : x.date > y.date ? -1 : 0); });
+        var s = cand[0]; var pc = plPct(rows[s.emp]); ch.push({k:'cancel', s:clone(s), why:'норма '+pn+' '+tmFmtSum(norm)+' ч/нед'+(pc >= 100 ? ', план '+tmPct(pc) : cnt(s.emp) > 1 ? ', у сотрудника 2С на неделе: '+cnt(s.emp) : '')});
+        s.cancel = true; s.note = (s.note ? s.note+'; ' : '')+'снята: норма '+pn+' '+tmFmtSum(norm)+' ч/нед (практика '+nmE+')'; }
+      if(t1 > norm) info.push(pn+': после правок '+tmFmtSum(tot())+' ч'+(tot() > norm ? ' — прошедшие дни и минимум '+tmFmtSum(min)+' ч в день уже не уменьшить' : '')); });
+  } finally { TM.ad[id] = keep; }
+  return ch.length || info.length ? {sched:sched, ch:ch, info:info, wk:tmWkId(d, mon)} : null; }
 function tmAdGone(a, dt){ if(!tmAdLeft(a)) return false; var lt = a.leftAt || (a.decAt ? new Date(a.decAt).toISOString().slice(0,10) : ''); return !!lt && dt > lt; }
 function tmSuggest(d, mon, project){ var m = tmMain(); var w = tmWk(d, mon) || {};
   return tmPeople().filter(function(p){ return p.dept===d && p.active!==false && !((w.intern||{})[p.id]) && (!project || !p.projects || p.projects.indexOf(project)>=0 || p.role==='trainer'); })
@@ -5063,6 +5097,10 @@ function tmAdBody(a){ var me = tmMe(); var m = tmMain(); var adm = tmAdmin(); va
   var adminRow = adm ? '<details data-keep-open="ad-'+esc(a.id)+'"><summary class="small" style="cursor:pointer">Изменить назначение</summary><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px">'+tmFld('Ответственный (основной)', tmSel(k+'resp', tmPeopleOpts(a.dept), a.resp, '—'), 220)+tmFld('Первые дни ведёт', tmSel(k+'resp0', tmPeopleOpts(a.dept), tmAdSplit(a) ? a.resp0 : '', '— тот же —'), 220)+
     tmFld('…по (включительно)', tmSel(k+'resp0To', days.slice(0, 4).map(function(dt, i){ return [dt, TM_DAYS[i]+' '+tmDM(dt)]; }), a.resp0To || days[1]), 120)+tmFld('Проект', tmSel(k+'proj', tmProjects(a.dept), a.project, '—'), 120)+tmFld('Тест', tmSel(k+'tid', Object.keys(tmTests()).map(function(id){ return [id, tmTests()[id].title]; }), tmAdTid(a), '—'), 220)+
     '<button class="btn sm" type="button" data-act="tm-ad-reassign" data-id="'+esc(a.id)+'">Сохранить</button>'+(S.ui.confirm==='tad:'+a.id ? '<button class="btn sm danger" type="button" data-act="tm-ad-del" data-id="'+esc(a.id)+'">Удалить запись</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tad:'+esc(a.id)+'">Удалить</button>')+'</div>'+
+    (S.ui.adFix && S.ui.adFix.id===a.id ? (function(){ var q = S.ui.adFix; var fx = tmAdFixPlan(a.id, q.p) || {ch:[], info:[]}; var dl = function(s){ return TM_DAYS[tmWd(s.date)]+' '+tmDM(s.date)+' '+s.from+' · '+esc(tmEName(s.emp))+' с '+esc(String(tmPName(s.resp)||'').split(' ')[0]); };
+      return '<div class="adq warn" style="margin-top:10px;flex-direction:column;align-items:stretch;gap:6px"><b>Перед передачей поменяется «План 2С»</b>'+fx.info.map(function(t){ return '<span class="small">'+esc(t)+'</span>'; }).join('')+
+        '<ul class="small" style="margin:0;padding-left:18px">'+fx.ch.map(function(c){ return '<li>'+(c.k==='move' ? 'перенести 2С '+dl(c.s)+' → <b>'+c.to+'</b>' : '<b>снять</b> 2С '+dl(c.s))+' <span class="muted">— '+esc(c.why)+'</span></li>'; }).join('')+'</ul>'+
+        '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm primary" type="button" data-act="tm-ad-fix-ok" data-id="'+esc(a.id)+'">Передать и поправить план</button><button class="btn sm" type="button" data-act="tm-ad-fix-ok" data-id="'+esc(a.id)+'" data-v="skip">Передать без правок плана</button><button class="btn sm" type="button" data-act="tm-ad-fix-no">Отмена</button></div><span class="small muted">Перед правкой план сохраняется в резервную копию. Сотрудников и ответственных предупредите об изменениях.</span></div>'; })() : '')+
     '<p class="hint" style="margin:8px 0 0">Если первые дни стажёра ведёт другой человек (например, пн–вт Абрамович, со среды Калиев), выберите его в «Первые дни ведёт» и последний его день. Часы в «Контроле норм» разделятся по дням, решение в пятницу ставит основной ответственный.</p></details>' : '';
   /* карточка аккуратнее (решение 14.12): сверху — быстрые действия («Ушёл сам» / «Завершил работу» в одно нажатие), ниже — вкладки «День» · «Трекер недели» · «Пятница: тест и итог» вместо длинной простыни */
   var LEFT = ['Ушёл / уволен','Ушёл сам','Завершил работу']; /* одна кнопка «Ушёл / уволен» (решение 14.12); старые «Ушёл сам» / «Завершил работу» — узнаём в старых записях */ var left = LEFT.indexOf(a.decision||'')>=0; var ask = S.ui.adLeft && S.ui.adLeft.id===a.id ? S.ui.adLeft.v : '';
@@ -5120,7 +5158,14 @@ var TMA3 = {
   'tm-ad-ext': function(el){ var a = TM.ad[el.dataset.id]; if(!a) return; var wk = tmAdd(a.week, 7); tmSave('tmad/'+uid('a'), {emp:a.emp, dept:a.dept, project:a.project, week:wk, resp:a.resp, track:{}, test:{}, prev:el.dataset.id, createdAt:Date.now()}).then(function(){ S.ui.tmWeek = wk; toast('Неделя продления заведена'); render(); }); },
   'tm-ad-reassign': function(el){ var id = el.dataset.id; var a = TM.ad[id]; var k = 'ta-'+id+'-'; var p = {resp:f(k+'resp', a.resp), project:f(k+'proj', a.project)}; var days = tmWeekDays(a.week); var r0 = f(k+'resp0', tmAdSplit(a) ? a.resp0 : '');
     if(r0 && r0===p.resp){ toast('«Первые дни ведёт» — другой человек, не основной ответственный'); return; }
-    p.resp0 = r0 || ''; p.resp0To = r0 ? (f(k+'resp0To', a.resp0To || days[1]) || days[1]) : ''; var tid = f(k+'tid', ''); if(tid) p.test = {tid:tid}; tmPatch('tmad/'+id, p).then(function(){ toast('Сохранено'); render(); }); },
+    p.resp0 = r0 || ''; p.resp0To = r0 ? (f(k+'resp0To', a.resp0To || days[1]) || days[1]) : ''; var tid = f(k+'tid', ''); if(tid) p.test = {tid:tid};
+    /* сначала — что поменяется в «Плане 2С» у того, кто получает стажёра (норма, пересечения); если есть правки — показываем и ждём подтверждения */
+    var fx = tmAdFixPlan(id, p); if(fx && fx.ch.length){ S.ui.adFix = {id:id, p:p}; render(); return; }
+    tmPatch('tmad/'+id, p).then(function(){ toast(fx && fx.info.length ? 'Сохранено. '+fx.info.join('; ') : 'Сохранено'); render(); }); },
+  'tm-ad-fix-no': function(){ S.ui.adFix = null; render(); },
+  'tm-ad-fix-ok': function(el){ var q = S.ui.adFix; if(!q || q.id!==el.dataset.id) return; var skip = el.dataset.v==='skip'; var fx = skip ? null : tmAdFixPlan(q.id, q.p); S.ui.adFix = null;
+    var step = fx && fx.ch.length ? tmBackup('tmwk/'+fx.wk).then(function(){ return tmPatch('tmwk/'+fx.wk, {sched:fx.sched}); }) : Promise.resolve();
+    step.then(function(){ return tmPatch('tmad/'+q.id, q.p); }).then(function(){ toast(fx && fx.ch.length ? 'Передано. В «Плане 2С» изменено встреч: '+fx.ch.length : 'Передано без правок «Плана 2С»'); render(); }); },
   'tm-ad-del': function(el){ S.ui.confirm = null; tmDel('tmad/'+el.dataset.id).then(function(){ render(); }); }
 };
 
