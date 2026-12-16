@@ -447,6 +447,9 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .ed{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
 /* поле прямо в карточке (колонкой) — по высоте содержимого, без растяжения */
 .card > .field, .stack > .field, .ed > .field{flex:0 0 auto !important}
+/* «План 2С» (17.12): страница шире, чтобы таблица с карточкой сбоку помещалась без прокрутки вбок */
+.wrap.wrap-wide{max-width:1720px}
+@media (max-width:1500px){ .wrap-wide .tm2c-grid{grid-template-columns:1fr} .wrap-wide .tm2c-plan{position:static} }
 .tm2c-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
 .tm2c-plan{border:2px solid var(--amber);position:sticky;top:16px}
 .tm2c-plan ol{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.4}
@@ -900,7 +903,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-17g';
+var BUILD = '2026-12-17h';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4620,7 +4623,7 @@ function tmShell(){
   try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-mt':tmMtView}[S.view] || tmHome)(); }
   catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
   var warn = !S.loaded.tmset && S.role==='staff' ? '' : '';
-  return '<div class="shell">'+side+'<main class="main"><div class="wrap"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
+  return '<div class="shell">'+side+'<main class="main"><div class="wrap'+(S.view==='tm-plan' ? ' wrap-wide' : '')+'"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
 }
 
 /* ---------- действия ---------- */
