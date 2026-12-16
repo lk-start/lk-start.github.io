@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16e';
+var BUILD = '2026-12-16f';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5851,7 +5851,7 @@ function plCheck(d, mon, s, slots){ var L = tmMain().slot || 60; var a = tmMin(s
 /* ---------- сборка черновика ---------- */
 /* fromDt (решение 14.12): собрать только с этого дня; встречи раньше него берутся из «Плана 2С» как есть и засчитываются в норму и охват */
 function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return (abs||[]).some(function(x){ return x.who===who && x.id===id && dt>=x.from && dt<=(x.to||'9999-12-31'); }); }; var L = tmMain().slot || 60; var days = tmWeekDays(mon).slice(0, 5).filter(function(dt){ return !fromDt || dt >= fromDt; });
-  var keptAll = fromDt ? ((tmWk(d, mon) || {}).sched || []).filter(function(s){ return s.date < fromDt; }).map(function(s){ return {id:s.id || uid('d'), date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, auto:false, keep:true, note:s.note || '', cancel:!!s.cancel, rep:!!s.rep}; }) : [];
+  var keptAll = fromDt ? ((tmWk(d, mon) || {}).sched || []).filter(function(s){ return s.date < fromDt; }).map(function(s){ return {id:s.id || uid('d'), date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, auto:false, keep:true, note:s.note || '', cancel:!!s.cancel, rep:!!s.rep, res:!!s.res}; }) : [];
   /* повторы из «Плана 2С» (решение 16.12): 2-я и 3-я встреча с человеком за день — разрешённый повтор, без ложной ошибки «уже есть 2С» */
   keptAll.filter(function(s){ return !s.cancel; }).sort(function(a, b){ return (a.date+a.from).localeCompare(b.date+b.from); }).forEach(function(s, i, arr){ if(arr.slice(0, i).some(function(o){ return o.emp===s.emp && o.date===s.date; })) s.rep = true; });
   var kept = keptAll.filter(function(s){ return !s.cancel; }); var rows = tmWeekRows(d, mon); var adE = tmAdList(d, mon).map(function(a){ return a.emp; }).concat(plRotEmps(d, mon));
@@ -6060,7 +6060,7 @@ var PLA3 = {
     var dr = {kind:'draft', dept:d, mon:mon, slots:(w.sched||[]).filter(function(s){ return !s.cancel; }).map(function(s){ return {id:s.id || uid('d'), date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, auto:false}; }), miss:[], short:[], abs:old.abs || [], at:Date.now(), from:'plan'};
     tmBackup(path).then(function(){ return tmSave(path, dr); }).then(function(){ S.ui.plSel = null; toast('В черновике текущий «План 2С»: '+dr.slots.length+' слотов'); render(); }); },
   'pl-approve': function(){ var d = tmDept(), mon = tmWeek(); S.ui.confirm = null; var dr = plDraft(d, mon); if(!dr) return; var id = tmWkId(d, mon); var path = 'tmwk/'+id;
-    var w = clone(TM.wk[id] || {dept:d, mon:mon, rows:{}}); w.sched = (dr.slots || []).map(function(s){ var ab = plAbsOf(dr, s); var o = {id:s.id, date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, type:plCat(d, mon, s.emp), note:ab ? PL_ABS[ab.kind] : (s.repl ? 'замена' : '')}; if(ab) o.cancel = true; if(s.keep){ if(!ab && s.note) o.note = s.note; if(s.cancel) o.cancel = true; } return o; })
+    var w = clone(TM.wk[id] || {dept:d, mon:mon, rows:{}}); w.sched = (dr.slots || []).map(function(s){ var ab = plAbsOf(dr, s); var o = {id:s.id, date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, type:plCat(d, mon, s.emp), note:ab ? PL_ABS[ab.kind] : (s.repl ? 'замена' : '')}; if(ab) o.cancel = true; if(s.keep){ if(!ab && s.note) o.note = s.note; if(s.cancel) o.cancel = true; } if(s.rep) o.rep = true; if(s.res){ o.res = true; if(!ab && !o.note) o.note = 'резерв — добор дневного минимума'; } /* решение 16.12: пометка «резерв» и повтор сохраняются в «Плане 2С» */ return o; })
       .sort(function(a, b){ return a.date<b.date?-1:a.date>b.date?1:tmMin(a.from)-tmMin(b.from); });
     tmBackup(path).then(function(){ return tmSave(path, w); }).then(function(){ var d2 = clone(dr); d2.approved = Date.now(); d2.edited = d2.approved; return tmSave('tmimp/'+plDraftId(d, mon), d2); })
       .then(function(){ toast('План 2С утверждён: '+w.sched.length+' слотов'); render(); }); }
