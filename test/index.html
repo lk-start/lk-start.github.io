@@ -900,7 +900,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16r';
+var BUILD = '2026-12-16s';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5752,10 +5752,20 @@ function tmXFact(aoa, X){ var h = tmXHead(aoa, ['Дата','Тренер','Уч�
 /* which = 'auto' (решение 14.12): если у недели отдела ещё нет % на старт — это старт, иначе текущий; в предпросмотре — кого нет в выгрузке */
 function tmXPlan(aoa, X, which, mon){ var h = tmXHead(aoa, ['ID','Оператор','Сумма сбора']); var kc = !h; if(kc) h = tmXHead(aoa, ['ID','Оператор','Выполнение всего']); if(!h) return; var n = 0, acc = {}, fired = [], seen = {}, used = {};
   var wh = function(d){ if(which!=='auto') return which; if(used[d]) return used[d]; var w = X.week(d, mon); var has = Object.keys(w.rows||{}).some(function(k){ return w.rows[k].start!=null && w.rows[k].start!==''; }); return used[d] = has ? 'cur' : 'start'; };
-  aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm || /^(всего|бот)$/i.test(nm)) return; var eid = tmFindEmp(nm, null, mid) || plFindByKey(nm); if(!eid) return; if(!kc && /уволен/i.test(tmXStr(h.get(l,'Статус')))) fired.push(eid);
-    var sum = tmXNum(h.get(l, kc ? 'Выдача всего' : 'Сумма сбора')), plan = tmXNum(h.get(l, kc ? 'План всего' : 'План')); if(kc){ var a0 = acc[eid] = acc[eid] || {s:0, p:0, k:0}; a0.s += sum||0; a0.p += plan||0; a0.k++; sum = a0.s; plan = a0.p; } /* в 87 у оператора бывает несколько строк (по проектам) — суммируем план и выдачу */
-    var pct = plan ? sum/plan*100 : tmXPct(h.get(l, kc ? 'Выполнение всего' : 'Выполнение')); if(pct==null || pct==='') return;
-    var d = (X.E[eid]||{}).dept || 'vz'; var k2 = wh(d); var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; seen[eid] = 1; r[k2] = Math.round(pct*10)/10; if(!(X.E[eid]||{}).mid && mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } if(!kc || acc[eid].k===1) n++; });
+  /* решение 16.12: строки собираем по сотруднику. В 87 у оператора бывает несколько строк (по проектам) — суммируем.
+     В 145 после ротации у человека две учётки: старая заблокирована («Уволен»), новая работает — берём только рабочие строки;
+     «Уволен» — только если заблокированы все учётки. Если в выгрузке есть колонка «Бренд» (1 — Алем, 3 — Кредит24; склейка двух запросов 145),
+     берём строки бренда сотрудника, а чужой бренд — только если своих строк нет. */
+  var by = {}, order = [];
+  aoa.slice(h.row+1).forEach(function(l){ var nm = tmXStr(h.get(l,'Оператор')); var mid = tmXStr(h.get(l,'ID')); if(!nm || /^(всего|бот)$/i.test(nm)) return; var eid = tmFindEmp(nm, null, mid) || plFindByKey(nm); if(!eid) return;
+    if(!by[eid]){ by[eid] = []; order.push(eid); }
+    by[eid].push({mid:mid, sum:tmXNum(h.get(l, kc ? 'Выдача всего' : 'Сумма сбора')), plan:tmXNum(h.get(l, kc ? 'План всего' : 'План')), pct:tmXPct(h.get(l, kc ? 'Выполнение всего' : 'Выполнение')), off:!kc && /уволен/i.test(tmXStr(h.get(l,'Статус'))), br:tmXStr(h.get(l,'Бренд'))}); });
+  order.forEach(function(eid){ var all = by[eid]; var act = all.filter(function(x){ return !x.off; }); if(!kc && !act.length) fired.push(eid);
+    var use = act.length ? act : all; var myBr = twIsK24(X.E[eid]) ? '3' : '1'; var own = use.filter(function(x){ return x.br===myBr; }); if(own.length) use = own;
+    var s = 0, p = 0; use.forEach(function(x){ s += x.sum||0; p += x.plan||0; });
+    var pct = p ? s/p*100 : (use.length===1 ? use[0].pct : null); if(pct==null || pct==='') return; var mid = (use.filter(function(x){ return x.mid; }).pop()||{}).mid;
+    var d = (X.E[eid]||{}).dept || 'vz'; var k2 = wh(d); var w = X.week(d, mon); var r = w.rows[eid]; if(!r) return; seen[eid] = 1; r[k2] = Math.round(pct*10)/10;
+    if(mid && act.length && (X.E[eid]||{}).mid!==mid){ X.E[eid].mid = mid; X.mark('tmemp/'+eid); } n++; });
   Object.keys(used).concat(which!=='auto' ? [kc ? 'kc' : 'vz'] : []).filter(function(v, i, a){ return a.indexOf(v)===i; }).forEach(function(d){ var w = X.week(d, mon); var k2 = which==='auto' ? used[d] : which;
     var miss = Object.keys(w.rows||{}).filter(function(id){ return !seen[id] && (X.E[id]||{}).status!=='Уволен'; }).map(function(id){ return (X.E[id]||{}).name || id; }).sort();
     if(miss.length) X.warn.push(tmDeptName(d)+': нет в выгрузке — '+(k2==='start'?'% на старт':'текущий %')+' не обновится ('+miss.length+'): '+miss.join(', '));
