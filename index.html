@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16f';
+var BUILD = '2026-12-16g';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4542,7 +4542,8 @@ function tmFld(label, inner, w){ return '<label class="field" style="flex:1 1 '+
 function tmClr(pref){ Object.keys(S.form).forEach(function(k){ if(k.indexOf(pref)===0) delete S.form[k]; }); }
 function tmChip(t, kind){ return '<span class="chip'+(kind?' '+kind:'')+'">'+esc(t)+'</span>'; }
 function tmPeopleOpts(d, roles){ return tmPeople().filter(function(p){ return p.active!==false && (!d || p.dept===d) && (!roles || roles.indexOf(p.role)>=0); }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }).map(function(p){ return [p.id, p.name+' · '+(TM_ROLES[p.role]||'')]; }); }
-function tmEmpOpts(d, filt){ return tmEmpsOf(d).filter(function(e){ return !filt || filt(e); }).map(function(e){ return [e.id, e.name+(e.project?' · '+e.project:'')]; }); }
+/* уволенные в выпадающих списках не показываются (решение 16.12): история с ними остаётся, но выбрать их нельзя */
+function tmEmpOpts(d, filt){ return tmEmpsOf(d).filter(function(e){ return (e.status||'Работает')!=='Уволен' && (!filt || filt(e)); }).map(function(e){ return [e.id, e.name+(e.project?' · '+e.project:'')]; }); }
 function tmEmpLink(id){ return '<button type="button" class="linkbtn" data-act="tm-card" data-id="'+esc(id)+'">'+esc(tmEName(id))+'</button>'; }
 function tmSub(key, list, cur){ return '<div class="subnav" role="tablist">'+list.map(function(x){ return '<button type="button" role="tab" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'" data-act="tm-sub" data-k="'+key+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'; }
 function tmWeekPick(){ var w = tmWeek(); var days = tmWeekDays(w);
@@ -4978,6 +4979,9 @@ function tmSuggest(d, mon, project){ var m = tmMain(); var w = tmWk(d, mon) || {
 function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); var me = tmMe();
   var arch = S.ui.tmSub_ad==='arch';
   var list = arch ? tmAdList(d).filter(function(a){ return a.decision && a.week<mon; }).sort(function(a,b){ return a.week<b.week?1:-1; }) : tmAdList(d, mon);
+  /* ушедшие (решение 16.12): кто ушёл раньше сегодняшнего дня — скрыты, по кнопке «Показать ушедших» */
+  var goneN = 0; if(!arch){ var tdy = tmToday(); var gone = list.filter(function(a){ return tmAdGone(a, tdy); }); goneN = gone.length; if(!S.ui.adGone) list = list.filter(function(a){ return gone.indexOf(a)<0; }); }
+  var goneBtn = goneN ? '<div class="row" style="gap:8px"><button class="btn sm" type="button" data-act="tm-ad-gone">'+(S.ui.adGone ? 'Скрыть ушедших' : 'Показать ушедших ('+goneN+')')+'</button></div>' : '';
   var open = S.ui.tmAdOpen;
   /* вид «по ответственным»: блок на ответственного, внутри короткие строки стажёров с полоской дней пн–пт */
   var today = tmToday(); var m0 = tmMain();
@@ -4999,7 +5003,7 @@ function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); 
     return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'Без ответственного')+(n ? ' · '+n+' '+plural(n, 'стажёр', 'стажёра', 'стажёров') : '')+(nGone ? '</b><span class="adgone" style="margin-left:8px">ушли: '+nGone+'</span><b>' : '')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+sub+'</span></div>'+own.map(row).join('')+tmpLine+'</section>'; }).join('');
   var mine = me ? list.filter(function(a){ return tmAdHas(a, me.id); }).length : 0;
   return tmHead('Адаптация · '+tmDeptName(d), arch ? 'Завершившие адаптацию' : 'Пн–вт весь день с ответственным, ср–пт по '+tmFmtSum(tmMain().adShort)+' ч индивидуально, в пятницу — устный тест, контрольный звонок и решение'+(mine?' · у вас: '+mine:''), arch ? '' : tmWeekPick())+
-    tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch?'Архив пуст.':'На эту неделю стажёров на адаптации нет.')+'</p></section>'); }
+    tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+goneBtn+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch?'Архив пуст.':'На эту неделю стажёров на адаптации нет.')+'</p></section>'); }
 function tmAdNew(d, mon){ var m = tmMain(); var sug = tmSuggest(d, mon, f('ta-new-proj'));
   var grads = tmGrads(d);
   var open = S.ui.tmAdNew;
@@ -5054,6 +5058,7 @@ function tmAdBody(a){ var me = tmMe(); var m = tmMain(); var adm = tmAdmin(); va
 var TMA3 = {
   'tm-ad-open': function(el){ S.ui.tmAdOpen = S.ui.tmAdOpen===el.dataset.id ? null : el.dataset.id; render(); },
   'tm-ad-new': function(){ S.ui.tmAdNew = !S.ui.tmAdNew; tmClr('ta-new-'); render(); },
+  'tm-ad-gone': function(){ S.ui.adGone = !S.ui.adGone; render(); },
   'tm-ad-grad': function(el){ var g = tmGrads(tmDept()).filter(function(x){ return x.iid===el.dataset.id; })[0]; if(!g) return; S.form['ta-new-name'] = g.name; S.form['ta-new-proj'] = g.project; S.form['ta-new-emp'] = ''; S.ui.tmGrad = g; render(); },
   'tm-ad-create': function(){ var d = tmDept(); var empId = f('ta-new-emp'); var name = String(f('ta-new-name')).trim(); var proj = f('ta-new-proj'); var week = tmMon(f('ta-new-week', tmWeek()) || tmWeek()); var resp = f('ta-new-resp', (tmSuggest(d, week, proj)[0]||{p:{}}).p.id||'');
     if(!empId && !name){ toast('Выберите сотрудника или впишите ФИО'); return; } if(!proj){ toast('Выберите проект'); return; }
@@ -5368,7 +5373,7 @@ function tmHomeDay(d, t, mon, plan, jr, ads, rots){ var now = tmNowMin(); var wd
     rowsH.push('<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+'</div></td><td>'+mine.length+'</td><td>'+nd+'</td><td>'+(mine.length-nd)+'</td>'+
       '<td><div class="row" style="flex-wrap:wrap;gap:4px">'+marks.map(function(x){ return tmChip(x.s.from+' '+tmEName(x.s.emp), x.done?'ok':x.past?'bad':''); }).join('')+'</div></td><td class="small">'+(adTxt||'—')+'</td></tr>'); });
   /* стажёры адаптации без трекера за сегодня (будни) и ротации со срезом сегодня или недавно, где срез не проведён */
-  var noTrack = wd < 5 ? ads.filter(function(a){ return !(a.track||{})[t] && tmAdRespOn(a, t); }) : [];
+  var noTrack = wd < 5 ? ads.filter(function(a){ return !(a.track||{})[t] && tmAdRespOn(a, t) && !tmAdLeft(a); }) : []; /* ушедшим трекер не нужен (16.12) */
   var noCut = rots.filter(function(r){ return (r.end||r.start)<=t && !tmRotState(r).sc.done; });
   var item = function(who, what, k){ return '<div class="row between" style="gap:8px;flex-wrap:wrap"><span>'+who+'</span>'+tmChip(what, k)+'</div>'; };
   var todo = late.map(function(x){ return item(esc(tmPName(x.p.id))+' → '+tmEmpLink(x.s.emp)+' · '+x.s.from+'–'+(x.s.to||''), '2С прошла, записи нет', 'bad'); })
@@ -6093,7 +6098,7 @@ var RO_ACT = {};
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
- 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-mon tm-rot-open tm-pl-day tm-wk').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
+ 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
 ('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
