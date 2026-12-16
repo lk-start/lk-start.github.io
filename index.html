@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16d';
+var BUILD = '2026-12-16e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5897,15 +5897,20 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
     var full = c.over ? [] : c.full.filter(function(dt){ return !slots.some(function(o){ return o.emp===c.emp && o.date===dt; }); }); if(full.length) why.push('у ответственного нет места: '+full.map(function(dt){ return TM_DAYS[tmWd(dt)]; }).join(', ')+(RD[c.resp][full[0]] && RD[c.resp][full[0]].adH ? ' (адаптация)' : ''));
     if(why.length) miss.push({emp:c.emp, resp:c.resp, why:'стоит '+n+' из '+c.need+' — '+why.join('; ')}); });
   /* 3а) дневной минимум (решение 16.12): у ответственного каждый рабочий день не меньше нормы/5 ч (25 → 5, 15 → 3, 10 → 2) — 2С + адаптация/ротация этого дня;
-     если не хватает — добавляем 2С со своими людьми ниже 100% (по кругу: меньше встреч за неделю, ниже %), даже сверх недельной нормы */
+     если не хватает — добавляем 2С со своими людьми ниже 100% (по кругу: меньше встреч за неделю, ниже %), даже сверх недельной нормы; потом — из резерва */
   var wd5 = tmWeekDays(mon).slice(0, 5); var adDay = function(pid, dt){ return ((adL.filter(function(x){ return x.pid===pid; })[0] || {}).hours || [])[wd5.indexOf(dt)] || 0; }; var dshort = [];
+  var resPool = function(pid){ return Object.keys(rows).filter(function(e){ var r = rows[e]; return adE.indexOf(e)<0 && (TM.emp[e]||{}).status!=='Уволен' && (r.cat==='Резерв' || (r.start!=null && r.start!=='' && r.start>=100)) && twCan(people[pid], TM.emp[e]||{}); })
+    .map(function(e){ if(!ED[e]){ ED[e] = {}; days.forEach(function(dt){ ED[e][dt] = absOn('emp', e, dt) ? null : plEmpDay(d, e, dt); }); } return {emp:e, resp:pid, pct:plPct(rows[e]), res:true}; }); };
   Object.keys(people).filter(function(pid){ var p = people[pid]; return p.dept===d && p.active!==false; }).forEach(function(pid){ var minH = tmNormOf(people[pid], wk) / 5; var pool = cand.filter(function(c){ return c.resp===pid; });
     days.forEach(function(dt){ if(!RD[pid][dt]) return; var dh = function(){ return slots.filter(function(o){ return o.resp===pid && o.date===dt; }).length * L / 60 + adDay(pid, dt); };
       var wkN = function(c){ return slots.filter(function(o){ return o.emp===c.emp; }).length; };
-      for(var pass = 1; pass <= 3 && dh() < minH; pass++) for(var g = 0; g < 20 && dh() < minH; g++){ var ok = false; pool.sort(function(a, b){ return (wkN(a) - wkN(b)) || (a.pct - b.pct); });
-        for(var j = 0; j < pool.length && !ok; j++){ var c = pool[j]; var k = slots.filter(function(o){ return o.emp===c.emp && o.date===dt; }).length; if(k >= pass) continue; if(place(c, dt, true)){ var s = slots[slots.length-1]; s.fill = true; s.dmin = true; if(k) s.rep = true; ok = true; } }
-        if(!ok) break; }
-      if(dh() < minH) dshort.push({pid:pid, dt:dt, h:dh(), min:minH, pool:pool.length}); }); });
+      var fillFrom = function(pl, isRes){ for(var pass = 1; pass <= 3 && dh() < minH; pass++) for(var g = 0; g < 20 && dh() < minH; g++){ var ok = false; pl.sort(function(a, b){ return (wkN(a) - wkN(b)) || (a.pct - b.pct); });
+        for(var j = 0; j < pl.length && !ok; j++){ var c = pl[j]; var k = slots.filter(function(o){ return o.emp===c.emp && o.date===dt; }).length; if(k >= pass) continue; if(place(c, dt, true)){ var s = slots[slots.length-1]; s.fill = true; s.dmin = true; if(k) s.rep = true; if(isRes){ s.res = true; s.note = 'резерв — добор дневного минимума'; } ok = true; } }
+        if(!ok) break; } };
+      fillFrom(pool, false);
+      /* решение 16.12: свои люди не закрыли минимум (нет на смене) — добираем из резерва (от 100%) того же проекта и бренда, что может брать ответственный */
+      var resN = 0; if(dh() < minH){ var res = resPool(pid); resN = res.length; fillFrom(res, true); }
+      if(dh() < minH) dshort.push({pid:pid, dt:dt, h:dh(), min:minH, pool:pool.length, res:resN}); }); });
   /* 4) добор до нормы: ответственному с незакрытой нормой (2С + адаптация) — ещё 2С со своими людьми ниже 100%, самый низкий % первым, в самые свободные дни */
   var short = [];
   Object.keys(people).filter(function(pid){ var p = people[pid]; return p.dept===d && p.active!==false; }).forEach(function(pid){ var p = people[pid]; var norm = tmNormOf(p, wk);
@@ -5973,7 +5978,7 @@ function plDraftView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekD
       var my = slots.filter(function(s){ return s.resp===p.id; }); var h2 = my.length * L / 60; var a = ad.filter(function(x){ return x.pid===p.id; })[0]; var ha = a ? a.hours.reduce(function(s, v){ return s + v; }, 0) : 0; var nm = tmNormOf(p, w); var tot = h2 + ha;
       return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+tmH(h2)+'</td><td>'+(ha ? tmH(ha) : '—')+'</td><td>'+tmChip(tmH(tot)+' / '+nm+' ч', tot < nm ? 'bad' : tot===nm ? 'ok' : tot <= nm+3 ? 'warn' : 'bad')+(tot > nm+3 && ha > nm ? '<br><span class="small muted">сверх нормы из-за адаптации/ротации — 2С не ставлю</span>' : tot > nm+3 ? '<br><span class="small muted">сверх нормы на '+tmH(tot-nm)+'</span>' : '')+'</td>'+days.map(function(dt){ var n = my.filter(function(s){ return s.date===dt; }).length; return '<td class="small">'+(n||'<span class="muted">0</span>')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div></section>';
   var miss = (dr.miss||[]).length ? '<section class="card"><h2>Не поместилось при сборке ('+dr.miss.length+')</h2><div class="stack small" style="gap:2px">'+dr.miss.map(function(m){ return '<span>• '+esc(tmEName(m.emp))+' → '+esc(tmPName(m.resp))+(m.date ? ': '+TM_DAYS[tmWd(m.date)]+' '+tmDM(m.date)+' — нет свободного окна у обоих' : ': '+m.why)+'</span>'; }).join('')+'</div></section>' : '';
-  var dshortC = (dr.dshort||[]).length ? '<section class="card"><h2>Меньше нормы в день ('+dr.dshort.length+')</h2><p class="small muted" style="margin:0 0 6px">Правило: каждый рабочий день у ответственного не меньше нормы/5 — 2С вместе с адаптацией и ротацией.</p><div class="stack small" style="gap:2px">'+dr.dshort.map(function(x){ return '<span>• <b>'+esc(tmPName(x.pid))+'</b>, '+TM_DAYS[tmWd(x.dt)]+' '+tmDM(x.dt)+': '+tmH(x.h)+' из '+tmH(x.min)+' — '+(x.pool ? 'нет общего свободного времени с людьми группы ниже 100%' : 'в группе нет людей ниже 100%')+'</span>'; }).join('')+'</div></section>' : '';
+  var dshortC = (dr.dshort||[]).length ? '<section class="card"><h2>Меньше нормы в день ('+dr.dshort.length+')</h2><p class="small muted" style="margin:0 0 6px">Правило: каждый рабочий день у ответственного не меньше нормы/5 — 2С вместе с адаптацией и ротацией. Не хватает своих людей — добираем из резерва того же проекта и бренда.</p><div class="stack small" style="gap:2px">'+dr.dshort.map(function(x){ return '<span>• <b>'+esc(tmPName(x.pid))+'</b>, '+TM_DAYS[tmWd(x.dt)]+' '+tmDM(x.dt)+': '+tmH(x.h)+' из '+tmH(x.min)+' — '+(x.pool ? 'нет общего свободного времени с людьми группы ниже 100%' : 'в группе нет людей ниже 100%')+(x.res ? ' и с резервом ('+x.res+' чел.)' : ' и в резерве нет подходящих людей')+'</span>'; }).join('')+'</div></section>' : '';
   var shortC = (dr.short||[]).length ? '<section class="card"><h2>Норма не закрыта ('+dr.short.length+')</h2><div class="stack small" style="gap:2px">'+dr.short.map(function(x){ return '<span>• <b>'+esc(tmPName(x.pid))+'</b>: '+tmH(x.h)+' из '+x.norm+' ч — '+(x.pool ? 'свободных окон больше нет — ни у ответственного, ни у людей группы ниже 100%' : 'в группе нет людей ниже 100% с % на старт')+'</span>'; }).join('')+'</div></section>' : '';
   var nbad = Object.keys(bad).length;
   return head+build+(nbad ? '<section class="card" style="border-color:#e5484d"><b>2С с ошибками: '+nbad+'</b><span class="small muted"> — красные на шкале; дни с ошибками помечены ⚠.</span></section>' : '')+plApproveCard(d, mon, dr, nbad)+plAbsCard(d, mon, dr)+tabs+grid+edit+shortC+dshortC+miss+etab+rtab; }
