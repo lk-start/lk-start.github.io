@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16c';
+var BUILD = '2026-12-16d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5851,7 +5851,9 @@ function plCheck(d, mon, s, slots){ var L = tmMain().slot || 60; var a = tmMin(s
 /* ---------- сборка черновика ---------- */
 /* fromDt (решение 14.12): собрать только с этого дня; встречи раньше него берутся из «Плана 2С» как есть и засчитываются в норму и охват */
 function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return (abs||[]).some(function(x){ return x.who===who && x.id===id && dt>=x.from && dt<=(x.to||'9999-12-31'); }); }; var L = tmMain().slot || 60; var days = tmWeekDays(mon).slice(0, 5).filter(function(dt){ return !fromDt || dt >= fromDt; });
-  var keptAll = fromDt ? ((tmWk(d, mon) || {}).sched || []).filter(function(s){ return s.date < fromDt; }).map(function(s){ return {id:s.id || uid('d'), date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, auto:false, keep:true, note:s.note || '', cancel:!!s.cancel}; }) : [];
+  var keptAll = fromDt ? ((tmWk(d, mon) || {}).sched || []).filter(function(s){ return s.date < fromDt; }).map(function(s){ return {id:s.id || uid('d'), date:s.date, resp:s.resp, emp:s.emp, from:s.from, to:s.to, auto:false, keep:true, note:s.note || '', cancel:!!s.cancel, rep:!!s.rep}; }) : [];
+  /* повторы из «Плана 2С» (решение 16.12): 2-я и 3-я встреча с человеком за день — разрешённый повтор, без ложной ошибки «уже есть 2С» */
+  keptAll.filter(function(s){ return !s.cancel; }).sort(function(a, b){ return (a.date+a.from).localeCompare(b.date+b.from); }).forEach(function(s, i, arr){ if(arr.slice(0, i).some(function(o){ return o.emp===s.emp && o.date===s.date; })) s.rep = true; });
   var kept = keptAll.filter(function(s){ return !s.cancel; }); var rows = tmWeekRows(d, mon); var adE = tmAdList(d, mon).map(function(a){ return a.emp; }).concat(plRotEmps(d, mon));
   var people = {}; tmPeople().forEach(function(p){ people[p.id] = p; });
   var cand = Object.keys(rows).filter(function(e){ return adE.indexOf(e)<0 && rows[e].resp && people[rows[e].resp] && (TM.emp[e]||{}).status!=='Уволен'; })
