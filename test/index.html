@@ -891,7 +891,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16a';
+var BUILD = '2026-12-16b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4764,7 +4764,7 @@ function tmEmpView(){ var d = tmDept(); var m = tmMain(); var adm = tmAdmin();
 /* ---------- Группы недели ---------- */
 function tmWeekRows(d, mon){ var w = tmWk(d, mon); return w && w.rows ? w.rows : {}; }
 function tmRespOf(empId, d, mon){ var r = tmWeekRows(d, mon)[empId]; return r ? r.resp : ''; }
-/* «Раздать автоматически» (решение 14.12): 1) адаптация и 2) ротация — уже стоят, их не трогаем; 3) испытательные — только руководителям своего проекта
+/* «Раздать автоматически» (решение 14.12): 1) адаптация и 2) ротация — уже стоят, их не трогаем; 3) испытательные — руководителям и тренерам своего проекта (16.12; было — только руководителям)
    (Матвеев «К24» — все проекты Кредит24; остальные — Алем своего направления); 4) штат — всем: тренер — свои проекты обоих брендов, СВ и руководитель — свой проект и Алем.
    Поровну: по свободным часам (норма − адаптация/ротация) и по числу людей, самый низкий % раздаём первым. Резерв (≥ 100%) — без ответственного. */
 function twIsK24(e){ return /кредит|к24/i.test((e||{}).brand||''); }
@@ -4783,7 +4783,7 @@ function twAutoDist(d, mon){ var rows = tmWeekRows(d, mon); var w = tmWk(d, mon)
     if((e.status||'Работает')==='Уволен') return false; if(adE.indexOf(id)>=0 || /ротац|адапт/i.test(r.cat||'')){ out.keep.push(id); return false; }
     if((r.cat||e.cat)==='Резерв' || (r.start!=null && r.start>=100)){ out.assign[id] = ''; return false; } return true; })
     .map(function(id){ return {id:id, e:TM.emp[id]||{}, need:plNeed(d, mon, id) || 1, pct:plPct(rows[id]), prob:plIsProb(plCat(d, mon, id))}; }).sort(function(a, b){ return a.pct - b.pct; });
-  todo.filter(function(x){ return x.prob; }).forEach(function(x){ var c = people.filter(function(p){ return p.role==='ruk' && twCan(p, x.e); }); if(c.length){ give(x.id, pick(c, x.e, x.need), x.need); x.done = true; } });
+  todo.filter(function(x){ return x.prob; }).forEach(function(x){ var c = people.filter(function(p){ return (p.role==='ruk' || p.role==='trainer') && twCan(p, x.e); }); /* испытательные — руководителям и тренерам своего проекта (решение 16.12) */ if(c.length){ give(x.id, pick(c, x.e, x.need), x.need); x.done = true; } });
   todo.filter(function(x){ return !x.done; }).forEach(function(x){ var c = people.filter(function(p){ return twCan(p, x.e); }); if(c.length) give(x.id, pick(c, x.e, x.need), x.need); else { out.none.push(x.id); out.assign[x.id] = ''; } });
   return out; }
 function twAutoCard(d, mon){ var A = S.ui.twAuto; if(!A || A.mon!==mon || A.d!==d) return ''; var rows = tmWeekRows(d, mon); var R = A.R; var L = tmMain().slot || 60;
@@ -4796,7 +4796,7 @@ function twAutoCard(d, mon){ var A = S.ui.twAuto; if(!A || A.mon!==mon || A.d!==
         return '<div class="small">'+esc(tmEName(id))+' <span class="muted">· '+esc([twIsK24(e)?'К24':'Алем', e.project||'без проекта', tmPct(plPct(rows[id])), plIsProb(cat)?'испыт.':''].filter(Boolean).join(' · '))+'</span>'+(was!==k ? ' '+tmChip(was ? 'было: '+tmPName(was).split(' ')[0] : 'новый', 'warn') : '')+'</div>'; }).join('') : '<span class="small muted">никого</span>')+'</div></div>'; }).join('');
   var none = A.none.length ? '<p class="small bad-ink" style="margin:6px 0 0">Некому отдать (нет подходящего ответственного по проекту/бренду): '+esc(A.none.map(tmEName).join(', '))+'</p>' : '';
   var over = ks.filter(function(k){ return R[k].need > R[k].budget; }); var ovTxt = over.length ? '<p class="small muted" style="margin:6px 0 0">Где «нужно» больше «свободно» — план 2С поставит только сколько влезает в норму, остальное покажет в «Не поместилось».</p>' : '';
-  return '<section class="card" style="border-color:var(--amber)"><h2>Раздать автоматически — предпросмотр</h2><p class="hint" style="margin:0 0 8px">Адаптация и ротация уже стоят и не меняются. Испытательные — только руководителям своего проекта, штат — всем по проекту и бренду, поровну по свободным часам и числу людей. Резерв — без ответственного. Изменится: '+nCh+' '+plural(nCh,'строка','строки','строк')+'.</p>'+blk+none+ovTxt+
+  return '<section class="card" style="border-color:var(--amber)"><h2>Раздать автоматически — предпросмотр</h2><p class="hint" style="margin:0 0 8px">Адаптация и ротация уже стоят и не меняются. Испытательные — руководителям и тренерам своего проекта, штат — всем по проекту и бренду, поровну по свободным часам и числу людей. Резерв — без ответственного. Изменится: '+nCh+' '+plural(nCh,'строка','строки','строк')+'.</p>'+blk+none+ovTxt+
     '<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-act="tw-auto-ok">Применить</button><button class="btn" type="button" data-act="tw-auto-no">Отмена</button></div><p class="hint" style="margin:6px 0 0">После «Применить» пересоберите план в «План 2С» — встречи там пока стоят по старым ответственным.</p></section>'; }
 function tmWeekView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon); var rows = w && w.rows ? w.rows : {}; var adm = tmAdmin(); var m = tmMain();
   var stat = tmWeekStats(d, mon);
@@ -5799,7 +5799,7 @@ function plRespView(){ var d = tmDept(); var ppl = tmPeople().filter(function(p)
     '<section class="card"><h2>Правила сбора</h2><div class="stack small" style="gap:6px">'+
     '<span>• В план берём только тех, у кого на старте недели <b>ниже 100%</b>, начиная с самых низких. От 100% — резерв у руководителя направления, вне плана.</span>'+
     '<span>• Каждая 2С — '+tmMain().slot+' мин, между 2С у ответственного — 20 мин. Тренер начинает с начала смены, СВ и руководитель — через 45 мин после начала.</span>'+
-    '<span>• Утром сначала стажёры и испытательные. Испытательные — к руководителям, «рост 20%», не меньше 3 встреч в неделю, утренние слоты.</span>'+
+    '<span>• Утром сначала стажёры и испытательные. Испытательные — к руководителям и тренерам своего проекта, «рост 20%», не меньше 3 встреч в неделю, утренние слоты.</span>'+
     '<span>• Не ставим 2С на обеды (сотрудника и ответственного), брифы, адаптацию и вне смены. Последняя 2С заканчивается до конца смены сотрудника.</span>'+
     (PL_BRIEFS[d].length ? '<span>• Брифы пн, ср, пт по 30 мин: '+PL_BRIEFS[d].map(function(b){ return b[0]+' '+b[1]; }).join(', ')+'.</span>' : '')+'</div>'+
     '<h3 style="margin:8px 0 0">Сколько 2С в неделю по % на старте</h3><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+
@@ -5844,7 +5844,7 @@ function plCheck(d, mon, s, slots){ var L = tmMain().slot || 60; var a = tmMin(s
     var mine = slots.filter(function(o){ return o.id!==s.id && o.resp===s.resp && o.date===s.date; });
     mine.forEach(function(o){ var oa = tmMin(o.from), ob = oa + L; if(plOver(a - PL_GAP, b + PL_GAP, oa, ob)) out.push('пересекается с 2С '+tmEName(o.emp)+' '+o.from+' (нужно 20 мин между 2С)'); });
     if(!plWinOk(rd.win, mine.concat([s]).map(function(o){ var oa = tmMin(o.from); return [oa, oa+L]; }))) out.push('в окне обеда '+plRTxt(rd.win)+' не осталось 45 мин'); } }
-  var same = slots.filter(function(o){ return o.id!==s.id && o.emp===s.emp && o.date===s.date; }); if(same.length > 1 || (same.length && !s.rep && !same[0].rep)) out.push('у сотрудника уже есть 2С в этот день'); else if(same.length){ var oa = tmMin(same[0].from); if(plOver(a - PL_GAP, b + PL_GAP, oa, oa + L)) out.push('две 2С сотрудника подряд — нужен перерыв 20 мин'); }
+  var same = slots.filter(function(o){ return o.id!==s.id && o.emp===s.emp && o.date===s.date; }); if(same.length > 2 || (same.length && !s.rep && !same.some(function(o){ return o.rep; }))) out.push('у сотрудника уже есть 2С в этот день'); else if(same.some(function(o){ var oa = tmMin(o.from); return plOver(a - PL_GAP, b + PL_GAP, oa, oa + L); })) out.push('две 2С сотрудника подряд — нужен перерыв 20 мин'); /* до 3 встреч в день с одним человеком (решение 16.12) */
   return out; }
 /* ---------- сборка черновика ---------- */
 /* fromDt (решение 14.12): собрать только с этого дня; встречи раньше него берутся из «Плана 2С» как есть и засчитываются в норму и охват */
@@ -5898,7 +5898,7 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
   Object.keys(people).filter(function(pid){ var p = people[pid]; return p.dept===d && p.active!==false; }).forEach(function(pid){ var minH = tmNormOf(people[pid], wk) / 5; var pool = cand.filter(function(c){ return c.resp===pid; });
     days.forEach(function(dt){ if(!RD[pid][dt]) return; var dh = function(){ return slots.filter(function(o){ return o.resp===pid && o.date===dt; }).length * L / 60 + adDay(pid, dt); };
       var wkN = function(c){ return slots.filter(function(o){ return o.emp===c.emp; }).length; };
-      for(var pass = 1; pass <= 2 && dh() < minH; pass++) for(var g = 0; g < 20 && dh() < minH; g++){ var ok = false; pool.sort(function(a, b){ return (wkN(a) - wkN(b)) || (a.pct - b.pct); });
+      for(var pass = 1; pass <= 3 && dh() < minH; pass++) for(var g = 0; g < 20 && dh() < minH; g++){ var ok = false; pool.sort(function(a, b){ return (wkN(a) - wkN(b)) || (a.pct - b.pct); });
         for(var j = 0; j < pool.length && !ok; j++){ var c = pool[j]; var k = slots.filter(function(o){ return o.emp===c.emp && o.date===dt; }).length; if(k >= pass) continue; if(place(c, dt, true)){ var s = slots[slots.length-1]; s.fill = true; s.dmin = true; if(k) s.rep = true; ok = true; } }
         if(!ok) break; }
       if(dh() < minH) dshort.push({pid:pid, dt:dt, h:dh(), min:minH, pool:pool.length}); }); });
@@ -5908,7 +5908,7 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
     var adH = adSum(pid);
     var pool = cand.filter(function(c){ return c.resp===pid; }).sort(function(a, b){ return a.pct - b.pct; });
     var cnt = function(dt){ return slots.filter(function(o){ return o.resp===pid && (!dt || o.date===dt); }).length; }; var hrs = function(){ return cnt() * L / 60 + adH; };
-    for(var pass = 1; pass <= 2; pass++) for(var g = 0; g < 60 && hrs() < norm; g++){ var ok = false;
+    for(var pass = 1; pass <= 3; pass++) for(var g = 0; g < 60 && hrs() < norm; g++){ var ok = false;
       var order = days.filter(function(dt){ return RD[pid][dt] && cnt(dt) < cap(pid, dt); }).sort(function(a, b){ return cnt(a) - cnt(b); });
       var wkN = function(c){ return slots.filter(function(o){ return o.emp===c.emp; }).length; }; /* по кругу: сначала у кого меньше встреч за неделю, при равенстве — ниже % */
       pool.sort(function(a, b){ return (wkN(a) - wkN(b)) || (a.pct - b.pct); });
