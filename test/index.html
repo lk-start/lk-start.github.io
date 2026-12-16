@@ -114,6 +114,8 @@ button.rtd:hover{border-color:var(--accent)}
 .adr-body{padding:4px 0 14px}
 .adr.gone{background:rgba(180,35,24,.10);border-left:4px solid var(--danger);border-radius:10px;padding:10px 12px;margin:6px 0;border-top-color:transparent}
 .adr.gone .nm b, .adr.gone .nm b a, .adr.gone .nm b .linkbtn{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.85}
+.brtag{display:inline-block;font-size:11px;line-height:1.35;padding:0 5px;border-radius:6px;border:1px solid var(--line);color:var(--muted);margin-left:5px;vertical-align:middle;font-weight:500;white-space:nowrap}.brtag.k24{border-color:var(--amber);color:var(--amber)}
+.adr.adt{justify-content:space-between;align-items:center;gap:16px}.rtd-w{font-size:11px;color:var(--muted)}
 .adgone{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--danger);color:#fff;font-weight:700;font-size:13px;white-space:nowrap}
 .twr{display:grid;grid-template-columns:minmax(170px,1.5fr) 150px 130px 120px minmax(170px,1fr) 32px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .twr.ro{grid-template-columns:minmax(170px,2fr) 140px 1fr}
@@ -891,7 +893,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-16g';
+var BUILD = '2026-12-16h';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4543,8 +4545,11 @@ function tmClr(pref){ Object.keys(S.form).forEach(function(k){ if(k.indexOf(pref
 function tmChip(t, kind){ return '<span class="chip'+(kind?' '+kind:'')+'">'+esc(t)+'</span>'; }
 function tmPeopleOpts(d, roles){ return tmPeople().filter(function(p){ return p.active!==false && (!d || p.dept===d) && (!roles || roles.indexOf(p.role)>=0); }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }).map(function(p){ return [p.id, p.name+' · '+(TM_ROLES[p.role]||'')]; }); }
 /* уволенные в выпадающих списках не показываются (решение 16.12): история с ними остаётся, но выбрать их нельзя */
-function tmEmpOpts(d, filt){ return tmEmpsOf(d).filter(function(e){ return (e.status||'Работает')!=='Уволен' && (!filt || filt(e)); }).map(function(e){ return [e.id, e.name+(e.project?' · '+e.project:'')]; }); }
-function tmEmpLink(id){ return '<button type="button" class="linkbtn" data-act="tm-card" data-id="'+esc(id)+'">'+esc(tmEName(id))+'</button>'; }
+function tmEmpOpts(d, filt){ return tmEmpsOf(d).filter(function(e){ return (e.status||'Работает')!=='Уволен' && (!filt || filt(e)); }).map(function(e){ return [e.id, e.name+(e.project?' · '+e.project:'')+' · '+(twIsK24(e) ? 'К24' : 'Алем')]; }); }
+/* бренд сотрудника рядом с именем (решение 16.12): Алем или К24 — везде, где выводится имя */
+function tmBrName(id){ var e = tmEmp(id); return e ? (twIsK24(e) ? 'К24' : 'Алем') : ''; }
+function tmBrTag(id){ var b = tmBrName(id); return b ? '<span class="brtag'+(b==='К24' ? ' k24' : '')+'">'+b+'</span>' : ''; }
+function tmEmpLink(id){ return '<button type="button" class="linkbtn" data-act="tm-card" data-id="'+esc(id)+'">'+esc(tmEName(id))+'</button>'+tmBrTag(id); }
 function tmSub(key, list, cur){ return '<div class="subnav" role="tablist">'+list.map(function(x){ return '<button type="button" role="tab" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'" data-act="tm-sub" data-k="'+key+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'; }
 function tmWeekPick(){ var w = tmWeek(); var days = tmWeekDays(w);
   return '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-wk" data-d="-7" aria-label="Предыдущая неделя">←</button><b>Неделя '+tmDM(days[0])+'–'+tmDM(days[6])+'.'+days[6].slice(0,4)+'</b><button class="btn sm" type="button" data-act="tm-wk" data-d="7" aria-label="Следующая неделя">→</button>'+(w!==tmCurWeek()?'<button class="btn sm" type="button" data-act="tm-wk" data-d="0">Текущая</button>':'')+'</div>'; }
@@ -4989,6 +4994,18 @@ function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); 
     var bar = '<span class="adbar" title="Дни адаптации: зелёный — заполнен, жёлтый — сегодня, красный — день прошёл, не заполнен">'+tmWeekDays(a.week).slice(0, 5).map(function(dt, i){ var c = tk[dt] ? 'done' : dt===today ? 'now' : dt < today ? 'miss' : ''; return '<i class="'+c+'" title="'+TM_DAYS[i]+' '+tmDM(dt)+'"></i>'; }).join('')+'</span>';
     var meta = esc(a.project||'')+(arch ? ' · неделя с '+tmDM(a.week) : '')+(tmAdSplit(a) ? ' · '+tmAdRespTxt(a) : '')+(a.prev ? ' · продление' : '');
     var chips = (g.calls!=null ? tmChip('звонки '+tmPct(g.calls)) : '')+(g.chat!=null ? tmChip('переписка '+tmPct(g.chat)) : '')+(sc.n ? tmChip('тест '+tmFmtSum(sc.sum)+'/'+sc.total, sc.done?(sc.pass?'ok':'bad'):'warn') : '')+tmChip(st.t, st.k);
+    /* вид как в «Ротациях» (решение 16.12): плитка на каждый день пн–пт — время тем же расчётом, что в «Сборе 2С», что за занятие, с кем, заполнен ли трекер; сегодня — жёлтая рамка */
+    var tiles = ''; if(!arch && !tmAdLeft(a)){ var wk = tmWeekDays(a.week).slice(0, 5); var nmE = tmEName(a.emp);
+      var di = wk.indexOf(today); var fill = wk.filter(function(dt){ return tk[dt]; }).length; var miss = wk.filter(function(dt){ return dt<today && !tk[dt]; }).length;
+      chips = (di>=0 ? tmChip('день '+(di+1)+' из 5 · '+(di<2 ? 'весь день' : di===4 ? 'тест и решение' : 'индивидуально'), 'warn') : '')+tmChip('трекер '+fill+' из 5', miss ? 'bad' : fill ? 'ok' : '')+chips;
+      tiles = '<div class="rtg" role="group" aria-label="Время адаптации по дням">'+wk.map(function(dt, i){ var pid = tmAdRespOn(a, dt); var p = tmPerson(pid); var rd = p ? plRespDay(d, a.week, p, dt) : null;
+        var b = rd && rd.busy.filter(function(x){ return x[3]==='ad' && (i<2 ? /^адаптация \(весь день\)/.test(x[2]) : x[2]==='адаптация: '+nmE); })[0];
+        var kind = i<2 ? 'группой, весь день' : i===4 ? 'тест · звонок · решение' : 'индивид., 1 ч'; var hm = tk[dt] ? 'yes' : dt<today ? 'no' : '';
+        return '<div class="rtd'+(dt===today?' now':dt<today?' past':'')+(hm?' h-'+hm:'')+'"'+(dt===today?' aria-current="date"':'')+'><span class="rtd-d">'+TM_DAYS[i]+' '+tmDM(dt)+(dt===today?'<span class="rtd-x"> · сегодня</span>':'')+'</span>'+
+          (b ? '<b class="rtd-t">'+tmHm(b[0])+'</b><span class="rtd-e">до '+tmHm(b[1]%1440)+'</span>' : '<b class="rtd-t">—</b><span class="rtd-e">'+(!p ? 'нет ответственного' : rd ? 'нет окна' : 'нет смены')+'</span>')+
+          '<span class="rtd-k">'+kind+'</span>'+(p ? '<span class="rtd-w">с '+esc(String(p.name).split(' ')[0])+'</span>' : '')+(hm ? '<span class="rtd-h">'+(hm==='yes' ? '✔ трекер' : '✖ трекер не заполнен')+'</span>' : '')+'</div>'; }).join('')+'</div>'; }
+    if(tiles) return '<div class="adr adt"><div class="stack" style="gap:6px;min-width:0;flex:1 1 260px"><div class="nm"><b>'+tmEmpLink(a.emp)+'</b><span class="small muted">'+meta+'</span></div><div class="row" style="gap:6px;flex-wrap:wrap">'+chips+
+      '<button class="btn sm'+(isOpen?' primary':'')+'" type="button" data-act="tm-ad-open" data-id="'+esc(a.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+tiles+'</div>'+(isOpen ? '<div class="adr-body">'+tmAdBody(a)+'</div>' : '');
     /* ушедший — заметно (решение 14.12): красная строка, имя зачёркнуто, сплошная красная метка с датой и причиной, в конце группы */
     var gone = tmAdLeft(a); if(gone){ var lt = a.leftAt || (a.decAt ? new Date(a.decAt).toISOString().slice(0,10) : ''); meta += (a.comment ? ' · '+esc(a.comment) : ''); bar = ''; chips = '<span class="adgone">✖ '+esc(a.decision)+(lt ? ' · '+tmDM(lt) : '')+'</span>'; }
     return '<div class="adr'+(gone?' gone':'')+'"><div class="nm"><b>'+tmEmpLink(a.emp)+'</b><span class="small muted">'+meta+'</span></div>'+bar+'<div class="row" style="gap:6px;flex-wrap:wrap">'+chips+
@@ -5346,7 +5363,7 @@ function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon
   if(me){ var myPlan = plan.filter(function(s){ return s.resp===me.id; }).sort(function(a,b){ return tmMin(a.from)-tmMin(b.from); }); var myJ = jr.filter(function(c){ return c.by===me.id; }); var myDone = tmJrDone(myPlan, myJ);
     var myAd = ads.filter(function(a){ return tmAdRespOn(a, t)===me.id; }); var myRot = rots.filter(function(r){ return r.trainer===me.id; });
     my = '<section class="card"><h2>Ваши дела на сегодня, '+esc(me.name.split(' ')[1]||me.name)+'</h2>'+
-      (myPlan.length ? '<div class="stack" style="gap:6px"><b>2С по плану: '+myPlan.length+' · записано в журнал: '+myJ.length+'</b><div class="row" style="flex-wrap:wrap;gap:6px">'+myPlan.map(function(s){ var done = !!myDone[s.id]; return tmChip(s.from+' '+tmEName(s.emp), done?'ok':''); }).join('')+'</div></div>' : '<p class="small muted" style="margin:0">2С по плану на сегодня нет.</p>')+
+      (myPlan.length ? '<div class="stack" style="gap:6px"><b>2С по плану: '+myPlan.length+' · записано в журнал: '+myJ.length+'</b><div class="row" style="flex-wrap:wrap;gap:6px">'+myPlan.map(function(s){ var done = !!myDone[s.id]; return tmChip(s.from+' '+tmEName(s.emp)+' · '+tmBrName(s.emp), done?'ok':''); }).join('')+'</div></div>' : '<p class="small muted" style="margin:0">2С по плану на сегодня нет.</p>')+
       (myAd.length ? '<div class="stack" style="gap:6px"><b>Адаптация</b>'+myAd.map(function(a){ var filled = !!(a.track||{})[t]; return '<div class="row between" style="gap:8px;flex-wrap:wrap"><span>'+tmEmpLink(a.emp)+' · '+esc(a.project||'')+'</span><span class="row" style="gap:6px">'+(tmWd(t)<5 ? tmChip(filled?'трекер за сегодня заполнен':'заполните трекер за сегодня', filled?'ok':'warn') : '')+tmChip(tmAdState(a).t, tmAdState(a).k)+'</span></div>'; }).join('')+'<button class="btn sm" type="button" data-act="nav" data-v="tm-ad" style="align-self:flex-start">Открыть адаптацию</button></div>' : '')+
       (myRot.length ? '<div class="stack" style="gap:6px"><b>Ротации</b>'+myRot.map(function(r){ var st = tmRotState(r); return '<span>'+tmEmpLink(r.emp)+' · '+esc((tmDir(r.dir)||{}).name||'')+' · срез '+tmDM(r.end)+' '+tmChip(st.t, st.k)+'</span>'; }).join('')+'</div>' : '')+
       '<div class="row"><button class="btn primary" type="button" data-act="tm-go-2c">Записать 2С</button></div></section>'; }
@@ -5371,7 +5388,7 @@ function tmHomeDay(d, t, mon, plan, jr, ads, rots){ var now = tmNowMin(); var wd
     var adTxt = blk.map(function(x){ return esc(x[2])+' '+plRTxt(x); }).join('<br>');
     if(!mine.length && !blk.length) return;
     rowsH.push('<tr><td><b>'+esc(p.name)+'</b><div class="small muted">'+esc(TM_ROLES[p.role]||'')+'</div></td><td>'+mine.length+'</td><td>'+nd+'</td><td>'+(mine.length-nd)+'</td>'+
-      '<td><div class="row" style="flex-wrap:wrap;gap:4px">'+marks.map(function(x){ return tmChip(x.s.from+' '+tmEName(x.s.emp), x.done?'ok':x.past?'bad':''); }).join('')+'</div></td><td class="small">'+(adTxt||'—')+'</td></tr>'); });
+      '<td><div class="row" style="flex-wrap:wrap;gap:4px">'+marks.map(function(x){ return tmChip(x.s.from+' '+tmEName(x.s.emp)+' · '+tmBrName(x.s.emp), x.done?'ok':x.past?'bad':''); }).join('')+'</div></td><td class="small">'+(adTxt||'—')+'</td></tr>'); });
   /* стажёры адаптации без трекера за сегодня (будни) и ротации со срезом сегодня или недавно, где срез не проведён */
   var noTrack = wd < 5 ? ads.filter(function(a){ return !(a.track||{})[t] && tmAdRespOn(a, t) && !tmAdLeft(a); }) : []; /* ушедшим трекер не нужен (16.12) */
   var noCut = rots.filter(function(r){ return (r.end||r.start)<=t && !tmRotState(r).sc.done; });
@@ -5956,7 +5973,7 @@ function plDraftView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekD
       (rd.win ? '<div title="окно обеда" style="position:absolute;left:'+X(rd.win[0])+';width:'+W(rd.win[0], rd.win[1])+';top:0;height:4px;background:var(--amber);opacity:.6"></div>' : '') : '';
     var gone = absS.filter(function(s){ return s.date===day && s.resp===p.id; }).map(function(s){ var a = tmMin(s.from); var ab = plAbsOf(dr, s); return '<button type="button" data-act="pl-sel" data-id="'+esc(s.id)+'" title="'+esc(tmEName(s.emp)+' '+s.from+' — '+PL_ABS[ab.kind]+(ab.who==='resp'?' ответственный':''))+'" style="position:absolute;left:'+X(a)+';width:'+W(a, a+L)+';top:3px;bottom:3px;border-radius:6px;border:2px dashed rgba(127,127,127,.7);background:transparent;color:inherit;font-size:11px;line-height:1.1;overflow:hidden;padding:2px 4px;text-align:left;cursor:pointer;opacity:.7;text-decoration:line-through">'+esc(String(tmEName(s.emp)).split(' ')[0])+'<br>'+esc(PL_ABS[ab.kind])+'</button>'; }).join('');
     var bl = my.map(function(s){ var a = tmMin(s.from); var isBad = bad[s.id]; var on = sel===s.id; var pc = ((tmWeekRows(d, mon)||{})[s.emp]||{}).start;
-      return '<button type="button" data-act="pl-sel" data-id="'+esc(s.id)+'" title="'+esc(tmEName(s.emp)+' '+s.from+'–'+s.to+(isBad?' · '+isBad.join('; '):''))+'" style="position:absolute;left:'+X(a)+';width:'+W(a, a+L)+';top:3px;bottom:3px;border-radius:6px;border:2px solid '+(isBad?'#e5484d':on?'var(--text)':'transparent')+';background:'+(isBad?'rgba(229,72,77,.25)':'var(--amber)')+';color:#1a1a1a;font-size:11px;line-height:1.1;overflow:hidden;padding:2px 4px;text-align:left;cursor:pointer">'+esc(String(tmEName(s.emp)).split(' ')[0])+'<br>'+esc(s.from)+(pc!=null&&pc!==''?' · '+Math.round(pc)+'%':'')+'</button>'; }).join('');
+      return '<button type="button" data-act="pl-sel" data-id="'+esc(s.id)+'" title="'+esc(tmEName(s.emp)+' '+s.from+'–'+s.to+(isBad?' · '+isBad.join('; '):''))+'" style="position:absolute;left:'+X(a)+';width:'+W(a, a+L)+';top:3px;bottom:3px;border-radius:6px;border:2px solid '+(isBad?'#e5484d':on?'var(--text)':'transparent')+';background:'+(isBad?'rgba(229,72,77,.25)':'var(--amber)')+';color:#1a1a1a;font-size:11px;line-height:1.1;overflow:hidden;padding:2px 4px;text-align:left;cursor:pointer">'+esc(String(tmEName(s.emp)).split(' ')[0])+' <span class="small" style="opacity:.75">'+tmBrName(s.emp)+'</span><br>'+esc(s.from)+(pc!=null&&pc!==''?' · '+Math.round(pc)+'%':'')+'</button>'; }).join('');
     var adTxt = rd && rd.adH ? ' · адаптация '+tmH(rd.adH) : '';
     return '<div class="row" style="gap:8px;align-items:center;margin:4px 0"><div style="flex:0 0 150px;font-size:13px"><b>'+esc(p.name)+'</b><br><span class="small muted">'+(rd ? plRTxt([rd.from, rd.to])+' · 2С: '+my.length+adTxt : 'не работает')+'</span></div><div style="position:relative;flex:1;height:44px">'+bg+gone+bl+'</div></div>'; };
   var grid = '<section class="card"><h2>'+TM_DAYS[tmWd(day)]+' '+tmDMY(day)+' — по ответственным</h2><div class="row" style="gap:8px"><div style="flex:0 0 150px"></div><div style="position:relative;flex:1;height:16px">'+hours.join('')+'</div></div>'+rds.map(function(x){ return lane(x[0], x[1]); }).join('')+
