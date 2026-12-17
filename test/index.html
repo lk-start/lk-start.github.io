@@ -903,7 +903,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-17j';
+var BUILD = '2026-12-17k';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4606,7 +4606,9 @@ function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() ||
 var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Контроль норм'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 /* меню ответственного короче (16.12): «План 2С» и «Сотрудники» скрыты, «Группы недели» и «Контроль норм» — вместе в «Моя неделя»; у администратора и наблюдателя всё как было */
 function tmNavFull(){ return tmAdmin() || S.ro; }
-function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-plan' || v==='tm-emp' || v==='tm-week' || v==='tm-norm' || v==='tm-mt') return tmNavFull(); return true; }
+/* «Сотрудники» (решение 17.12): кроме админа и наблюдателя — тренерам и СВ, только просмотр (правка — у админа) */
+function tmEmpNavOk(){ return tmNavFull() || S.role==='trainer' || (tmMe()||{}).role==='sv'; }
+function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-emp') return tmEmpNavOk(); if(v==='tm-plan' || v==='tm-week' || v==='tm-norm' || v==='tm-mt') return tmNavFull(); return true; }
 /* «Моя неделя» ответственного: группы недели и контроль норм на одной вкладке (16.12) */
 function tmMyView(){ var tab = S.ui.tmSub_my==='norm' ? 'norm' : 'week'; return tmSub('my', [['week','Группы недели'],['norm','Контроль норм']], tab)+(tab==='norm' ? tmNormView() : tmWeekView()); }
 function tmShell(){
@@ -4781,7 +4783,7 @@ function tmEmpView(){ var d = tmDept(); var m = tmMain(); var adm = tmAdmin();
   var wkCell = function(e){ var r = wr[e.id]; if(!r) return adNow[e.id] ? '<span class="small muted">практика</span>' : '<span class="small muted">не в неделе</span>'; var res = (r.cat||e.cat)==='Резерв' || (r.start!=null && r.start>=100); return res ? '<span class="small muted">резерв</span>' : (r.resp ? esc(tmPName(r.resp)) : '<span class="bad-ink">без ответственного</span>'); };
   var c2Cell = function(e){ var s = wst[e.id]; if(!s || (!s.plan && !s.jr)) return '<span class="muted">—</span>'; return tmChip(s.plan ? s.jr+' из '+s.plan : s.jr+' вне плана', s.plan && s.jr>=s.plan ? 'ok' : s.jr ? 'warn' : ''); };
   var rows = list.map(function(e){ var r = wr[e.id] || {}; var pc = r.cur!=null ? r.cur : r.start; if(pc==null && !wr[e.id] && e.mbPct && e.mbPct.mon===wmon) pc = e.mbPct.v; return '<tr><td>'+tmEmpLink(e.id)+'</td><td>'+esc(e.project||'')+'</td><td>'+esc(e.cat||'')+((r.cat && r.cat!==e.cat) ? '<div class="small muted">на неделю: '+esc(r.cat)+'</div>' : '')+'</td><td>'+wkCell(e)+'</td><td>'+(pc!=null ? tmPct(pc) : '<span class="muted">—</span>')+'</td><td>'+c2Cell(e)+'</td>'+(fs ? '' : '<td>'+esc(e.status||'Работает')+'</td>')+(adm?'<td><button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(e.id)+'">Изменить</button></td>':'')+'</tr>'; }).join('');
-  return tmHead('Сотрудники · '+tmDeptName(d), list.length+' из '+tmEmpsOf(d).length+' · один список для практики, ротаций и 2С', adm ? '<button class="btn primary" type="button" data-act="tm-e-ed" data-id="new">Добавить сотрудника</button>' : '')+tmEmpIssuesCard(d, adm && !S.ro)+form+
+  return tmHead('Сотрудники · '+tmDeptName(d), list.length+' из '+tmEmpsOf(d).length+' · один список для практики, ротаций и 2С', adm ? '<button class="btn primary" type="button" data-act="tm-e-ed" data-id="new">Добавить сотрудника</button>' : '')+(tmNavFull() ? tmEmpIssuesCard(d, adm && !S.ro) : '')+form+
     '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Поиск', tmInp('te-q', '', 'фамилия', ' data-live="tm"'), 200)+tmFld('Проект', tmSel('te-fp', tmProjects(d), '', 'все', ' data-act-change="tm-rr"'), 120)+tmFld('Категория', tmSel('te-fc', m.cats, '', 'все', ' data-act-change="tm-rr"'), 150)+tmFld('Статус', tmSel('te-fs', m.statuses, 'Работает', 'все', ' data-act-change="tm-rr"'), 130)+'</div>'+
     (rows ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Проект</th><th>Категория</th><th>Ответственный на неделе</th><th>% плана</th><th>2С на неделе</th>'+(fs ? '' : '<th>Статус</th>')+(adm?'<th></th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Никого не нашлось.</p>')+'</section>'; }
 
