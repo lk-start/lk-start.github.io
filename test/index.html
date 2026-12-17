@@ -903,7 +903,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-17k';
+var BUILD = '2026-12-17l';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4606,8 +4606,8 @@ function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() ||
 var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Контроль норм'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 /* меню ответственного короче (16.12): «План 2С» и «Сотрудники» скрыты, «Группы недели» и «Контроль норм» — вместе в «Моя неделя»; у администратора и наблюдателя всё как было */
 function tmNavFull(){ return tmAdmin() || S.ro; }
-/* «Сотрудники» (решение 17.12): кроме админа и наблюдателя — тренерам и СВ, только просмотр (правка — у админа) */
-function tmEmpNavOk(){ return tmNavFull() || S.role==='trainer' || (tmMe()||{}).role==='sv'; }
+/* «Сотрудники» (решение 17.12): видят все — админ, наблюдатель, тренеры, СВ и Рук; правка, «Добавить» и «Требует внимания» — только у админа */
+function tmEmpNavOk(){ return tmNavFull() || S.role==='trainer' || S.role==='staff'; }
 function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-emp') return tmEmpNavOk(); if(v==='tm-plan' || v==='tm-week' || v==='tm-norm' || v==='tm-mt') return tmNavFull(); return true; }
 /* «Моя неделя» ответственного: группы недели и контроль норм на одной вкладке (16.12) */
 function tmMyView(){ var tab = S.ui.tmSub_my==='norm' ? 'norm' : 'week'; return tmSub('my', [['week','Группы недели'],['norm','Контроль норм']], tab)+(tab==='norm' ? tmNormView() : tmWeekView()); }
