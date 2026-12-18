@@ -909,7 +909,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18m';
+var BUILD = '2026-12-18n';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4772,16 +4772,16 @@ function tmEmpIssues(d){ var all = tmEmpsOf(d); var work = all.filter(function(e
     work.forEach(function(e){ var rr = byK[nk(e.name)]; if(!rr || !e.project) return; var gp = rr.map(function(r){ return tmGraphProj(r.dept); }).filter(Boolean); if(!gp.length || gp.indexOf(e.project)>=0) return; var pk = rr.map(function(r){ return r.dept; }).join(' / ')+'|'+e.project; if(e.projOk===pk) return; /* «На сайте верно» (решение 14.12): график устарел — скрываем, пока не поменяется график или проект */ out.push({kind:'proj', ids:[e.id], v:gp[0], key:pk, txt:e.name+': на сайте '+e.project+', в графике '+rr.map(function(r){ return r.dept; }).join(' / ')}); }); }
   var ad = {}; tmAdList(d, mon).forEach(function(a){ ad[a.emp] = 1; }); var wd = tmWeekDays(mon).slice(0, 5);
   if(sch) work.forEach(function(e){ if(ad[e.id] || /стаж/i.test(e.cat||'') || e.cat==='Резерв') return; var on = wd.some(function(dt){ var s = plEmpShift(e.id, dt); return s && !s.off; }); if(!on) out.push({kind:'noshift', ids:[e.id], txt:e.name+' ('+(e.cat||'—')+'): нет смен в графике на неделю '+tmDM(wd[0])+'–'+tmDM(wd[4])}); });
-  var st = TM.imp['mbstat-'+d]; if(st && st.fired) st.fired.forEach(function(id){ var e = TM.emp[id]; if(e && (e.status||'Работает')==='Работает') out.push({kind:'fired', ids:[id], txt:e.name+': в выгрузке «Выполнение плана» ('+tmDMY(new Date(st.at).toISOString().slice(0,10))+') статус «Уволен», у нас «Работает»'}); });
+  var st = TM.imp['mbstat-'+d]; if(st && st.fired) st.fired.forEach(function(id){ var e = TM.emp[id]; if(e && (e.status||'Работает')==='Работает') out.push({kind:'fired', ids:[id], txt:e.name+': в выгрузке «Выполнение плана» ('+tmDMY(new Date(st.at).toISOString().slice(0,10))+') статус «Уволен» — уволен, на больничном или в отпуске, уточните'}); });
   return out; }
 function tmEmpIssuesCard(d, can){ var L = tmEmpIssues(d); if(!L.length) return '';
-  var lbl = {fired:'Уволен в Метабейсе', dup:'Дубль', proj:'Проект не как в графике', empty:'Не заполнено', noshift:'Нет в графике'}; var ord = ['fired','dup','proj','empty','noshift'];
+  var lbl = {fired:'В мете закрыт', dup:'Дубль', proj:'Проект не как в графике', empty:'Не заполнено', noshift:'Нет в графике'}; var ord = ['fired','dup','proj','empty','noshift'];
   L.sort(function(a,b){ return ord.indexOf(a.kind) - ord.indexOf(b.kind); });
-  var btn = function(x){ if(!can) return ''; if(x.kind==='fired') return '<button class="btn sm danger" type="button" data-act="tm-e-fire" data-id="'+esc(x.ids[0])+'">Пометить уволенным</button>';
+  var btn = function(x){ if(!can) return ''; if(x.kind==='fired') return '<button class="btn sm" type="button" data-act="tm-e-fire" data-id="'+esc(x.ids[0])+'">Пометить уволенным</button>';
     if(x.kind==='proj') return '<button class="btn sm" type="button" data-act="tm-e-projok" data-id="'+esc(x.ids[0])+'" data-v="'+esc(x.key)+'" title="Проект на сайте правильный, устарел график — убрать из списка">На сайте верно</button><button class="btn sm" type="button" data-act="tm-e-proj" data-id="'+esc(x.ids[0])+'" data-v="'+esc(x.v)+'">Поставить '+esc(x.v)+'</button>';
     return x.ids.map(function(id){ return '<button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(id)+'">Открыть'+(x.ids.length>1 ? ' '+esc(tmEName(id).split(' ')[0]) : '')+'</button>'; }).join(''); };
   return '<section class="card" style="border-color:var(--amber)"><details data-keep-open="emp-issues"'+(L.length<=8?' open':'')+'><summary style="cursor:pointer"><b>Требует внимания · '+L.length+'</b> <span class="small muted">сверка с графиком смен и выгрузкой «Выполнение плана»</span></summary><div style="margin-top:8px">'+
-    L.map(function(x){ return '<div class="adr">'+tmChip(lbl[x.kind], x.kind==='fired'||x.kind==='dup'?'bad':'warn')+'<span style="flex:1 1 260px">'+esc(x.txt)+'</span>'+btn(x)+'</div>'; }).join('')+'</div></details></section>'; }
+    L.map(function(x){ return '<div class="adr">'+tmChip(lbl[x.kind], x.kind==='dup'?'bad':'warn')+'<span style="flex:1 1 260px">'+esc(x.txt)+'</span>'+btn(x)+'</div>'; }).join('')+'</div></details></section>'; }
 /* рост за неделю: % на старте и сейчас, дельта в п.п. — одинаково в «Группах недели» и «Сотрудниках» (18.12) */
 function tmGrow(r){ return (r.cur!=null && r.start!=null) ? Math.round((r.cur - r.start)*10)/10 : null; }
 function tmGrowHtml(r){ var v = tmGrow(r); var pp = (r.start!=null || r.cur!=null) ? '<span class="small muted">'+tmPct(r.start)+' → '+tmPct(r.cur)+'</span>' : '';
