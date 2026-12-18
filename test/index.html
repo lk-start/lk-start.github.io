@@ -990,7 +990,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-19h';
+var BUILD = '2026-12-19i';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4644,7 +4644,9 @@ function tmDel(path){ return S.db.doc(path).delete().catch(function(e){ writeErr
 function tmSaveMain(patch){ var m = clone((TM.set||{}).main || {}); Object.keys(patch).forEach(function(k){ m[k] = patch[k]; }); return tmBackup('tmset/main').then(function(){ return tmSave('tmset/main', m); }); }
 function tmSaveTests(doc){ return tmBackup('tmset/tests').then(function(){ return tmSave('tmset/tests', doc); }); }
 /* перед изменением настроек — копия прежней версии (как у материалов стажировки) */
-function tmBackup(path){ var cur = CACHE[path]; if(cur===undefined) return Promise.resolve(); var key = 'backup/'+path.replace('/','~')+'~'+Date.now().toString(36);
+/* загрузка по расписанию: копии с меткой «день и час» перезаписываются через неделю, чтобы база не росла */
+var BK_ROT = ''; window.tmBkRot = function(s){ BK_ROT = s || ''; };
+function tmBackup(path){ var cur = CACHE[path]; if(cur===undefined) return Promise.resolve(); var key = 'backup/'+path.replace('/','~')+'~'+(BK_ROT ? 'auto'+BK_ROT : Date.now().toString(36));
   return sb.from('docs').upsert({path:key, data:{src:path, at:Date.now(), data:cur}, updated_at:new Date().toISOString()}).then(function(){}, function(){}); }
 
 /* ---------- элементы интерфейса ---------- */
