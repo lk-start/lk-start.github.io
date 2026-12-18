@@ -909,7 +909,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18i';
+var BUILD = '2026-12-18j';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4614,6 +4614,10 @@ function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() ||
 var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-sh','График недели'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Нормы ответственных'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 /* меню ответственного короче (16.12): «План 2С» и «Сотрудники» скрыты, «Группы недели» и «Мои нормы» — вместе в «Моя неделя»; у администратора и наблюдателя всё как было */
 function tmNavFull(){ return tmAdmin() || S.ro; }
+/* «Практика стажёров» и «Ротации» (решение 18.12): ответственный видит только своих, администратор и наблюдатель — всех.
+   Стажёр, которого вели двое (пн–вт один, дальше другой), виден обоим */
+function tmAdSee(a){ if(tmNavFull()) return true; var me = tmMe(); return !!me && tmAdHas(a, me.id); }
+function tmRotSee(r){ if(tmNavFull()) return true; var me = tmMe(); return !!me && r.trainer===me.id; }
 /* «Сотрудники» (решение 17.12): видят все — админ, наблюдатель, тренеры, СВ и Рук; правка, «Добавить» и «Требует внимания» — только у админа */
 function tmEmpNavOk(){ return tmNavFull() || S.role==='trainer' || S.role==='staff'; }
 function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-emp') return tmEmpNavOk(); if(v==='tm-plan' || v==='tm-week' || v==='tm-norm' || v==='tm-mt') return tmNavFull(); return true; }
@@ -4625,7 +4629,7 @@ function tmShell(){
   var deptSw = tmAdmin() || !me ? '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>' : '<p class="small" style="margin:0 0 12px;color:var(--side-muted)">Отдел: <b>'+esc(tmDeptName(d))+'</b></p>';
   var who = S.ro ? 'Наблюдатель' : me ? me.name : (tmAdmin() ? 'Администратор' : (S.role==='staff' ? 'Ответственный' : 'Тренер'));
   var roleTxt = S.ro ? 'Только просмотр' : tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
-  var adToday = Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.dept===d && !a.decision && a.week===tmMon(tmToday()); }).length;
+  var adToday = Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.dept===d && !a.decision && a.week===tmMon(tmToday()) && tmAdSee(a); }).length;
   var side = '<nav class="side" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+deptSw+
     '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
@@ -5091,6 +5095,7 @@ function tmSuggest(d, mon, project){ var m = tmMain(); var w = tmWk(d, mon) || {
 function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); var me = tmMe();
   var arch = S.ui.tmSub_ad==='arch';
   var list = arch ? tmAdList(d).filter(function(a){ return a.decision && a.week<mon; }).sort(function(a,b){ return a.week<b.week?1:-1; }) : tmAdList(d, mon);
+  var own1 = !tmNavFull(); list = list.filter(tmAdSee);
   /* ушедшие (решение 16.12): кто ушёл раньше сегодняшнего дня — скрыты, по кнопке «Показать ушедших» */
   var goneN = 0; if(!arch){ var tdy = tmToday(); var gone = list.filter(function(a){ return tmAdGone(a, tdy); }); goneN = gone.length; if(!S.ui.adGone) list = list.filter(function(a){ return gone.indexOf(a)<0; }); }
   var goneBtn = goneN ? '<div class="row" style="gap:8px"><button class="btn sm" type="button" data-act="tm-ad-gone">'+(S.ui.adGone ? 'Скрыть ушедших' : 'Показать ушедших ('+goneN+')')+'</button></div>' : '';
@@ -5119,8 +5124,8 @@ function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); 
     var gone = tmAdLeft(a); if(gone){ var lt = a.leftAt || (a.decAt ? new Date(a.decAt).toISOString().slice(0,10) : ''); meta += (a.comment ? ' · '+esc(a.comment) : ''); bar = ''; chips = '<span class="adgone">✖ '+esc(a.decision)+(lt ? ' · '+tmDM(lt) : '')+'</span>'; }
     return '<div class="adr'+(gone?' gone':'')+'"><div class="nm"><b>'+tmEmpLink(a.emp)+'</b><span class="small muted">'+meta+'</span></div>'+bar+'<div class="row" style="gap:6px;flex-wrap:wrap">'+chips+
       '<button class="btn sm'+(isOpen?' primary':'')+'" type="button" data-act="tm-ad-open" data-id="'+esc(a.id)+'">'+(isOpen?'Свернуть':'Открыть')+'</button></div></div>'+(isOpen ? '<div class="adr-body">'+tmAdBody(a)+'</div>' : ''); };
-  var by = {}; list.forEach(function(a){ var k = a.resp || ''; (by[k] = by[k] || []).push(a); });
-  var temp = {}; list.forEach(function(a){ if(tmAdSplit(a)) (temp[a.resp0] = temp[a.resp0] || []).push(a); });
+  var by = {}; list.forEach(function(a){ var k = own1 ? me.id : a.resp || ''; (by[k] = by[k] || []).push(a); });
+  var temp = {}; if(!own1) list.forEach(function(a){ if(tmAdSplit(a)) (temp[a.resp0] = temp[a.resp0] || []).push(a); });
   var keys = Object.keys(by).concat(Object.keys(temp).filter(function(k){ return !by[k]; }));
   keys.sort(function(x, y){ var mx = me && x===me.id ? 0 : 1, my = me && y===me.id ? 0 : 1; return (mx - my) || String(tmPName(x)||'я').localeCompare(String(tmPName(y)||'я'),'ru'); });
   var cards = keys.map(function(k){ var own0 = by[k] || [], tmp = temp[k] || []; var own = arch ? own0 : own0.filter(function(a){ return !tmAdLeft(a); }).concat(own0.filter(tmAdLeft)); var nGone = arch ? 0 : own0.length - own0.filter(function(a){ return !tmAdLeft(a); }).length; var n = own.length - nGone;
@@ -5129,7 +5134,7 @@ function tmAdView(){ var d = tmDept(); var mon = tmWeek(); var adm = tmAdmin(); 
     return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'Без ответственного')+(n ? ' · '+n+' '+plural(n, 'стажёр', 'стажёра', 'стажёров') : '')+(nGone ? '</b><span class="adgone" style="margin-left:8px">ушли: '+nGone+'</span><b>' : '')+(me && k===me.id ? ' · вы' : '')+'</b><span class="small muted">'+sub+'</span></div>'+own.map(row).join('')+tmpLine+'</section>'; }).join('');
   var mine = me ? list.filter(function(a){ return tmAdHas(a, me.id); }).length : 0;
   return tmHead('Практика стажёров · '+tmDeptName(d), arch ? 'Завершившие практику' : 'Пн–вт весь день с ответственным, ср–пт по '+tmFmtSum(tmMain().adShort)+' ч индивидуально, в пятницу — устный тест, контрольный звонок и решение'+(mine?' · у вас: '+mine:''), arch ? '' : tmWeekPick())+
-    tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+goneBtn+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch?'Архив пуст.':'На эту неделю стажёров на практике нет.')+'</p></section>'); }
+    tmSub('ad', [['cur','Неделя'],['arch','Архив']], arch?'arch':'cur')+(adm && !arch ? tmAdNew(d, mon) : '')+goneBtn+(cards || '<section class="card"><p class="muted" style="margin:0">'+(arch ? (own1 ? 'Ваших стажёров в архиве нет.' : 'Архив пуст.') : own1 ? 'На этой неделе у вас нет стажёров на практике.' : 'На эту неделю стажёров на практике нет.')+'</p></section>'); }
 function tmAdNew(d, mon){ var m = tmMain(); var sug = tmSuggest(d, mon, f('ta-new-proj'));
   var grads = tmGrads(d);
   var open = S.ui.tmAdNew;
@@ -5240,7 +5245,7 @@ function tmRotDays(r){ var out = []; if(!r || !r.start) return out; for(var dt =
 function tmRotTid(r){ return (r.test && r.test.tid) || ((tmDir(r.dir)||{}).test) || ''; }
 function tmRotState(r){ var sc = tmScore(tmRotTid(r), (r.test||{}).ans); if(r.early && r.early.at) return {t:'Вернули досрочно', k:'bad', sc:sc}; if(sc.done) return {t: sc.pass ? 'Допущен' : 'Не допущен', k: sc.pass ? 'ok' : 'bad', sc:sc}; if(sc.n) return {t:'срез идёт', k:'warn', sc:sc}; return {t:'нет среза', k:'', sc:sc}; }
 function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().slice(0,7);
-  var list = Object.keys(TM.rot).map(function(k){ return Object.assign({id:k}, TM.rot[k]); }).filter(function(r){ return String(r.start||'').slice(0,7)===mon || String(r.end||'').slice(0,7)===mon; }).sort(function(a,b){ return a.start<b.start?-1:a.start>b.start?1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
+  var list = Object.keys(TM.rot).map(function(k){ return Object.assign({id:k}, TM.rot[k]); }).filter(function(r){ return String(r.start||'').slice(0,7)===mon || String(r.end||'').slice(0,7)===mon; }).filter(tmRotSee).sort(function(a,b){ return a.start<b.start?-1:a.start>b.start?1:tmEName(a.emp).localeCompare(tmEName(b.emp),'ru'); });
   var mp = function(n){ var p = mon.split('-'); var dt = new Date(Date.UTC(+p[0], +p[1]-1+n, 1)); return dt.toISOString().slice(0,7); };
   var mname = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][+mon.split('-')[1]-1]+' '+mon.split('-')[0];
   var pick = '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-mon" data-m="'+mp(-1)+'" aria-label="Предыдущий месяц">←</button><b>'+esc(mname)+'</b><button class="btn sm" type="button" data-act="tm-mon" data-m="'+mp(1)+'" aria-label="Следующий месяц">→</button></div>';
@@ -5292,7 +5297,7 @@ function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().s
       tmFld('Тренер', tmSel('tr-new-tr', tmPeopleOpts('vz', ['trainer']), '', '—'), 200)+tmFld('Старт', '<input id="tr-new-start" class="input" data-keep type="date" value="'+esc(f('tr-new-start'))+'">', 140)+tmFld('Финал (срез)', '<input id="tr-new-end" class="input" data-keep type="date" value="'+esc(f('tr-new-end'))+'">', 140)+'</div>'+
       tmFld('Комментарий', tmInp('tr-new-com', '', ''), 400)+'<div class="row"><button class="btn primary" type="button" data-act="tm-rot-create">Добавить</button><button class="btn" type="button" data-act="tm-rot-new">Отмена</button></div>'+(S.ui.rotFix && S.ui.rotFix.id==='new' ? tmPlanFixCard(tmRotFixPlan('new', S.ui.rotFix.p), 'tm-rot-fix-ok', 'new', 'Перед добавлением поменяется «План 2С»') : '')+'</section>' : '<div class="row"><button class="btn primary" type="button" data-act="tm-rot-new">Добавить ротацию</button></div>') : '';
   var passN = list.filter(function(r){ return tmRotState(r).t==='Допущен'; }).length, failN = list.filter(function(r){ return tmRotState(r).t==='Не допущен'; }).length;
-  return tmHead('Ротации · ВЗ', '5 учебных дней: пн–вт — общее занятие для всех ротантов по 2 ч (вся теория), ср–пт — индивидуально по 1 ч (практика), в пятницу в этот час — срез с руководителем. Одна попытка: от '+tmMain().pass+'% — допущен, ниже — не допущен и возвращается в свой отдел. За месяц: '+list.length+(passN?' · допущены '+passN:'')+(failN?' · не допущены '+failN:''), pick)+newForm+(cards || '<section class="card"><p class="muted" style="margin:0">В этом месяце ротаций нет.</p></section>'); }
+  return tmHead('Ротации · ВЗ', '5 учебных дней: пн–вт — общее занятие для всех ротантов по 2 ч (вся теория), ср–пт — индивидуально по 1 ч (практика), в пятницу в этот час — срез с руководителем. Одна попытка: от '+tmMain().pass+'% — допущен, ниже — не допущен и возвращается в свой отдел. '+(tmNavFull() ? 'За месяц: ' : 'У вас за месяц: ')+list.length+(passN?' · допущены '+passN:'')+(failN?' · не допущены '+failN:''), pick)+newForm+(cards || '<section class="card"><p class="muted" style="margin:0">'+(tmNavFull() ? 'В этом месяце ротаций нет.' : 'В этом месяце у вас ротаций нет.')+'</p></section>'); }
 function tmRotBody(r){ var adm = tmAdmin(); var pg = tmProg(r.dir) || {}; var k = 'tr-'+r.id+'-';
   var prog = (pg.days||[]).filter(function(x){ return x.title || (x.events||[]).length; }).map(function(x, i){ var dt = r.start ? tmAdd(r.start, i) : ''; return '<div class="ed" style="gap:6px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b>День '+(i+1)+(dt?' · '+TM_DAYS[tmWd(dt)]+' '+tmDM(dt):'')+(x.title?' · '+esc(x.title):'')+(x.hours?' <span class="small muted">· '+esc(x.hours)+' ч</span>':'')+'</b>'+(x.fmt ? tmChip(TM_RFMT[x.fmt]||x.fmt, x.fmt==='group'?'warn':'') : '')+'</div>'+
     '<ul style="margin:0;padding-left:18px">'+(x.events||[]).map(function(t){ return '<li class="small">'+esc(t)+'</li>'; }).join('')+'</ul>'+((x.hw||[]).length?'<div class="small"><b>ДЗ:</b> '+(x.hw||[]).map(esc).join('; ')+'</div>':'')+'</div>'; }).join('');
