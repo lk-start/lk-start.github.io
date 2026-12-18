@@ -460,7 +460,7 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .j2t{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4;min-width:0;max-width:100%}.j2t>span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.j2t.open>span{display:block;-webkit-line-clamp:unset;white-space:pre-wrap}.j2t:hover>span{color:var(--ink,inherit)}.j2t:focus-visible{outline:2px solid var(--amber);border-radius:6px}
 .j2m{display:flex;gap:6px;align-items:flex-start;margin-left:auto}
 .j2b{display:flex;flex-direction:column;gap:3px;min-width:110px}.j2b i{display:block;height:6px;border-radius:4px;background:var(--line2);overflow:hidden}.j2b s{display:block;height:100%;border-radius:4px;text-decoration:none}.j2b s.ok{background:var(--ok-ink)}.j2b s.bad{background:var(--danger)}
-.jpl{display:flex;flex-wrap:wrap;gap:8px}.jpt{font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:130px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;cursor:pointer;text-align:left}.jpt:hover{border-color:var(--amber)}.jpt b{font-size:16px}.jpt.on{border:2px solid var(--amber)}.jpt.late{border-color:var(--warn-ink)}.jpt.late .small{color:var(--warn-ink)}.jpt.done{background:var(--ok-soft);color:var(--ok-ink);cursor:default;border-color:transparent}
+.jpl{display:flex;flex-wrap:wrap;gap:8px}.jpt{font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:130px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;cursor:pointer;text-align:left}.jpt:hover{border-color:var(--amber)}.jpt b{font-size:16px}.jpd{font-style:normal;font-size:12.5px;font-weight:600;margin-left:8px;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.2);white-space:nowrap}.jpt.on{border:2px solid var(--amber)}.jpt.late{border-color:var(--warn-ink)}.jpt.late .small{color:var(--warn-ink)}.jpt.done{background:var(--ok-soft);color:var(--ok-ink);cursor:default;border-color:transparent}
 @media (max-width:760px){.j2d{flex-basis:100%}.j2m{margin-left:0}}
 @media (max-width:1100px){ .tm2c-grid{grid-template-columns:1fr} .tm2c-plan{position:static;max-height:none} }
 .ed.open{border-color:var(--accent)}
@@ -905,7 +905,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18e';
+var BUILD = '2026-12-18f';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4536,6 +4536,8 @@ function tmWkId(d, mon){ return (d||tmDept())+'-'+(mon||tmWeek()); }
 function tmWk(d, mon){ return TM.wk[tmWkId(d, mon)] || null; }
 function tmHm(m){ m = Math.round(m); return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
 function tmMin(s){ var p = String(s||'').split(':'); return (+p[0]||0)*60 + (+p[1]||0); }
+/* длительность словами: 60 → «1 ч», 90 → «1 ч 30 мин» */
+function tmDurH(m){ m = Math.round(m); var h = Math.floor(m/60), r = m%60; return (h ? h+' ч' : '')+(h && r ? ' ' : '')+(r || !h ? r+' мин' : ''); }
 function tmPct(v){ return v==null || v==='' || isNaN(v) ? '—' : Math.round(v)+'%'; }
 function tmH(h){ return (Math.round(h*10)/10).toString().replace('.', ',')+' ч'; }
 
@@ -5458,7 +5460,7 @@ function tm2cPick(d, date, by){ var gp = tm2cGap(d, tmMon(date)); /* у адми
   if(!sl.length) return '<p class="small muted" style="margin:0">'+(by ? 'У '+esc(String(tmPName(by)||'').split(' ')[0])+' на '+tmDM(date)+' 2С по плану нет — выберите сотрудника вручную.' : 'На '+tmDM(date)+' 2С по плану нет.')+'</p>'+back;
   var nd = sl.filter(function(s){ return gp.done[s.id]; }).length;
   return '<div class="stack" style="gap:6px"><div class="row between" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="small muted">2С по плану на '+tmDM(date)+(by ? ' · '+esc(String(tmPName(by)||'').split(' ')[0]) : ' · все проводящие')+' — нажмите, чтобы заполнить форму · записано '+nd+' из '+sl.length+'</span>'+back+'</div><div class="jpl">'+sl.map(function(s){ var dn = !!gp.done[s.id]; var cur = f('tc-emp')===s.emp && f('tc-by')===s.resp;
-    return '<button type="button" class="jpt'+(dn?' done':gp.due(s)?' late':'')+(cur?' on':'')+'" data-act="tm-2c-pick" data-id="'+esc(s.id)+'"'+(dn?' disabled':'')+'><b>'+esc(s.from)+'</b><span>'+esc(tmEName(s.emp))+'</span>'+(by ? '' : '<span class="small muted">с '+esc(String(tmPName(s.resp)||'').split(' ')[0])+'</span>')+'<span class="small">'+(dn ? '✔ записано' : gp.due(s) ? 'прошла — не записано' : 'впереди')+'</span></button>'; }).join('')+'</div></div>'; }
+    return '<button type="button" class="jpt'+(dn?' done':gp.due(s)?' late':'')+(cur?' on':'')+'" data-act="tm-2c-pick" data-id="'+esc(s.id)+'"'+(dn?' disabled':'')+'><b>'+esc(s.from)+'–'+tmHm((tmMin(s.from)+plLen(s))%1440)+'<i class="jpd">'+tmDurH(plLen(s))+'</i></b><span>'+esc(tmEName(s.emp))+'</span>'+(by ? '' : '<span class="small muted">с '+esc(String(tmPName(s.resp)||'').split(' ')[0])+'</span>')+'<span class="small">'+(dn ? '✔ записано' : gp.due(s) ? 'прошла — не записано' : 'впереди')+'</span></button>'; }).join('')+'</div></div>'; }
 var TMA5 = {
   'tm-2c-save': function(){ var k = 'tc-'; var me = tmMe(); var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null;
     var c = {date:f(k+'date', ed ? ed.date : tmToday()), by:f(k+'by', ed ? ed.by : (me ? me.id : '')), emp:f(k+'emp', ed ? ed.emp : ''), rec:f(k+'rec', ed ? ed.rec : ''), tech:String(f(k+'tech', ed ? ed.tech||'' : '')).trim(), prevDone:f(k+'prev', ed ? ed.prevDone : ''), err:String(f(k+'err', ed ? ed.err : '')).trim(), hw:String(f(k+'hw', ed ? ed.hw : '')).trim(), res:f(k+'res', ed ? ed.res||'' : '')};
