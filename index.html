@@ -463,6 +463,7 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .shg{min-width:860px}.shg td{vertical-align:top;padding:10px 5px}.shg th{padding:10px 5px;white-space:nowrap}.shg .small{font-size:12px;line-height:1.35}.sh-e{line-height:1.3}.sh-e .linkbtn{text-align:left}.shg td:first-child,.shg th:first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:-8px 0 0 var(--surface);min-width:132px;padding-right:8px}.shg td.now,.shg th.now{background:rgba(201,164,92,.12)}.sh-n{font-weight:400;text-transform:none;letter-spacing:0}.sh-c{display:flex;flex-direction:column;align-items:flex-start;gap:3px}.sh-t{font-variant-numeric:tabular-nums;white-space:nowrap}.sh-x{text-decoration:line-through;opacity:.6}.sh-2c{font-size:12px;line-height:1.3;font-weight:600;padding:3px 7px;border-radius:8px;background:var(--amber-soft);color:var(--amber-ink);white-space:nowrap}
 @media (max-width:760px){.shg td:first-child,.shg th:first-child{min-width:104px;width:104px;max-width:118px}.sh-e .linkbtn{white-space:normal}}
 .nrt{font-size:13px}.nrt-i thead th{white-space:normal;max-width:92px}.nrt th,.nrt td{padding:7px 4px;text-align:center;white-space:nowrap}.nrt th{line-height:1.25;font-size:11.5px;text-transform:none;letter-spacing:0}.nrt td:first-child,.nrt th:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--surface);min-width:150px}.nrt td:first-child .linkbtn{text-align:left}.nrt .nr-g{border-left:1px solid var(--line)}.nrt tr.nr-t td{background:var(--line2)}.nrt tr.nr-l td{font-size:11.5px;color:var(--muted);font-weight:400}.nrt tr.nr-on td{background:rgba(201,164,92,.14)}.nrt tr.nr-on td:first-child{background:var(--line2)}.nrt .input.nr-in{width:74px;min-width:0;padding:6px 8px;text-align:center}.nrt .input.nr-note{width:180px;min-width:0;padding:6px 8px}
+.va-ok{background:var(--ok-soft);color:var(--ok-ink)}.va-mid{background:var(--warn-soft);color:var(--warn-ink)}.va-bad{background:var(--danger-soft);color:var(--danger)}.va-t thead th{white-space:normal;min-width:58px;max-width:118px}.va-t tbody td:first-child{white-space:normal}.va-r td{vertical-align:top;white-space:pre-line}.va-r td:nth-child(3),.va-r td:nth-child(4){min-width:240px;font-size:13px}.va-on td{background:rgba(201,164,92,.14)}.va-n{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 @media (max-width:760px){.nrt td:first-child,.nrt th:first-child{min-width:108px;max-width:124px;white-space:normal}}
 .jpl{display:flex;flex-wrap:wrap;gap:8px}.jpt{font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:130px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;cursor:pointer;text-align:left}.jpt:hover{border-color:var(--amber)}.jpt b{font-size:16px}.jpd{font-style:normal;font-size:12.5px;font-weight:600;margin-left:8px;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.2);white-space:nowrap}.jpt.on{border:2px solid var(--amber)}.jpt.late{border-color:var(--warn-ink)}.jpt.late .small{color:var(--warn-ink)}.jpt.done{background:var(--ok-soft);color:var(--ok-ink);cursor:default;border-color:transparent}
 @media (max-width:760px){.j2d{flex-basis:100%}.j2m{margin-left:0}}
@@ -673,7 +674,7 @@ function loadAll(){
   Object.keys(CACHE).forEach(function(k){ if(k.indexOf('backup/')===0) out[k] = CACHE[k]; }); /* копии версий грузятся отдельно, только в «Истории версий» */
   function pages(build, from, each){ return build().range(from, from+499).then(function(r){ if(r.error) throw r.error; r.data.forEach(each); if(r.data.length===500) return pages(build, from+500, each); }); }
   var meta = {};
-  var p1 = pages(function(){ return sb.from('docs').select('path,data').not('col','in','(backup,content,sims)').order('path'); }, 0, function(row){ out[row.path] = row.data; });
+  var p1 = pages(function(){ return sb.from('docs').select('path,data').not('col','in','(backup,content,sims)').not('path','like','tmnr/%~va').order('path'); }, 0, function(row){ out[row.path] = row.data; });
   var p2 = pages(function(){ return sb.from('docs').select('path,updated_at').in('col',['content','sims']).order('path'); }, 0, function(row){ meta[row.path] = row.updated_at; });
   return Promise.all([p1, p2]).then(function(){
     var need = Object.keys(meta).filter(function(p){ return VER[p]!==meta[p] || CACHE[p]===undefined; });
@@ -909,7 +910,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18o';
+var BUILD = '2026-12-18p';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4421,6 +4422,7 @@ function startRealtime(){
   try{ if(S.rt) sb.removeChannel(S.rt); }catch(e){}
   S.rtOk = false;
   var h = function(pl){
+    var pv = ((pl.new && pl.new.path) || (pl.old && pl.old.path) || '').match(/^tmnr\/(.+)~va$/); if(pv){ delete VA[pv[1]]; schedule(); return; } /* тексты «Оценки 2С» читаются отдельно, при открытии встречи */
     if(pl.eventType==='DELETE'){ var p = pl.old && pl.old.path; if(p) setLocal(p, undefined); }
     else if(pl.new && pl.new.path){ setLocal(pl.new.path, pl.new.data); }
   };
@@ -4611,7 +4613,7 @@ function tmChooser(){ var b = brand();
 function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() || 'intern';
   var all = [['intern','← Стажировка'],['team','Сопровождение'],['plan','Сбор 2С']].filter(function(x){ return x[0]!==cur && (x[0]!=='plan' || tmAdmin()); });
   return '<div class="stack" style="gap:6px;margin:0 0 12px">'+all.map(function(x){ return '<button type="button" class="btn sm" data-act="tm-mode" data-m="'+x[0]+'" style="width:100%;background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.18)">'+(x[0]==='intern' ? x[1] : x[1]+' →')+'</button>'; }).join('')+'</div>'; }
-var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-sh','График недели'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Нормы ответственных'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
+var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-sh','График недели'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Нормы ответственных'],['tm-q2','Оценка 2С'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 /* меню ответственного короче (16.12): «План 2С» и «Сотрудники» скрыты, «Группы недели» и «Мои нормы» — вместе в «Моя неделя»; у администратора и наблюдателя всё как было */
 function tmNavFull(){ return tmAdmin() || S.ro; }
 /* «Практика стажёров» и «Ротации» (решение 18.12): ответственный видит только своих, администратор и наблюдатель — всех.
@@ -4636,10 +4638,10 @@ function tmShell(){
     '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
   var body;
-  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-sh':tmShView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormsView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-mt':tmMtView}[S.view] || tmHome)(); }
+  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-sh':tmShView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormsView, 'tm-q2':vaView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-mt':tmMtView}[S.view] || tmHome)(); }
   catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
   var warn = !S.loaded.tmset && S.role==='staff' ? '' : '';
-  return '<div class="shell">'+side+'<main class="main"><div class="wrap'+(S.view==='tm-plan' || (S.view==='tm-norm' && tmNavFull()) ? ' wrap-wide' : '')+'"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
+  return '<div class="shell">'+side+'<main class="main"><div class="wrap'+(S.view==='tm-plan' || ((S.view==='tm-norm' || S.view==='tm-q2') && tmNavFull()) ? ' wrap-wide' : '')+'"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
 }
 
 /* ---------- действия ---------- */
@@ -5644,7 +5646,7 @@ var NR_LIM = {hw:100, prev:100, rec:100, sil:5, off:20};
 var NR_DEF = {trainer:{d:75, c:50}, sv:{d:75, c:50}, ruk:{d:75, c:null}};
 var NR_KIND = {'работа 2с':'2c', 'ротация':'rot', 'практика стажеров':'ad', 'тренинг':'tr', 'стажировка':'st'};
 var NR_KN = {'2c':'2С', rot:'Ротация', ad:'Практика стажёров', tr:'Тренинг', st:'Стажировка'};
-var NR_INP = [['ex','Доп. вычет, ч','h'],['rec','Записей 2С','h'],['score','Оценка 2С','h'],['sil','Молчание, %','h',1],['off','Не по теме, %','h',1],['dlg','Диалогов прослушано'],['chat','Чатов проверено'],['cerr','Чатов с ошибками'],['cfine','Штрафов по чатам'],['fine','Штраф, USDT']];
+var NR_INP = [['ex','Доп. вычет, ч','h'],['rec','Записей 2С','h'],['score','Оценка 2С, %','h',1],['sil','Молчание, %','h',1],['off','Не по теме, %','h',1],['dlg','Диалогов прослушано'],['chat','Чатов проверено'],['cerr','Чатов с ошибками'],['cfine','Штрафов по чатам'],['fine','Штраф, USDT']];
 function nrSet(){ var x = (TM.set||{}).norms || {}; return {people:x.people||{}, extra:x.extra||[], lim:Object.assign({}, NR_LIM, x.lim||{})}; }
 function nrHas(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
 function nrDefOf(p){ var n = tmMain().norms; var d = NR_DEF[p.role] || NR_DEF.sv; return {h:p.role==='trainer' ? n.trainer : p.role==='sv' ? n.sv : n.ruk, d:d.d, c:d.c}; }
@@ -5668,16 +5670,17 @@ function nrRows(doc){ var r = (doc||{}).rows || {}; var end = -1;
     var s = x.abs+x.f, e = x.abs+x.t; x.min = Math.max(0, e-Math.max(s, end)); x.cross = x.min < e-s; end = Math.max(end, e);
     x.les = x.k==='2c' || x.k==='rot' || (x.k==='ad' && tmWd(x.d)>1); return x; }); }
 function nrCalc(p, mon){ var doc = TM.nr[mon+'~'+p.id] || {}; var i = doc.inp || {}; var v = function(k){ return i[k]==null || i[k]==='' ? null : Number(i[k]); };
-  var o = {p:p, doc:doc, i:i, dN:p.d==null?null:p.d, dF:v('dlg'), cN:p.c==null?null:p.c, cF:v('chat'), cerr:v('cerr'), cfine:v('cfine'), fine:v('fine')};
+  var vx = doc.va && doc.va.m ? vaSum(doc.va) : {}; var va = function(k, y){ var m = v(k); return m!=null ? m : y==null ? null : y; }; /* вписанное руками важнее посчитанного по Voice Analyzer */
+  var o = {p:p, doc:doc, i:i, vx:vx, dN:p.d==null?null:p.d, dF:v('dlg'), cN:p.c==null?null:p.c, cF:v('chat'), cerr:v('cerr'), cfine:v('cfine'), fine:v('fine')};
   o.dP = o.dN && o.dF!=null ? o.dF/o.dN*100 : null; o.cP = o.cN && o.cF!=null ? o.cF/o.cN*100 : null;
   if(p.h==null) return o;
-  o.norm = Math.max(0, p.h-(v('ex')||0))*60; o.score = v('score'); o.sil = v('sil'); o.off = v('off');
+  o.norm = Math.max(0, p.h-(v('ex')||0))*60; o.score = va('score', vx.score); o.sil = va('sil', vx.sil); o.off = va('off', vx.off); o.recN = va('rec', vx.n);
   if(!doc.pl) return o;
   var R = o.R = nrRows(doc); var sum = function(k){ return R.reduce(function(s, x){ return s+(x.k===k ? x.min : 0); }, 0); };
   o.st = sum('st'); o.ad = sum('ad'); o.rot = sum('rot'); o.tr = sum('tr'); o.c2 = sum('2c');
   o.need = Math.max(0, o.norm-o.st-o.ad-o.rot-o.tr); o.lag = Math.max(0, o.need-o.c2);
   var L = R.filter(function(x){ return x.les; }); o.k = L.length; o.hwN = L.filter(function(x){ return x.h; }).length; o.pvN = L.filter(function(x){ return x.p; }).length;
-  o.hw = o.k ? o.hwN/o.k*100 : null; o.pv = o.k ? o.pvN/o.k*100 : null; o.rec = o.k && v('rec')!=null ? v('rec')/o.k*100 : null; return o; }
+  o.hw = o.k ? o.hwN/o.k*100 : null; o.pv = o.k ? o.pvN/o.k*100 : null; o.rec = o.k && o.recN!=null ? o.recN/o.k*100 : null; return o; }
 /* итог отдела: недобор одного не закрывается переработкой другого; % проверок — только по тем, у кого есть норма */
 function nrTotal(L){ var t = {}; ['norm','st','ad','rot','tr','c2','lag','k','hwN','pvN','dN','dF','cN','cF','cerr','cfine','fine'].forEach(function(k){ var a = L.filter(function(o){ return o[k]!=null; }); t[k] = a.length ? a.reduce(function(s, o){ return s+o[k]; }, 0) : null; });
   var pr = function(f, n){ return t[f]!=null && t[n] ? L.reduce(function(s, o){ return s+(o[n] ? o[f]||0 : 0); }, 0)/t[n]*100 : null; };
@@ -5686,7 +5689,7 @@ function nrLast(mon){ var m = ''; Object.keys(TM.nr).forEach(function(k){ if(k.i
 function nrLastTxt(mon){ var l = nrLast(mon); return l ? 'Плутос: данные по '+tmDM(l.slice(0, 10))+' '+l.slice(11) : 'Плутос за эту неделю ещё не внесён'; }
 function nrCells(o, lim){ var c = function(t, ok, x){ return '<td class="'+nrCl(ok)+(x ? ' '+x : '')+'">'+t+'</td>'; };
   return c(nrH(o.norm), null, 'nr-g')+c(nrH(o.st))+c(nrH(o.ad))+c(nrH(o.rot))+c(nrH(o.tr))+c(nrH(o.c2))+c('<b>'+nrH(o.lag)+'</b>', o.lag==null ? null : o.lag<=0)+
-    c(o.k==null?'—':o.k, null, 'nr-g')+c(nrP(o.hw), nrMin(o.hw, lim.hw))+c(nrP(o.pv), nrMin(o.pv, lim.prev))+c(nrP(o.rec), nrMin(o.rec, lim.rec))+c(nrN(o.score))+c(nrPr(o.sil), nrMax(o.sil, lim.sil))+c(nrPr(o.off), nrMax(o.off, lim.off))+
+    c(o.k==null?'—':o.k, null, 'nr-g')+c(nrP(o.hw), nrMin(o.hw, lim.hw))+c(nrP(o.pv), nrMin(o.pv, lim.prev))+c(nrP(o.rec), nrMin(o.rec, lim.rec))+c(nrPr(o.score))+c(nrPr(o.sil), nrMax(o.sil, lim.sil))+c(nrPr(o.off), nrMax(o.off, lim.off))+
     c(nrN(o.dN), null, 'nr-g')+c(nrN(o.dF))+c('<b>'+nrP(o.dP)+'</b>', nrMin(o.dP, 100))+c(nrN(o.cN), null, 'nr-g')+c(nrN(o.cF))+c('<b>'+nrP(o.cP)+'</b>', nrMin(o.cP, 100))+c(nrN(o.cerr))+c(nrN(o.cfine))+c(nrN(o.fine), null, 'nr-g'); }
 function nrFact(mon){ var lim = nrSet().lim; var L = nrPeople(mon).map(function(p){ return nrCalc(p, mon); }); var who = S.ui.nrWho;
   var th = function(t, x){ return '<th'+(x ? ' class="nr-g"' : '')+'>'+t+'</th>'; };
@@ -5702,7 +5705,7 @@ function nrCard(p, mon){ var o = nrCalc(p, mon); var lim = nrSet().lim; var adm 
   var ded = [['st','стажировка'],['ad','практика'],['rot','ротация'],['tr','тренинги']].filter(function(x){ return o[x[0]]; }).map(function(x){ return x[1]+' '+nrH(o[x[0]]); });
   var t1 = p.h==null ? '' : o.c2==null ? tile('—', 'часы 2С: Плутос за неделю ещё не внесён') : tile(nrH(o.c2), 'проведено 2С · нужно '+nrH(o.need)+(ded.length ? ' (норма '+nrH(o.norm)+' − '+ded.join(' − ')+')' : ''), o.lag<=0)+tile(nrH(o.lag), 'недобор', o.lag<=0);
   var t2 = p.h==null ? '' : tile(nrP(o.hw), 'ДЗ задано · '+(o.k ? o.hwN+' из '+o.k : 'занятий нет')+' · норма от '+lim.hw+'%', nrMin(o.hw, lim.hw))+tile(nrP(o.pv), 'прошлое ДЗ проверено · '+(o.k ? o.pvN+' из '+o.k : 'занятий нет')+' · норма от '+lim.prev+'%', nrMin(o.pv, lim.prev))+
-    tile(nrP(o.rec), 'занятий записано · норма от '+lim.rec+'%', nrMin(o.rec, lim.rec))+tile(nrN(o.score), 'оценка 2С')+tile(nrPr(o.sil), 'молчание · не больше '+lim.sil+'%', nrMax(o.sil, lim.sil))+tile(nrPr(o.off), 'не по теме · не больше '+lim.off+'%', nrMax(o.off, lim.off));
+    tile(nrP(o.rec), 'занятий записано'+(o.recN!=null && o.k ? ' · записей '+nrN(o.recN)+', занятий '+o.k : '')+' · норма от '+lim.rec+'%', nrMin(o.rec, lim.rec))+tile(nrPr(o.score), 'оценка 2С')+tile(nrPr(o.sil), 'молчание · не больше '+lim.sil+'%', nrMax(o.sil, lim.sil))+tile(nrPr(o.off), 'не по теме · не больше '+lim.off+'%', nrMax(o.off, lim.off));
   var t3 = (o.dN!=null || o.dF!=null ? tile(nrN(o.dF)+(o.dN!=null ? ' / '+nrN(o.dN) : ''), 'диалогов прослушано'+(o.dP!=null ? ' · '+nrP(o.dP) : ''), nrMin(o.dP, 100)) : '')+(o.cN!=null || o.cF!=null ? tile(nrN(o.cF)+(o.cN!=null ? ' / '+nrN(o.cN) : ''), 'чатов проверено'+(o.cP!=null ? ' · '+nrP(o.cP) : '')+(o.cerr!=null ? ' · с ошибками '+nrN(o.cerr) : '')+(o.cfine!=null ? ' · штрафов '+nrN(o.cfine) : ''), nrMin(o.cP, 100)) : '')+(o.fine!=null ? tile(nrN(o.fine), 'штраф, USDT') : '');
   var R = o.R || []; var rec = !o.doc.pl || p.h==null ? '' : '<h3 style="margin:0">Записи Плутоса за неделю: '+R.length+'</h3>'+(R.length ? '<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Время</th><th>Вид</th><th>Зачтено</th><th>ДЗ</th><th>Прошлое ДЗ</th><th>Проверка</th>'+(adm ? '<th></th>' : '')+'</tr></thead><tbody>'+R.map(function(x){
       var y = function(v){ return !x.les ? '<span class="muted">не нужно</span>' : v ? '<span class="ok-ink">есть</span>' : '<span class="bad-ink">нет</span>'; };
@@ -5711,8 +5714,8 @@ function nrCard(p, mon){ var o = nrCalc(p, mon); var lim = nrSet().lim; var adm 
     (t1 ? '<h3 style="margin:0">Работа с людьми, ч:мм</h3><div class="kpis">'+t1+'</div><h3 style="margin:0">Качество 2С</h3><div class="kpis">'+t2+'</div>' : '')+(t3 ? '<h3 style="margin:0">Проверки</h3><div class="kpis">'+t3+'</div>' : '')+rec+'</section>'+
     '<section class="card"><h2>Динамика за 8 недель</h2>'+nrDynTable([p], mon)+'</section>'; }
 function nrWeeks(mon){ return [7,6,5,4,3,2,1,0].map(function(i){ return tmAdd(mon, -7*i); }); }
-function nrDynTable(P, mon){ var W = nrWeeks(mon); var C = {}; P.forEach(function(p){ C[p.id] = W.map(function(w){ return nrCalc(p, w); }); });
-  var blk = [['lag','Недобор 2С, ч:мм',nrH,function(v){ return v==null ? null : v<=0; },'h'],['dP','Прослушка, % нормы',nrP,function(v){ return nrMin(v, 100); },'d'],['cP','Чаты, % нормы',nrP,function(v){ return nrMin(v, 100); },'c']];
+function nrDynTable(P, mon, only){ var W = nrWeeks(mon); var C = {}; P.forEach(function(p){ C[p.id] = W.map(function(w){ return nrCalc(p, w); }); });
+  var blk = [['lag','Недобор 2С, ч:мм',nrH,function(v){ return v==null ? null : v<=0; },'h'],['dP','Прослушка, % нормы',nrP,function(v){ return nrMin(v, 100); },'d'],['cP','Чаты, % нормы',nrP,function(v){ return nrMin(v, 100); },'c'],['score','Оценка 2С, %',nrPr,function(){ return null; },'h'],['sil','Молчание, %',nrPr,function(v){ return nrMax(v, nrSet().lim.sil); },'h'],['off','Не по теме, %',nrPr,function(v){ return nrMax(v, nrSet().lim.off); },'h']].filter(function(b){ return only ? only.indexOf(b[0])>=0 : b[0]!=='sil' && b[0]!=='off'; });
   var one = P.length===1; var hd = W.map(function(w, i){ return '<th'+(i===7 ? ' class="now"' : '')+'>'+tmDM(w)+'</th>'; }).join('');
   var line = function(p, b, l){ return '<tr><td>'+esc(l)+'</td>'+C[p.id].map(function(o){ return '<td class="'+nrCl(b[3](o[b[0]]))+'">'+b[2](o[b[0]])+'</td>'; }).join('')+'</tr>'; };
   var tbl = function(body){ return '<div class="table-wrap"><table class="nrt"><thead><tr><th>Неделя с</th>'+hd+'</tr></thead><tbody>'+body+'</tbody></table></div>'; };
@@ -5747,15 +5750,15 @@ function nrPrev(x){ var P = nrPeople().filter(function(p){ return p.h!=null; });
     '<div class="row"><button class="btn primary" type="button" data-act="nr-write"'+(S.ui.nrBusy ? ' disabled' : '')+'>'+(S.ui.nrBusy ? 'Записываю…' : 'Записать')+'</button><button class="btn" type="button" data-act="nr-cancel">Отмена</button></div></div>'; }
 function nrInId(mon, pid, k){ return 'nri-'+mon+'-'+pid+'-'+k; }
 function nrInput(mon){ var L = nrPeople(mon);
-  var rows = L.map(function(p){ var i = (TM.nr[mon+'~'+p.id]||{}).inp || {}; return '<tr><td>'+esc(p.name)+'</td>'+NR_INP.map(function(c){ return '<td>'+(c[2]==='h' && p.h==null ? '<span class="muted">—</span>' : '<input id="'+esc(nrInId(mon, p.id, c[0]))+'" class="input nr-in" data-keep inputmode="decimal" aria-label="'+esc(p.name+': '+c[1])+'" value="'+esc(f(nrInId(mon, p.id, c[0]), i[c[0]]==null ? '' : tmFmtSum(i[c[0]])))+'">')+'</td>'; }).join('')+
+  var rows = L.map(function(p){ var i = (TM.nr[mon+'~'+p.id]||{}).inp || {}; var vx = nrCalc(p, mon).vx; var ph = {rec:vx.n, score:vx.score, sil:vx.sil, off:vx.off}; return '<tr><td>'+esc(p.name)+'</td>'+NR_INP.map(function(c){ return '<td>'+(c[2]==='h' && p.h==null ? '<span class="muted">—</span>' : '<input id="'+esc(nrInId(mon, p.id, c[0]))+'" class="input nr-in" data-keep inputmode="decimal" aria-label="'+esc(p.name+': '+c[1])+'" placeholder="'+(ph[c[0]]==null ? '' : esc(tmFmtSum(ph[c[0]])))+'" value="'+esc(f(nrInId(mon, p.id, c[0]), i[c[0]]==null ? '' : tmFmtSum(i[c[0]])))+'">')+'</td>'; }).join('')+
     '<td><input id="'+esc(nrInId(mon, p.id, 'note'))+'" class="input nr-note" data-keep aria-label="'+esc(p.name)+': комментарий" value="'+esc(f(nrInId(mon, p.id, 'note'), i.note||''))+'"></td></tr>'; }).join('');
   return '<section class="card"><h2>1. Строки из Плутоса</h2><p class="hint" style="margin:0">Плутос → «Тренинги админов» → выделите строки недели → скопируйте и вставьте сюда. Можно вставлять повторно: строки с тем же номером обновятся, дублей не будет. Неделя определяется по дате строки. Тексты комментариев на сайт не сохраняются.</p>'+
     '<textarea id="nr-paste" class="input" data-keep rows="4" placeholder="Вставьте строки сюда" aria-label="Строки из Плутоса">'+esc(f('nr-paste', ''))+'</textarea><div class="row"><button class="btn" type="button" data-act="nr-parse">Проверить строки</button><span class="small muted">'+esc(nrLastTxt(mon))+'</span></div>'+(S.ui.nrPrev ? nrPrev(S.ui.nrPrev) : '')+'</section>'+
-    '<section class="card"><h2>2. Проверки и качество · '+tmDM(mon)+'–'+tmDM(tmAdd(mon, 6))+'</h2><p class="hint" style="margin:0">Пусто — данных ещё нет, 0 — проверили и ноль. «Записей 2С», оценка, молчание, «не по теме» и диалоги — из Voice Analyzer за пн–вс, чаты и штрафы по чатам — из меты 4371. «Доп. вычет» — отпуск или больничный числом часов.</p><div class="table-wrap"><table class="nrt nrt-i"><thead><tr><th>Ответственный</th>'+NR_INP.map(function(c){ return '<th>'+esc(c[1])+'</th>'; }).join('')+'<th>Комментарий</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row"><button class="btn primary" type="button" data-act="nr-save"'+(S.ui.nrBusy ? ' disabled' : '')+'>Сохранить цифры</button></div></section>'; }
+    '<section class="card"><h2>2. Проверки и качество · '+tmDM(mon)+'–'+tmDM(tmAdd(mon, 6))+'</h2><p class="hint" style="margin:0">Пусто — данных ещё нет, 0 — проверили и ноль. Записи, оценка, молчание и «не по теме» берутся сами из раздела «Оценка 2С» (серые цифры): впишите своё число, только если нужно другое. Диалоги — из Voice Analyzer за пн–вс, чаты и штрафы по чатам — из меты 4371. «Доп. вычет» — отпуск или больничный числом часов.</p><div class="table-wrap"><table class="nrt nrt-i"><thead><tr><th>Ответственный</th>'+NR_INP.map(function(c){ return '<th>'+esc(c[1])+'</th>'; }).join('')+'<th>Комментарий</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row"><button class="btn primary" type="button" data-act="nr-save"'+(S.ui.nrBusy ? ' disabled' : '')+'>Сохранить цифры</button></div></section>'; }
 function nrSettings(){ var s = nrSet(); var P = nrPeople(); var inp = function(id, v, al, cls){ return '<input id="'+esc(id)+'" class="input '+(cls==null ? 'nr-in' : cls)+'" data-keep aria-label="'+esc(al)+'" value="'+esc(f(id, v==null ? '' : typeof v==='number' ? tmFmtSum(v) : v))+'">'; };
   var rows = P.map(function(p){ var k = 'nrs-'+p.id+'-'; return '<tr><td>'+(p.extra ? inp(k+'name', p.name, 'Имя', 'nr-note') : esc(p.name))+'<div class="small muted">'+esc([p.role, p.proj].filter(Boolean).join(' · '))+'</div></td><td>'+(p.extra ? '<span class="muted">—</span>' : inp(k+'pl', p.pl, p.name+': имя в Плутосе', 'nr-note'))+'</td><td>'+(p.extra ? '<span class="muted">—</span>' : inp(k+'h', p.h, p.name+': часы 2С'))+'</td><td>'+inp(k+'d', p.d, p.name+': диалоги')+'</td><td>'+inp(k+'c', p.c, p.name+': чаты')+'</td><td>'+(p.extra ? '<button class="btn sm" type="button" data-act="nr-x-del" data-id="'+esc(p.id)+'">Убрать</button>' : '')+'</td></tr>'; }).join('');
   var lm = [['hw','ДЗ задано, не меньше, %'],['prev','Прошлое ДЗ проверено, не меньше, %'],['rec','Запись 2С, не меньше, %'],['sil','Молчание, не больше, %'],['off','Не по теме, не больше, %']];
-  return '<section class="card"><h2>Нормы в неделю</h2><p class="hint" style="margin:0">Состав берётся из «Настройка» → «Ответственные и входы». «Имя в Плутосе» заполняйте, только если там человек записан иначе; несколько имён — через точку с запятой. Пустая норма — нормы нет. Изменение действует на все недели.</p><div class="table-wrap"><table class="nrt"><thead><tr><th>Ответственный</th><th>Имя в Плутосе</th><th>2С, ч</th><th>Диалоги</th><th>Чаты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  return '<section class="card"><h2>Нормы в неделю</h2><p class="hint" style="margin:0">Состав берётся из «Настройка» → «Ответственные и входы». «Имя в Плутосе и анализаторе» заполняйте, только если там человек записан иначе; несколько имён — через точку с запятой. Пустая норма — нормы нет. Изменение действует на все недели.</p><div class="table-wrap"><table class="nrt"><thead><tr><th>Ответственный</th><th>Имя в Плутосе<br>и анализаторе</th><th>2С, ч</th><th>Диалоги</th><th>Чаты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div class="row"><button class="btn" type="button" data-act="nr-x-add">Добавить прослушку</button><span class="small muted">Человек без часов 2С: только диалоги и чаты, в группы и план 2С не попадает.</span></div></section>'+
     '<section class="card"><h2>Нормативы качества</h2><div class="row" style="flex-wrap:wrap;gap:12px">'+lm.map(function(x){ return tmFld(x[1], inp('nrl-'+x[0], s.lim[x[0]], x[1], ''), 190); }).join('')+'</div></section><div class="row"><button class="btn primary" type="button" data-act="nr-set-save">Сохранить нормы</button></div>'; }
 /* общий вход раздела: администратор и наблюдатель видят всех, ответственный — только себя */
@@ -5806,6 +5809,112 @@ var NRA = {
 /* вставка таблицей: берём ячейки из буфера, а не текст — переносы строк внутри комментариев не ломают разбор */
 document.addEventListener('paste', function(e){ var el = e.target; if(!el || el.id!=='nr-paste' || !e.clipboardData) return; var t = ''; try{ t = nrHtmlToText(e.clipboardData.getData('text/html')||''); }catch(x){} if(!t) t = e.clipboardData.getData('text/plain')||''; if(!t) return;
   e.preventDefault(); S.form['nr-paste'] = t; S.ui.nrPrev = nrParse(t); render(); });
+
+/* ---------- Оценка 2С (18.12): разбор записей вторых стульев из Voice Analyzer ----------
+   Короткие цифры — в том же документе, что и нормы: tmnr/<понедельник>~<id>.va; длинные тексты разбора — tmnr/<понедельник>~<id>~va:
+   при входе они не грузятся, читаются при открытии встречи. Путь тот же, поэтому действуют правила sql/13_norms_privacy.sql:
+   администратор и наблюдатель видят всех, ответственный — только себя.
+   va: {at, from, to, u адрес анализатора, cl:[{t чек-лист, b:[[блок, обязательный]]}], t:{reg, rec, w}, no:[занятия без записи], ex:[записи без занятия],
+        m:[{i код, d дата, c номер чек-листа, s итог %, n зачтено, of из, du секунды, w сотрудник, si молчание мин, oi не по теме мин, cr замечаний, b:[1|0.5|0|null]}]} */
+var VA = {}, VA_BUSY = {};
+function vaOf(mon, pid){ var x = (TM.nr[mon+'~'+pid]||{}).va; return x && x.m ? x : null; }
+function vaR(v){ return v==null ? null : Math.round(v*10)/10; }
+function vaAvg(L){ return L.length ? vaR(L.reduce(function(s, m){ return s+m.s; }, 0)/L.length) : null; }
+function vaShare(L, k){ var a = L.filter(function(m){ return m[k]!=null && m.du; }); if(!a.length) return null; return vaR(a.reduce(function(s, m){ return s+m[k]*60; }, 0)/a.reduce(function(s, m){ return s+m.du; }, 0)*100); }
+function vaNew(cl){ return !!cl && (cl.b||[]).length<=12; }
+function vaClN(cl){ return (vaNew(cl) ? 'Новый' : 'Прежний')+' чек-лист, '+(cl.b||[]).length+' '+plural((cl.b||[]).length, 'пункт', 'пункта', 'пунктов'); }
+function vaSum(x){ var L = x.m; var N = L.filter(function(m){ return vaNew(x.cl[m.c]); }), O = L.filter(function(m){ return !vaNew(x.cl[m.c]); });
+  return {n:L.length, score:vaAvg(L), nN:N.length, sN:vaAvg(N), nO:O.length, sO:vaAvg(O), sil:vaShare(L, 'si'), off:vaShare(L, 'oi'), cr:L.reduce(function(s, m){ return s+(m.cr||0); }, 0), du:L.reduce(function(s, m){ return s+(m.du||0); }, 0)}; }
+/* выполнение блоков: набрано / оценено, «не применимо» не считается */
+function vaBlocks(list, i){ var a = list.map(function(m){ return m.b[i]; }).filter(function(v){ return v!=null; }); return {got:a.reduce(function(s, v){ return s+v; }, 0), of:a.length}; }
+function vaPc(o){ return o.of ? Math.round(o.got/o.of*100) : null; }
+function vaHue(v){ return v==null ? '' : v>=80 ? 'va-ok' : v>=50 ? 'va-mid' : 'va-bad'; }
+function vaScore(v){ return v==null ? '—' : '<b class="'+(v>=80 ? 'ok-ink' : v>=50 ? 'warn-ink' : 'bad-ink')+'">'+nrPr(v)+'</b>'; }
+function vaDur(s){ return s==null ? '—' : nrH(s/60); }
+function vaWeak(G, k){ return G.b.map(function(b, i){ return {t:b[0], v:vaPc(vaBlocks(G.m, i))}; }).filter(function(x){ return x.v!=null && x.v<100; }).sort(function(a, b){ return a.v-b.v; }).slice(0, k); }
+function vaWeakTxt(a, l){ return a.length ? '<p style="margin:0"><b>'+l+':</b> '+a.map(function(w){ return esc(w.t)+' — '+w.v+'%'; }).join('; ')+'</p>' : ''; }
+function vaTile(v, l){ return '<div class="kpi card tight"><div class="v">'+v+'</div><div class="small muted">'+l+'</div></div>'; }
+function vaMark(y){ return y==null ? '' : y>=1 ? 'va-ok' : y>0 ? 'va-mid' : 'va-bad'; }
+/* встречи по чек-листам: у нового и прежнего разные пункты, вместе их не складываем */
+function vaGroups(list){ var G = {}; list.forEach(function(r){ r.x.m.forEach(function(m){ var c = r.x.cl[m.c]; var g = G[c.t] = G[c.t] || {t:c.t, b:c.b, m:[], p:{}}; g.m.push(m); (g.p[r.p.id] = g.p[r.p.id] || []).push(m); }); });
+  return Object.keys(G).map(function(k){ return G[k]; }).sort(function(a, b){ return (vaNew(b)-vaNew(a)) || b.m.length-a.m.length; }); }
+function vaAll(list, mon){ var lim = nrSet().lim; var ms = [].concat.apply([], list.map(function(r){ return r.x.m; })); var G = vaGroups(list);
+  var weak = G.length && vaNew(G[0]) ? vaWeak(G[0], 3) : [];
+  var at = list.reduce(function(s, r){ return Math.max(s, r.x.at||0); }, 0); var to = list.reduce(function(s, r){ return r.x.to>s ? r.x.to : s; }, '');
+  var nm = function(p){ return '<button type="button" class="linkbtn" data-act="va-who" data-id="'+esc(p.id)+'">'+esc(p.name)+'</button>'; };
+  var rows = list.map(function(r){ var s = vaSum(r.x), t = r.x.t; return '<tr><td>'+nm(r.p)+'<div class="small muted">'+esc([r.p.role, r.p.proj].filter(Boolean).join(' · '))+'</div></td><td class="nr-g">'+(s.n || (t && t.reg ? '<span class="bad-ink">0</span>' : '0'))+'</td><td>'+(t ? t.reg : '—')+'</td><td>'+(s.n ? vaDur(s.du) : '—')+'</td>'+
+      '<td class="nr-g">'+vaScore(s.score)+'</td><td>'+vaScore(s.sN)+(s.nN ? '<div class="small muted">встреч '+s.nN+'</div>' : '')+'</td><td>'+vaScore(s.sO)+(s.nO ? '<div class="small muted">встреч '+s.nO+'</div>' : '')+'</td><td class="nr-g '+nrCl(nrMax(s.sil, lim.sil))+'">'+nrPr(s.sil)+'</td><td class="'+nrCl(nrMax(s.off, lim.off))+'">'+nrPr(s.off)+'</td><td>'+(s.n ? s.cr : '—')+'</td></tr>'; }).join('');
+  var heat = G.map(function(g, gi){ var line = function(L){ return g.b.map(function(b, i){ var v = vaPc(vaBlocks(L, i)); return '<td class="'+vaHue(v)+'">'+(v==null ? '—' : v+'%')+'</td>'; }).join(''); };
+    var tr = list.filter(function(r){ return g.p[r.p.id]; }).map(function(r){ var L = g.p[r.p.id]; return '<tr><td>'+nm(r.p)+'</td><td>'+L.length+'</td><td>'+vaScore(vaAvg(L))+'</td>'+line(L)+'</tr>'; }).join('');
+    return '<details data-keep-open="va-h-'+gi+'"'+(vaNew(g) ? ' open' : '')+'><summary style="cursor:pointer"><b>'+esc(vaClN(g))+'</b> <span class="small muted">'+esc(g.t)+'</span></summary><div class="table-wrap" style="margin-top:8px"><table class="nrt va-t"><thead><tr><th>Ответственный</th><th>Встреч</th><th>Оценка</th>'+g.b.map(function(b){ return '<th>'+esc(b[0])+(b[1] ? ' *' : '')+'</th>'; }).join('')+'</tr></thead><tbody><tr class="nr-t"><td><b>Все</b></td><td>'+g.m.length+'</td><td>'+vaScore(vaAvg(g.m))+'</td>'+line(g.m)+'</tr>'+tr+'</tbody></table></div></details>'; }).join('');
+  return '<section class="card"><p class="small muted" style="margin:0">Voice Analyzer: записи по '+tmDM(to)+', загружено '+esc(vaAt(at))+'. Нажмите на фамилию — откроются все встречи человека.</p><div class="kpis">'+vaTile(ms.length, 'записей оценено')+vaTile(nrPr(vaAvg(ms)), 'средняя оценка')+vaTile(ms.reduce(function(s, m){ return s+(m.cr||0); }, 0), 'критичных замечаний')+'</div>'+vaWeakTxt(weak, 'Слабее всего по новому чек-листу')+
+    '<div class="table-wrap"><table class="nrt"><thead><tr><th>Ответственный</th><th class="nr-g">Записей</th><th>Занятий<br>в Плутосе</th><th>Длина<br>записей</th><th class="nr-g">Средняя<br>оценка</th><th>Новый<br>чек-лист</th><th>Прежний<br>чек-лист</th><th class="nr-g">Молча-<br>ние</th><th>Не по<br>теме</th><th>Критичных<br>замечаний</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+vaHelp()+'</section>'+
+    (heat ? '<section class="card"><h2>Выполнение чек-листа</h2>'+heat+'<p class="hint" style="margin:0">* обязательный пункт. Зелёный — от 80%, жёлтый — от 50%, красный — ниже.</p></section>' : ''); }
+function vaAt(ms){ if(!ms) return '—'; var d = new Date(ms+5*3600000); var z = function(n){ return ('0'+n).slice(-2); }; return z(d.getUTCDate())+'.'+z(d.getUTCMonth()+1)+' в '+z(d.getUTCHours())+':'+z(d.getUTCMinutes())+' (КЗ)'; }
+function vaHelp(){ var lim = nrSet().lim; return '<details data-keep-open="va-help"><summary class="small" style="cursor:pointer">Как считается</summary><ul class="small" style="margin:6px 0 0;padding-left:18px"><li>Оценку ставит Voice Analyzer по записи 2С: доля зачтённых пунктов чек-листа, «не применимо» не считается.</li><li>Средняя оценка — среднее по всем встречам недели. Новый и прежний чек-листы показаны ещё и отдельно: пункты в них разные.</li><li>Молчание (паузы от минуты) и «не по теме» — доля от длины записи, норма не больше '+lim.sil+'% и '+lim.off+'%. Анализатор считает их только по новому чек-листу.</li><li>Записей может быть больше, чем занятий: одно занятие иногда залито несколькими файлами.</li></ul></details>'; }
+/* карточка человека: её видит сам ответственный, администратор и наблюдатель открывают по фамилии */
+function vaCard(p, mon){ var x = vaOf(mon, p.id); var lim = nrSet().lim; var t = '<h2>'+esc(p.name)+' · '+tmDM(mon)+'–'+tmDM(tmAdd(mon, 6))+'</h2>';
+  if(!x) return '<section class="card">'+t+'<p class="small muted" style="margin:0">Данных Voice Analyzer за эту неделю ещё нет.</p></section>';
+  var s = vaSum(x); var day = function(d){ return TM_DAYS[tmWd(d)]+' '+tmDM(d); };
+  var lst = function(k, title, a, hd, row){ return (a||[]).length ? '<details data-keep-open="'+k+'"><summary style="cursor:pointer"><b>'+title+': '+a.length+'</b></summary><div class="table-wrap" style="margin-top:8px"><table><thead><tr>'+hd.map(function(h){ return '<th>'+h+'</th>'; }).join('')+'</tr></thead><tbody>'+a.map(function(n){ return '<tr>'+row(n).map(function(c){ return '<td>'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div></details>' : ''; };
+  var tail = lst('va-no', 'Занятия в Плутосе, к которым анализатор не нашёл запись', x.no, ['Начало','Сотрудник','Вид','Длительность'], function(n){ return [day(n.d)+' '+n.h, n.w, n.k, n.l]; })+lst('va-ex', 'Записи, к которым анализатор не нашёл занятие', x.ex, ['Дата','Сотрудник','Длительность','Причина'], function(n){ return [day(n.d), n.w, n.l, n.y]; });
+  if(!s.n) return '<section class="card">'+t+'<p style="margin:0">Оценённых записей 2С за неделю нет'+(x.t && x.t.reg ? ', занятий в Плутосе: '+x.t.reg : '')+'.</p>'+tail+'</section>';
+  var G = vaGroups([{p:p, x:x}]); var open = S.ui.vaM; var weak = vaWeak(G[0], 3);
+  var tb = G.map(function(g){ var L = g.m.slice().sort(vaOrd); return '<h3 style="margin:0">'+esc(vaClN(g))+'</h3><div class="table-wrap"><table class="nrt va-t"><thead><tr><th>Пункт</th>'+L.map(function(m){ return '<th><button type="button" class="linkbtn" data-act="va-m" data-id="'+esc(m.i)+'" title="'+esc(m.w)+'">'+tmDM(m.d)+'</button></th>'; }).join('')+'<th class="nr-g">Набрано</th><th>%</th></tr></thead><tbody>'+
+      g.b.map(function(b, i){ var o = vaBlocks(L, i), v = vaPc(o); return '<tr><td>'+esc(b[0])+(b[1] ? ' *' : '')+'</td>'+L.map(function(m){ var y = m.b[i]; return '<td class="'+vaMark(y)+'">'+(y==null ? 'н/п' : nrN(y))+'</td>'; }).join('')+'<td class="nr-g">'+nrN(o.got)+' / '+o.of+'</td><td class="'+vaHue(v)+'">'+(v==null ? '—' : v+'%')+'</td></tr>'; }).join('')+
+      '<tr class="nr-t"><td><b>Итог встречи</b></td>'+L.map(function(m){ return '<td>'+vaScore(m.s)+'</td>'; }).join('')+'<td class="nr-g"></td><td>'+vaScore(vaAvg(L))+'</td></tr></tbody></table></div>'; }).join('');
+  var list = x.m.slice().sort(vaOrd).map(function(m){ return '<tr'+(open===m.i ? ' class="va-on"' : '')+'><td style="white-space:nowrap">'+day(m.d)+'</td><td>'+esc(m.w||'не назван')+'</td><td>'+(vaNew(x.cl[m.c]) ? 'новый' : 'прежний')+'</td><td>'+vaScore(m.s)+'<div class="small muted">'+nrN(m.n)+' из '+m.of+'</div></td><td>'+vaDur(m.du)+'</td><td>'+(m.si==null ? '—' : m.si+' мин')+'</td><td>'+(m.si==null ? '—' : m.oi+' мин')+'</td><td>'+(m.cr||0)+'</td><td><button class="btn sm" type="button" data-act="va-m" data-id="'+esc(m.i)+'">'+(open===m.i ? 'Закрыть' : 'Разбор')+'</button></td></tr>'; }).join('');
+  var cur = x.m.filter(function(m){ return m.i===open; })[0];
+  return '<section class="card">'+t+'<div class="kpis">'+vaTile(s.n+(x.t ? ' / '+x.t.reg : ''), 'записей'+(x.t ? ' / занятий в Плутосе' : ''))+vaTile(vaScore(s.score), 'средняя оценка'+(s.nN && s.nO ? ' · новый чек-лист '+nrPr(s.sN)+', прежний '+nrPr(s.sO) : ''))+vaTile('<span class="'+nrCl(nrMax(s.sil, lim.sil))+'">'+nrPr(s.sil)+'</span>', 'молчание · не больше '+lim.sil+'%')+vaTile('<span class="'+nrCl(nrMax(s.off, lim.off))+'">'+nrPr(s.off)+'</span>', 'не по теме · не больше '+lim.off+'%')+vaTile(s.cr, 'критичных замечаний')+'</div>'+vaWeakTxt(weak, 'Слабее всего')+'</section>'+
+    '<section class="card"><h2>Встречи недели</h2><div class="table-wrap"><table><thead><tr><th>Дата</th><th>Сотрудник</th><th>Чек-лист</th><th>Оценка</th><th>Длина</th><th>Молчание</th><th>Не по теме</th><th>Критичных</th><th></th></tr></thead><tbody>'+list+'</tbody></table></div>'+tail+'</section>'+(cur ? vaMeet(p, mon, x, cur) : '')+
+    '<section class="card"><h2>По пунктам чек-листа</h2><p class="hint" style="margin:0">Нажмите на дату — откроется разбор встречи. * обязательный пункт, «н/п» — не применимо.</p>'+tb+'</section><section class="card"><h2>Динамика за 8 недель</h2>'+nrDynTable([p], mon, ['score','sil','off'])+'</section>'; }
+function vaOrd(a, b){ return a.d<b.d ? -1 : a.d>b.d ? 1 : a.i<b.i ? -1 : 1; }
+/* тексты разбора: один запрос на человека и неделю, в общую память сайта не попадают */
+function vaText(key){ if(VA[key]!==undefined || VA_BUSY[key] || !sb) return VA[key]; VA_BUSY[key] = 1;
+  sb.from('docs').select('path,data').eq('path', 'tmnr/'+key+'~va').maybeSingle().then(function(r){ delete VA_BUSY[key]; VA[key] = r.error ? {err:1} : (r.data && r.data.data) || {d:{}}; schedule(); }, function(){ delete VA_BUSY[key]; VA[key] = {err:1}; schedule(); }); return undefined; }
+function vaMeet(p, mon, x, m){ var T = vaText(mon+'~'+p.id); var cl = x.cl[m.c];
+  var hd = '<div class="row between" style="gap:10px;flex-wrap:wrap"><h2 style="margin:0">'+TM_DAYS[tmWd(m.d)]+' '+tmDM(m.d)+' · '+esc(m.w||'сотрудник не назван')+'</h2><button class="btn sm" type="button" data-act="va-m" data-id="'+esc(m.i)+'">Закрыть</button></div><p class="small muted" style="margin:0">'+esc(vaClN(cl))+' · оценка '+nrPr(m.s)+' · зачтено '+nrN(m.n)+' из '+m.of+' · длина '+vaDur(m.du)+(m.si!=null ? ' · молчание '+m.si+' мин, не по теме '+m.oi+' мин' : '')+(tmNavFull() && /^https:\/\//.test(x.u||'') ? ' · <a href="'+esc(x.u+encodeURIComponent(m.i)+'/')+'" target="_blank" rel="noopener">открыть в Voice Analyzer</a>' : '')+'</p>';
+  var body, d;
+  if(T===undefined) body = '<p class="small muted" style="margin:0">Загружаю разбор…</p>';
+  else if(T.err) body = '<p class="err" style="margin:0">Не удалось загрузить разбор. <button type="button" class="linkbtn" data-act="va-retry" data-k="'+esc(mon+'~'+p.id)+'">Повторить</button></p>';
+  else if(!(d = (T.d||{})[m.i])) body = '<p class="small muted" style="margin:0">Текста разбора для этой встречи нет.</p>';
+  else { var ul = function(t, a, cls){ return (a||[]).length ? '<div><h3 style="margin:0 0 4px" class="'+(cls||'')+'">'+t+'</h3><ul class="small" style="margin:0;padding-left:18px">'+a.map(function(i){ return '<li>'+esc(i)+'</li>'; }).join('')+'</ul></div>' : ''; };
+    body = (d.q||[]).map(function(q){ return '<p class="small" style="margin:0"><b>'+esc(q[0])+':</b> '+esc(q[1])+'</p>'; }).join('')+ul('Критичные замечания', d.c, 'bad-ink')+'<div class="va-n">'+ul('Зоны роста', d.z)+ul('Рекомендации', d.k)+ul('Сильные стороны', d.g)+ul('Стоит переслушать', d.l)+'</div>'+
+      '<div class="table-wrap"><table class="va-r"><thead><tr><th>Пункт</th><th>Оценка</th><th>Что сделал ответственный</th><th>Комментарий</th></tr></thead><tbody>'+cl.b.map(function(b, i){ var y = m.b[i], r = (d.r||[])[i] || []; return '<tr><td><b>'+esc(b[0])+'</b>'+(b[1] ? ' *' : '')+'</td><td class="'+vaMark(y)+'">'+(y==null ? 'не применимо' : y>=1 ? 'зачтено' : y>0 ? 'частично' : 'не зачтено')+'</td><td>'+esc(r[0]||'—')+'</td><td>'+esc(r[1]||'—')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }
+  return '<section class="card" id="va-meet">'+hd+body+'</section>'; }
+function vaView(){ var full = tmNavFull(), me = tmMe(), mon = tmWeek(); var head = tmHead(full ? 'Оценка 2С' : 'Моя оценка 2С', 'Разбор записей вторых стульев из Voice Analyzer', tmWeekPick());
+  if(!full && !me) return head+'<section class="card"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные и входы».</p></section>';
+  var P = nrPeople(mon).filter(function(p){ return p.h!=null; });
+  if(!full){ var p = P.filter(function(q){ return q.id===me.id; })[0]; return head+'<p class="small muted" style="margin:0">Эти данные видите только вы, администратор и наблюдатели.</p>'+(p ? vaCard(p, mon)+'<section class="card">'+vaHelp()+'</section>' : '<section class="card"><p style="margin:0">Вас нет в списке действующих ответственных.</p></section>'); }
+  var list = P.map(function(q){ return {p:q, x:vaOf(mon, q.id)}; }).filter(function(r){ return r.x; });
+  if(!list.length) return head+'<section class="card"><p class="small muted" style="margin:0">Данных Voice Analyzer за эту неделю ещё нет.</p></section>';
+  var sel = list.filter(function(r){ return r.p.id===S.ui.vaWho; })[0];
+  return head+(sel ? '<div><button class="btn sm" type="button" data-act="va-who" data-id="'+esc(sel.p.id)+'">← Все ответственные</button></div>'+vaCard(sel.p, mon) : vaAll(list, mon)); }
+/* загрузка данных, которые Claude собирает со страниц анализатора: tmVaImport(данные) — проверка, tmVaImport(данные, {write:true}) — запись.
+   opt.names: {«имя в анализаторе»: id ответственного} — запоминается в «Нормы и состав» рядом с именем в Плутосе */
+window.tmVaImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Promise.resolve('нужны права администратора'); if(!x || !x.mon || tmMon(x.mon)!==x.mon || !(x.list||[]).length) return Promise.resolve('нет данных: нужны mon (понедельник) и list');
+  var P = nrPeople(x.mon).filter(function(p){ return p.h!=null; }); var nm = opt.names || {}, unk = {}, hit = {}, out = {}, txt = {}, end = tmAdd(x.mon, 6), skip = 0;
+  var id = function(n, w){ if(hit[n]===undefined){ var r = nm[n] ? {id:nm[n]} : nrWho(n, P); hit[n] = r && out[r.id] ? r.id : null; } if(!hit[n]) (unk[n] = unk[n] || []).push(w); return hit[n]; };
+  P.forEach(function(p){ out[p.id] = {at:Date.now(), from:x.from||x.mon, to:x.to||end, u:x.u||'', cl:[], m:[], no:[], ex:[]}; txt[p.id] = {}; });
+  try{ x.list.forEach(function(e){ if(e.d<x.mon || e.d>end){ skip++; return; } var k = id(e.nm, e.i); if(!k) return; var o = out[k], c = -1; o.cl.forEach(function(q, i){ if(q.t===e.t) c = i; }); if(c<0) c = o.cl.push({t:e.t, b:e.r.map(function(r){ return [r[0], r[1]?1:0]; })})-1;
+    if(o.cl[c].b.length!==e.r.length) throw new Error('разный состав чек-листа: '+e.i);
+    var m = {i:e.i, d:e.d, c:c, s:e.s, n:e.n, of:e.of, du:e.du, w:e.w, cr:(e.c||[]).length, b:e.r.map(function(r){ return r[2]; })}; if(e.si!=null){ m.si = e.si; m.oi = e.oi||0; } o.m.push(m);
+    txt[k][e.i] = {q:e.q||[], r:e.r.map(function(r){ return [r[3], r[4]]; }), g:e.g||[], z:e.z||[], k:e.k||[], c:e.c||[], l:e.l||[]}; }); }catch(err){ return Promise.resolve('ошибка: '+err.message); }
+  (x.time||[]).forEach(function(e){ var k = id(e.nm, 'сводка'); if(k) out[k].t = {reg:e.reg, rec:e.rec, w:e.w}; });
+  (x.no||[]).forEach(function(e){ var k = id(e.nm, 'без записи'); if(k) out[k].no.push({d:e.d, h:e.h, w:e.w, k:e.k, l:e.l}); });
+  (x.ex||[]).forEach(function(e){ var k = id(e.nm, 'без занятия'); if(k) out[k].ex.push({d:e.d, w:e.w, l:e.l, y:e.y}); });
+  var rep = P.map(function(p){ var s = vaSum(out[p.id]); return p.name+': '+s.n+' · '+nrPr(s.score)+' · молчание '+nrPr(s.sil)+' · не по теме '+nrPr(s.off); }); if(skip) rep.push('не из этой недели: '+skip); Object.keys(unk).forEach(function(n){ rep.push('НЕ НАШЁЛ «'+n+'»: '+unk[n].join(', ')); });
+  if(!opt.write) return Promise.resolve(rep.join('\n'));
+  var pr = Promise.resolve(); var al = Object.keys(nm).filter(function(n){ return out[nm[n]] && !nrWho(n, P); });
+  if(al.length){ var st = clone((TM.set||{}).norms || {}); st.people = st.people || {}; al.forEach(function(n){ var o = st.people[nm[n]] = st.people[nm[n]] || {}; o.pl = [o.pl, n].filter(Boolean).join('; '); }); pr = nrSaveSet(st); }
+  return pr.then(function(){ return P.filter(function(p){ return out[p.id].m.length; }).reduce(function(q, p){ return q.then(function(){ var k = x.mon+'~'+p.id; return sb.from('docs').upsert({path:'tmnr/'+k+'~va', data:{mon:x.mon, pid:p.id, d:txt[p.id]}, updated_at:new Date().toISOString()}).then(function(r){ if(r.error) throw r.error; delete VA[k]; }); }); }, Promise.resolve()); })
+    .then(function(){ var ch = {}; P.forEach(function(p){ var k = x.mon+'~'+p.id; ch[k] = TM.nr[k] ? clone(TM.nr[k]) : {mon:x.mon, pid:p.id}; ch[k].va = out[p.id]; }); return nrSaveDocs(ch); })
+    .then(function(n){ S.ui.tmWeek = x.mon; render(); return 'записано, человек: '+n+'\n'+rep.join('\n'); }); };
+var VAA = {
+  'va-who': function(el){ S.ui.vaWho = S.ui.vaWho===el.dataset.id ? null : el.dataset.id; S.ui.vaM = null; render(); window.scrollTo(0, 0); },
+  'va-m': function(el){ S.ui.vaM = S.ui.vaM===el.dataset.id ? null : el.dataset.id; render(); if(S.ui.vaM) setTimeout(function(){ var m = document.getElementById('va-meet'); if(m) m.scrollIntoView({block:'start', behavior:'smooth'}); }, 30); },
+  'va-retry': function(el){ delete VA[el.dataset.k]; render(); }
+};
 
 /* ---------- Сводка ---------- */
 function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon = tmMon(t); var w = tmWk(d, mon) || {}; var m = tmMain();
@@ -6783,7 +6892,7 @@ function tmMtView(){
     (ppl.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Ответственный</th><th>Статус</th><th>С первого раза</th><th>Повторы</th><th>Ошибки в первом круге</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Нет ответственных со входом: добавьте логины в «Настройка → Ответственные и входы».</p>')+'</section>'+
     (top.length ? '<section class="card"><h2 style="margin:0">Чаще всего ошибаются · '+tmDMY(dt)+'</h2><ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">'+top.map(function(id){ var q = mtQ(id); return '<li value="'+mtNum(id)+'">'+esc(q.q)+' — <b>'+cnt[id]+' из '+nFirst+'</b><br><span class="small muted">Верно: '+esc(q.o[q.a])+'</span></li>'; }).join('')+'</ol></section>' : '');
 }
-Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, NRA, PLA, PLA2, PLA3, MTA);
+Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, NRA, VAA, PLA, PLA2, PLA3, MTA);
 Object.assign(TMC, TMC2, TMC5, PLC);
 Object.assign(A, TMA); Object.assign(CHANGE, TMC);
 
@@ -6797,7 +6906,7 @@ var RO_ACT = {};
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
- 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk tm-2c-day tm-2c-prob tm-2c-x tm-2c-who tm-mt-day nr-who').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
+ 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk tm-2c-day tm-2c-prob tm-2c-x tm-2c-who tm-mt-day nr-who va-who va-m va-retry').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
 ('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
