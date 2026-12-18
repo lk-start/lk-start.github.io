@@ -909,7 +909,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18l';
+var BUILD = '2026-12-18m';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6250,10 +6250,10 @@ function plAdBlocks(x, i, from, to, start, busy, L, d, dt){ if(!x || !x.n) retur
   var t = Math.max(start, PL_AD_FROM); var out = [];
   names.forEach(function(nm){ var moved = true; while(moved){ moved = false; busy.concat(out).forEach(function(b){ if(plOver(t, t+L, b[0], b[1])){ t = b[1]; moved = true; } }); } out.push([t, t+L, nm, 'ad']); t += L; });
   return {full:false, blocks:out}; }
-/* период «% на старт»: с 1-го числа по понедельник недели; если понедельник в первые 7 дней месяца — весь прошлый месяц */
+/* период «% на старт»: с 1-го числа по воскресенье перед неделей включительно, понедельник новой недели не берём (решение 18.12); если понедельник в первые 7 дней месяца — весь прошлый месяц */
 /* сотрудник по имени в любом порядке слов и без приписок проекта («Рабилям Зурдинова БП») */
 function plFindByKey(nm){ var k = plNameKey(nm); if(!k) return null; var hit = Object.keys(TM.emp).filter(function(e){ return plNameKey(TM.emp[e].name)===k; }); return hit.length===1 ? hit[0] : null; }
-function plStartPeriod(mon){ if(+mon.slice(8) <= 7){ var last = tmAdd(mon.slice(0,8)+'01', -1); return [last.slice(0,8)+'01', last]; } return [mon.slice(0,8)+'01', mon]; }
+function plStartPeriod(mon){ if(+mon.slice(8) <= 7){ var last = tmAdd(mon.slice(0,8)+'01', -1); return [last.slice(0,8)+'01', last]; } return [mon.slice(0,8)+'01', tmAdd(mon, -1)]; }
 function plStartTxt(mon){ var p = plStartPeriod(mon); return tmDMY(p[0])+'–'+tmDMY(p[1]); }
 function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDays(mon); var wd = days.slice(0, 5); var w = tmWk(d, mon) || {}; var rows = w.rows || {};
   /* стажёров на практике ведут по плану практики: в план 2С и дельту не считаем, но показываем, чем занят ответственный */
