@@ -905,7 +905,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18c';
+var BUILD = '2026-12-18e';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4770,6 +4770,10 @@ function tmEmpIssuesCard(d, can){ var L = tmEmpIssues(d); if(!L.length) return '
     return x.ids.map(function(id){ return '<button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(id)+'">Открыть'+(x.ids.length>1 ? ' '+esc(tmEName(id).split(' ')[0]) : '')+'</button>'; }).join(''); };
   return '<section class="card" style="border-color:var(--amber)"><details data-keep-open="emp-issues"'+(L.length<=8?' open':'')+'><summary style="cursor:pointer"><b>Требует внимания · '+L.length+'</b> <span class="small muted">сверка с графиком смен и выгрузкой «Выполнение плана»</span></summary><div style="margin-top:8px">'+
     L.map(function(x){ return '<div class="adr">'+tmChip(lbl[x.kind], x.kind==='fired'||x.kind==='dup'?'bad':'warn')+'<span style="flex:1 1 260px">'+esc(x.txt)+'</span>'+btn(x)+'</div>'; }).join('')+'</div></details></section>'; }
+/* рост за неделю: % на старте и сейчас, дельта в п.п. — одинаково в «Группах недели» и «Сотрудниках» (18.12) */
+function tmGrow(r){ return (r.cur!=null && r.start!=null) ? Math.round((r.cur - r.start)*10)/10 : null; }
+function tmGrowHtml(r){ var v = tmGrow(r); var pp = (r.start!=null || r.cur!=null) ? '<span class="small muted">'+tmPct(r.start)+' → '+tmPct(r.cur)+'</span>' : '';
+  return '<span class="twd'+(v>0?' up':v<0?' down':'')+'" title="Рост за неделю: % выполнения плана на старте недели и сейчас">'+(v==null ? '—' : (v>0?'▲ +':v<0?'▼ ':'● ')+String(v).replace('-','−')+' п.п.')+'</span>'+pp; }
 function tmEmpView(){ var d = tmDept(); var m = tmMain(); var adm = tmAdmin();
   var q = tmNorm(f('te-q')); var fp = f('te-fp'), fc = f('te-fc'), fs = f('te-fs', 'Работает');
   var list = tmEmpsOf(d).filter(function(e){ return (!q || tmNorm(e.name).indexOf(q)>=0) && (!fp || e.project===fp) && (!fc || e.cat===fc) && (!fs || (e.status||'Работает')===fs); });
@@ -4784,10 +4788,10 @@ function tmEmpView(){ var d = tmDept(); var m = tmMain(); var adm = tmAdmin();
   var wmon = tmMon(tmToday()); var wr = tmWeekRows(d, wmon); var wst = tmWeekStats(d, wmon); var adNow = {}; tmAdList(d, wmon).forEach(function(a){ adNow[a.emp] = 1; });
   var wkCell = function(e){ var r = wr[e.id]; if(!r) return adNow[e.id] ? '<span class="small muted">практика</span>' : '<span class="small muted">не в неделе</span>'; var res = (r.cat||e.cat)==='Резерв' || (r.start!=null && r.start>=100); return res ? '<span class="small muted">резерв</span>' : (r.resp ? esc(tmPName(r.resp)) : '<span class="bad-ink">без ответственного</span>'); };
   var c2Cell = function(e){ var s = wst[e.id]; if(!s || (!s.plan && !s.jr)) return '<span class="muted">—</span>'; return tmChip(s.plan ? s.jr+' из '+s.plan : s.jr+' вне плана', s.plan && s.jr>=s.plan ? 'ok' : s.jr ? 'warn' : ''); };
-  var rows = list.map(function(e){ var r = wr[e.id] || {}; var pc = r.cur!=null ? r.cur : r.start; if(pc==null && !wr[e.id] && e.mbPct && e.mbPct.mon===wmon) pc = e.mbPct.v; return '<tr><td>'+tmEmpLink(e.id)+'</td><td>'+esc(e.project||'')+'</td><td>'+esc(e.cat||'')+((r.cat && r.cat!==e.cat) ? '<div class="small muted">на неделю: '+esc(r.cat)+'</div>' : '')+'</td><td>'+wkCell(e)+'</td><td>'+(pc!=null ? tmPct(pc) : '<span class="muted">—</span>')+'</td><td>'+c2Cell(e)+'</td>'+(fs ? '' : '<td>'+esc(e.status||'Работает')+'</td>')+(adm?'<td><button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(e.id)+'">Изменить</button></td>':'')+'</tr>'; }).join('');
+  var rows = list.map(function(e){ var r = wr[e.id] || {}; var pc = r.cur!=null ? r.cur : r.start; if(pc==null && !wr[e.id] && e.mbPct && e.mbPct.mon===wmon) pc = e.mbPct.v; return '<tr><td>'+tmEmpLink(e.id)+'</td><td>'+esc(e.project||'')+'</td><td>'+esc(e.cat||'')+((r.cat && r.cat!==e.cat) ? '<div class="small muted">на неделю: '+esc(r.cat)+'</div>' : '')+'</td><td>'+wkCell(e)+'</td><td>'+(r.start!=null || r.cur!=null ? '<div class="stack" style="gap:1px;white-space:nowrap">'+tmGrowHtml(r)+'</div>' : pc!=null ? tmPct(pc) : '<span class="muted">—</span>')+'</td><td>'+c2Cell(e)+'</td>'+(fs ? '' : '<td>'+esc(e.status||'Работает')+'</td>')+(adm?'<td><button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(e.id)+'">Изменить</button></td>':'')+'</tr>'; }).join('');
   return tmHead('Сотрудники · '+tmDeptName(d), list.length+' из '+tmEmpsOf(d).length+' · один список для практики, ротаций и 2С', adm ? '<button class="btn primary" type="button" data-act="tm-e-ed" data-id="new">Добавить сотрудника</button>' : '')+(tmNavFull() ? tmEmpIssuesCard(d, adm && !S.ro) : '')+form+
     '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Поиск', tmInp('te-q', '', 'фамилия', ' data-live="tm"'), 200)+tmFld('Проект', tmSel('te-fp', tmProjects(d), '', 'все', ' data-act-change="tm-rr"'), 120)+tmFld('Категория', tmSel('te-fc', m.cats, '', 'все', ' data-act-change="tm-rr"'), 150)+tmFld('Статус', tmSel('te-fs', m.statuses, 'Работает', 'все', ' data-act-change="tm-rr"'), 130)+'</div>'+
-    (rows ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Проект</th><th>Категория</th><th>Ответственный на неделе</th><th>% плана</th><th>2С на неделе</th>'+(fs ? '' : '<th>Статус</th>')+(adm?'<th></th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Никого не нашлось.</p>')+'</section>'; }
+    (rows ? '<div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Проект</th><th>Категория</th><th>Ответственный на неделе</th><th>% плана: старт → сейчас</th><th>2С на неделе</th>'+(fs ? '' : '<th>Статус</th>')+(adm?'<th></th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Никого не нашлось.</p>')+'</section>'; }
 
 /* ---------- Группы недели ---------- */
 function tmWeekRows(d, mon){ var w = tmWk(d, mon); return w && w.rows ? w.rows : {}; }
@@ -4831,18 +4835,15 @@ function tmWeekView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
   var stat = tmWeekStats(d, mon);
   var ids = Object.keys(rows).sort(function(a,b){ return tmEName(a).localeCompare(tmEName(b),'ru'); });
   /* блоки по ответственным, резерв — свёрнут внизу; 2С одним значком, рост — стрелкой (решение 14.12) */
-  var dOf = function(r){ return (r.cur!=null && r.start!=null) ? Math.round((r.cur - r.start)*10)/10 : null; };
-  var arrow = function(r){ var v = dOf(r); var pp = (r.start!=null || r.cur!=null) ? '<span class="small muted">'+tmPct(r.start)+' → '+tmPct(r.cur)+'</span>' : '';
-    return '<span class="twd'+(v>0?' up':v<0?' down':'')+'" title="Рост за неделю: % выполнения плана на старте недели и сейчас">'+(v==null ? '—' : (v>0?'▲ +':v<0?'▼ ':'● ')+String(v).replace('-','−')+' п.п.')+'</span>'+pp; };
   var stChip = function(st){ var p = st.plan||0, j = st.jr||0, fc = st.fact; var tip = 'В плане: '+p+' · в журнале: '+j+' · факт по выгрузке: '+(fc==null?'нет данных':fc);
     var t = !p && !j ? 'без 2С' : p ? '2С: '+j+' из '+p : '2С: '+j+' вне плана'; var k = !p && !j ? '' : j>=p ? 'ok' : j ? 'warn' : '';
     return '<span class="chip'+(k?' '+k:'')+'" title="'+esc(tip)+'">'+t+(fc!=null?' · факт '+fc:'')+'</span>'; };
   var row = function(id){ var r = rows[id]; var e = tmEmp(id)||{}; var st = stat[id] || {};
     return '<div class="twr'+(adm?'':' ro')+'"><div class="nm">'+tmEmpLink(id)+'<span class="small muted">'+esc([e.project, adm ? '' : (r.cat||e.cat), (!adm && r.resp && isRes(id)) ? 'закреплён: '+tmPName(r.resp) : ''].filter(Boolean).join(' · '))+'</span></div>'+
       (adm ? '<select class="input sm" style="width:100%" data-act-change="tm-w-cat" data-id="'+esc(id)+'" aria-label="Тип: '+esc(tmEName(id))+'">'+tmOpts(m.cats, r.cat||e.cat, '—')+'</select>' : '')+
-      '<div class="stack" style="gap:1px">'+arrow(r)+'</div><div>'+stChip(st)+'</div>'+
+      '<div class="stack" style="gap:1px">'+tmGrowHtml(r)+'</div><div>'+stChip(st)+'</div>'+
       (adm ? '<select class="input sm" style="width:100%" data-act-change="tm-w-resp" data-id="'+esc(id)+'" aria-label="Перевести к ответственному: '+esc(tmEName(id))+'">'+tmOpts(tmPeopleOpts(d), r.resp, '— без ответственного —')+'</select><button class="iconbtn danger" type="button" data-act="tm-w-rm" data-id="'+esc(id)+'" aria-label="Убрать из недели: '+esc(tmEName(id))+'" title="Убрать из недели">×</button>' : '')+'</div>'; };
-  var grpSum = function(list){ var p = 0, j = 0, ds = []; list.forEach(function(id){ var st = stat[id]||{}; p += st.plan||0; j += st.jr||0; var v = dOf(rows[id]); if(v!=null) ds.push(v); });
+  var grpSum = function(list){ var p = 0, j = 0, ds = []; list.forEach(function(id){ var st = stat[id]||{}; p += st.plan||0; j += st.jr||0; var v = tmGrow(rows[id]); if(v!=null) ds.push(v); });
     var avg = ds.length ? Math.round(ds.reduce(function(a,b){ return a+b; }, 0)/ds.length*10)/10 : null;
     return (p ? '2С записано '+j+' из '+p : '2С в плане нет')+(avg!=null ? ' · средний рост '+(avg>0?'+':'')+String(avg).replace('-','−')+' п.п.' : ''); };
   var me = tmMe(); var closed = S.ui.twClosed || {};
