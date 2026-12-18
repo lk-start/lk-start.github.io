@@ -556,6 +556,7 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
 .tt tr.tt-t>td{font-weight:600;background:var(--line2);border-bottom-color:var(--line)}.tt tr.tt-t>td:first-child{box-shadow:-10px 0 0 var(--line2)}
 .tt.nrt tr.tt-t>td:first-child{background:var(--line2)}
 .op-dt .op-ds.nr4{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:16px 24px}
+.adg-h[data-act]{cursor:pointer}.adg-h .op-ch{margin:-4px -6px -4px 0}.adg:not(.fold) .adg-h .op-ch svg{transform:rotate(180deg)}.adg.fold .adg-h{border-bottom:0;padding-bottom:0}@media (max-width:820px){.adg-h[data-act]{position:relative;padding-right:30px}.adg-h[data-act] .op-ch{position:absolute;right:-6px;top:-3px;margin:0}}
 .tt .tt-d>td,.nd .tt-d>td{height:auto;padding:0;border-top:0}.tt-d .op-dt{cursor:default;margin:0 0 12px}.tt-d .op-dt h3{font-size:14px;margin:0 0 4px}
 .op-p.va-ok,.op-p.va-mid,.op-p.va-bad{font-weight:600}.tt.va-t tbody td{text-align:center}.tt.va-t tbody td:first-child{text-align:left}
 .nd thead th{font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;box-shadow:inset 0 -1px 0 var(--line)}.nd tbody tr:first-child td{border-top:0}.nd tr.open+.tt-d+tr td{border-top-color:var(--line2)}.nd .tt-r{cursor:pointer}.nd .tt-r:hover>td{background:var(--line2)}.nd .tt-r:hover>td:first-child{box-shadow:-10px 0 0 var(--line2)}
@@ -989,7 +990,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-19g';
+var BUILD = '2026-12-19h';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5590,13 +5591,15 @@ function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var own1 = !tmN
       plc+recChip(c)+prevChip(c)+(c.res ? tmChip(c.res, c.res==='Готов самостоятельно' ? 'ok' : '') : '')+(own ? '' : tmChip('не своя группа'+(rs ? ' · отв. '+String(tmPName(rs)||'').split(' ')[0] : ''), 'bad'))+'</div>'+txt+'</div>'+act+'</div>'; };
   var ghost = function(s){ return '<div class="adr j2r ghost"><span class="j2d">'+dl(s.date)+'<span class="small muted"> '+esc(s.from)+'</span></span><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 320px"><b>'+tmEmpLink(s.emp)+'</b>'+tmChip('по плану '+s.from+' — нет в журнале', 'warn')+'</div>'+
     (S.ro ? '' : '<button class="btn sm" type="button" data-act="tm-2c-pick" data-id="'+esc(s.id)+'">Записать</button>')+'</div>'; };
-  var cards = keys.map(function(k){ var o = by[k]; var cs = o.c, gs = o.g; var n = cs.length;
+  /* блок человека сворачивается по шапке; свёрнутые — в S.ui.tlH, пока открыта страница */
+  var fH = S.ui.tlH||{}, many = keys.length>1, allH = many && keys.every(function(k){ return fH[k]; });
+  var cards = keys.map(function(k){ var o = by[k]; var cs = o.c, gs = o.g; var n = cs.length; var hid = many && !!fH[k], nm = tmPName(k)||'—';
     var nF = cs.filter(function(c){ return !tm2cOwnGroup(c); }).length, nN = cs.filter(function(c){ return /^нет/i.test(c.rec||''); }).length;
     var pl = gp.slots.filter(function(s){ return s.resp===k && (!fd || onDay(s.date, fd)); }).length;
     var items = cs.map(function(c){ return {d:c.date, m:9999, h:row(c)}; }).concat(gs.map(function(s){ return {d:s.date, m:tmMin(s.from), h:ghost(s)}; })).sort(function(a, b){ return a.d<b.d?1:a.d>b.d?-1:a.m-b.m; });
-    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'—')+' · '+n+' '+plural(n, 'запись', 'записи', 'записей')+(me && k===me.id ? ' · вы' : '')+'</b><span class="row" style="gap:6px;flex-wrap:wrap">'+
-      (gs.length ? tmChip('нет в журнале: '+gs.length, 'warn') : '')+(nF ? tmChip('не своя группа: '+nF, 'bad') : '')+(nN ? tmChip('без записи: '+nN, 'bad') : '')+(pl ? '<span class="small muted">по плану '+pl+'</span>' : '')+'</span></div>'+items.map(function(x){ return x.h; }).join('')+'</section>'; }).join('');
-  return '<section class="card" style="gap:10px">'+filt+'<span class="small muted">Записей: '+l.length+(gh.length ? ' · по плану прошло и нет в журнале: '+gh.length : '')+'. Нажмите на ошибку или ДЗ, чтобы прочитать полностью.</span></section>'+
+    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+(hid ? ' fold' : '')+'"><div class="adg-h"'+(many ? ' data-act="tm-2c-fold" data-id="'+esc(k)+'" title="'+(hid ? 'Показать записи' : 'Скрыть записи')+'"' : '')+'><b>'+esc(nm)+' · '+n+' '+plural(n, 'запись', 'записи', 'записей')+(me && k===me.id ? ' · вы' : '')+'</b><span class="row" style="gap:6px;flex-wrap:wrap">'+
+      (gs.length ? tmChip('нет в журнале: '+gs.length, 'warn') : '')+(nF ? tmChip('не своя группа: '+nF, 'bad') : '')+(nN ? tmChip('без записи: '+nN, 'bad') : '')+(pl ? '<span class="small muted">по плану '+pl+'</span>' : '')+(many ? '<button type="button" class="op-ch" data-act="tm-2c-fold" data-id="'+esc(k)+'" aria-expanded="'+!hid+'" aria-label="'+esc((hid ? 'Показать записи: ' : 'Скрыть записи: ')+nm)+'"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></button>' : '')+'</span></div>'+(hid ? '' : items.map(function(x){ return x.h; }).join(''))+'</section>'; }).join('');
+  return '<section class="card" style="gap:10px">'+filt+'<div class="row between" style="gap:6px 16px;flex-wrap:wrap"><span class="small muted">Записей: '+l.length+(gh.length ? ' · по плану прошло и нет в журнале: '+gh.length : '')+'. Нажмите на ошибку или ДЗ, чтобы прочитать полностью.</span>'+(many ? '<button type="button" class="linkbtn" data-act="tm-2c-fall" data-v="'+(allH ? '' : keys.map(esc).join(' '))+'">'+(allH ? 'Показать всех' : 'Свернуть всех')+'</button>' : '')+'</div></section>'+
     (cards || '<section class="card"><p class="muted" style="margin:0">'+(prob ? 'Проблемных записей нет.' : own1 ? 'За этот период у вас записей нет.' : 'За этот период записей нет.')+'</p></section>'); }
 /* «Сводка по проводящим»: план → журнал, качество записей; без 2С — одной строкой */
 function tm2cSum(d, mon){ var own1 = !tmNavFull(); var l = tm2cWeek(d, mon).filter(function(c){ return tmOwnSee(c.by); }); var by = {}; var gp = tm2cGap(d, mon);
@@ -5641,6 +5644,8 @@ var TMA5 = {
   'tm-2c-all': function(){ ['tc-by','tc-emp','tc-slot','tc-time','tc-prev'].forEach(function(k){ delete S.form[k]; }); S.ui.tm2cSlot = null; render(); },
   'tm-2c-del': function(el){ S.ui.confirm = null; S.ui.tlm = null; tmDel('tm2c/'+el.dataset.id).then(function(){ render(); }); },
   'tm-2c-day': function(el){ S.ui.tlDay = el.dataset.d || ''; render(); },
+  'tm-2c-fold': function(el){ var o = Object.assign({}, S.ui.tlH), id = el.dataset.id; if(o[id]) delete o[id]; else o[id] = 1; S.ui.tlH = o; render(); },
+  'tm-2c-fall': function(el){ var o = {}; String(el.dataset.v||'').split(' ').forEach(function(id){ if(id) o[id] = 1; }); S.ui.tlH = o; render(); },
   'tm-2c-prob': function(){ S.ui.tlProb = !S.ui.tlProb; render(); },
   'tm-2c-x': function(el){ var o = S.ui.tlx = S.ui.tlx || {}; o[el.dataset.id] = !o[el.dataset.id]; render(); },
   'tm-2c-menu': function(el){ S.ui.tlm = S.ui.tlm===el.dataset.id ? null : el.dataset.id; S.ui.confirm = null; render(); },
@@ -7320,7 +7325,7 @@ var RO_ACT = {};
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
- 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk tm-per tm-pm tm-2c-day tm-2c-prob tm-2c-x tm-2c-who tm-mt-day op-x op-xa op-f op-sort va-who va-m va-go va-retry tt-s').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
+ 'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-wk tm-per tm-pm tm-2c-day tm-2c-prob tm-2c-fold tm-2c-fall tm-2c-x tm-2c-who tm-mt-day op-x op-xa op-f op-sort va-who va-m va-go va-retry tt-s').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
 ('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
