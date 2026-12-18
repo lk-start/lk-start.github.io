@@ -909,7 +909,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18j';
+var BUILD = '2026-12-18k';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4617,6 +4617,8 @@ function tmNavFull(){ return tmAdmin() || S.ro; }
 /* «Практика стажёров» и «Ротации» (решение 18.12): ответственный видит только своих, администратор и наблюдатель — всех.
    Стажёр, которого вели двое (пн–вт один, дальше другой), виден обоим */
 function tmAdSee(a){ if(tmNavFull()) return true; var me = tmMe(); return !!me && tmAdHas(a, me.id); }
+/* «Журнал 2С» → «Записи недели» и «Сводка по проводящим», «Группы недели» (решение 18.12): то же правило; pid — кто проводит или чья группа */
+function tmOwnSee(pid){ if(tmNavFull()) return true; var me = tmMe(); return !!me && pid===me.id; }
 function tmRotSee(r){ if(tmNavFull()) return true; var me = tmMe(); return !!me && r.trainer===me.id; }
 /* «Сотрудники» (решение 17.12): видят все — админ, наблюдатель, тренеры, СВ и Рук; правка, «Добавить» и «Требует внимания» — только у админа */
 function tmEmpNavOk(){ return tmNavFull() || S.role==='trainer' || S.role==='staff'; }
@@ -4865,8 +4867,8 @@ function twAutoCard(d, mon){ var A = S.ui.twAuto; if(!A || A.mon!==mon || A.d!==
   return '<section class="card" style="border-color:var(--amber)"><h2>Раздать автоматически — предпросмотр</h2><p class="hint" style="margin:0 0 8px">Практика и ротация уже стоят и не меняются. Испытательные — руководителям и тренерам своего проекта, штат — всем по проекту и бренду, поровну по свободным часам и числу людей. Резерв — без ответственного. Изменится: '+nCh+' '+plural(nCh,'строка','строки','строк')+'.</p>'+blk+none+ovTxt+
     '<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-act="tw-auto-ok">Применить</button><button class="btn" type="button" data-act="tw-auto-no">Отмена</button></div><p class="hint" style="margin:6px 0 0">После «Применить» пересоберите план в «План 2С» — встречи там пока стоят по старым ответственным.</p></section>'; }
 function tmWeekView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon); var rows = w && w.rows ? w.rows : {}; var adm = tmAdmin(); var m = tmMain();
-  var stat = tmWeekStats(d, mon);
-  var ids = Object.keys(rows).sort(function(a,b){ return tmEName(a).localeCompare(tmEName(b),'ru'); });
+  var stat = tmWeekStats(d, mon); var own1 = !tmNavFull();
+  var ids = Object.keys(rows).filter(function(id){ return tmOwnSee(rows[id].resp); }).sort(function(a,b){ return tmEName(a).localeCompare(tmEName(b),'ru'); });
   /* блоки по ответственным, резерв — свёрнут внизу; 2С одним значком, рост — стрелкой (решение 14.12) */
   var stChip = function(st){ var p = st.plan||0, j = st.jr||0, fc = st.fact; var tip = 'В плане: '+p+' · в журнале: '+j+' · факт по выгрузке: '+(fc==null?'нет данных':fc);
     var t = !p && !j ? 'без 2С' : p ? '2С: '+j+' из '+p : '2С: '+j+' вне плана'; var k = !p && !j ? '' : j>=p ? 'ok' : j ? 'warn' : '';
@@ -4892,8 +4894,8 @@ function tmWeekView(){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, mon
   var addRow = adm ? '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Добавить в неделю', tmSel('tw-add', tmEmpOpts(d, function(e){ return !rows[e.id] && (e.status||'Работает')==='Работает'; }), '', 'выберите сотрудника'), 260)+tmFld('Ответственный', tmSel('tw-resp', tmPeopleOpts(d), '', '— резерв —'), 220)+'<button class="btn sm primary" type="button" data-act="tm-w-add">Добавить</button>'+
     (!ids.length ? '<button class="btn sm" type="button" data-act="tm-w-copy">Скопировать прошлую неделю</button><button class="btn sm" type="button" data-act="tm-w-all">Добавить всех работающих</button>' : '')+'</div>' : '';
   var intern = adm ? '<details data-keep-open="wk-intern" style="margin-top:6px"><summary class="small" style="cursor:pointer">Тренеры, которые на этой неделе ведут стажировку (норма '+tmFmtSum(m.norms.trainerIntern)+' ч)</summary><div class="row" style="flex-wrap:wrap;gap:12px;margin-top:8px">'+tmPeople().filter(function(p){ return p.dept===d && p.role==='trainer'; }).map(function(p){ var on = !!((w||{}).intern||{})[p.id]; return '<label class="check"><input type="checkbox" data-act-change="tm-w-intern" data-id="'+esc(p.id)+'"'+(on?' checked':'')+'> '+esc(p.name)+'</label>'; }).join('')+'</div></details>' : '';
-  return tmHead('Группы недели · '+tmDeptName(d), 'Кто чей на эту неделю. Резерв (≥ 100% на старте недели) — отдельным блоком внизу, вне групп и плана 2С.', tmWeekPick())+
-    (adm ? '<section class="card">'+addRow+intern+(S.ro ? '' : '<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-act="tw-auto">Раздать автоматически</button><span class="small muted">практика → ротация → испытательные руководителям → штат поровну; сначала покажет, что получится</span></div>')+'</section>'+twAutoCard(d, mon) : '')+(tr ? '<div class="stack" style="gap:12px">'+tr+'</div>' : '<section class="card"><p class="muted" style="margin:0">На эту неделю группы ещё не собраны.</p></section>')+
+  return tmHead('Группы недели · '+tmDeptName(d), (own1 ? 'Ваша группа на эту неделю.' : 'Кто чей на эту неделю.')+' Резерв (≥ 100% на старте недели) — отдельным блоком внизу, вне групп и плана 2С.', tmWeekPick())+
+    (adm ? '<section class="card">'+addRow+intern+(S.ro ? '' : '<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-act="tw-auto">Раздать автоматически</button><span class="small muted">практика → ротация → испытательные руководителям → штат поровну; сначала покажет, что получится</span></div>')+'</section>'+twAutoCard(d, mon) : '')+(tr ? '<div class="stack" style="gap:12px">'+tr+'</div>' : '<section class="card"><p class="muted" style="margin:0">'+(own1 && Object.keys(rows).length ? 'На эту неделю за вами никто не закреплён.' : 'На эту неделю группы ещё не собраны.')+'</p></section>')+
     '<p class="hint" style="margin:0">Стрелка — рост % выполнения плана за неделю: старт недели → сейчас (выгрузка «AC Выполнение плана сбора по менеджерам»). «2С: 2 из 3» — записано в журнал из стоящих в плане; зелёный — все, жёлтый — часть. Факт появится после загрузки выгрузки «Проверка вторых стульев по графику». Наведите на значок — будут подробности.</p>'; }
 /* по каждому сотруднику недели: сколько 2С в плане, по факту (выгрузка 3917) и в журнале */
 function tmWeekStats(d, mon){ var out = {}; var w = tmWk(d, mon); var days = tmWeekDays(mon); var g = function(id){ return out[id] || (out[id] = {plan:0, fact:null, jr:0}); };
@@ -5435,16 +5437,16 @@ function tm2cGap(d, mon, skip){ var w = tmWk(d, mon) || {}; var jr = tm2cWeek(d,
   return {slots:slots, done:dn, used:mt.used, jr:jr, due:due, miss:slots.filter(function(s){ return due(s) && !dn[s.id]; })}; }
 function tm2cProblem(c){ return !tm2cOwnGroup(c) || /^нет/i.test(c.rec||'') || c.prevDone==='Не выполнено' || c.prevDone==='Частично' || !String(c.err||'').trim() || !String(c.hw||'').trim(); }
 /* «Записи недели» — блоки по проводящим, как в «Практике стажёров» */
-function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var fb = f('tl-by'); var days = tmWeekDays(mon).slice(0, 5); var t = tmToday();
+function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var own1 = !tmNavFull(); var fb = own1 ? '' : f('tl-by'); var days = tmWeekDays(mon).slice(0, 5); var t = tmToday();
   var fd = S.ui.tlDay && days.indexOf(S.ui.tlDay)>=0 ? S.ui.tlDay : ''; var prob = !!S.ui.tlProb;
-  var all = tm2cWeek(d, mon); var gp = tm2cGap(d, mon);
-  var keep = function(x, date, by){ return (!fb || by===fb) && (!fd || date===fd); };
+  var all = tm2cWeek(d, mon).filter(function(c){ return tmOwnSee(c.by); }); var gp = tm2cGap(d, mon);
+  var keep = function(x, date, by){ return tmOwnSee(by) && (!fb || by===fb) && (!fd || date===fd); };
   var l = all.filter(function(c){ return keep(c, c.date, c.by) && (!prob || tm2cProblem(c)); });
   var gh = gp.miss.filter(function(s){ return keep(s, s.date, s.resp); });
   var dayBtn = function(v, lab){ return '<button type="button" class="'+(fd===v?'on':'')+'" data-act="tm-2c-day" data-d="'+v+'">'+lab+'</button>'; };
   var filt = '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:center"><div class="subnav" style="margin:0">'+dayBtn('', 'Вся неделя')+days.map(function(dt, i){ var n = all.filter(function(c){ return c.date===dt; }).length; return dayBtn(dt, TM_DAYS[i]+' '+tmDM(dt)+(n?' · '+n:'')); }).join('')+'</div>'+
     '<button type="button" class="btn sm'+(prob?' primary':'')+'" data-act="tm-2c-prob" aria-pressed="'+prob+'">Только проблемы</button>'+
-    '<div style="min-width:220px">'+tmSel('tl-by', tmPeopleOpts(d), fb, 'все проводящие', ' data-act-change="tm-rr"')+'</div></div>';
+    (own1 ? '' : '<div style="min-width:220px">'+tmSel('tl-by', tmPeopleOpts(d), fb, 'все проводящие', ' data-act-change="tm-rr"')+'</div>')+'</div>';
   var by = {}; l.forEach(function(c){ (by[c.by] = by[c.by] || {c:[], g:[]}).c.push(c); }); gh.forEach(function(s){ (by[s.resp] = by[s.resp] || {c:[], g:[]}).g.push(s); });
   var keys = Object.keys(by).sort(function(x, y){ var mx = me && x===me.id ? 0 : 1, my = me && y===me.id ? 0 : 1; return (mx - my) || String(tmPName(x)||'я').localeCompare(String(tmPName(y)||'я'), 'ru'); });
   var dl = function(dt){ return TM_DAYS[tmWd(dt)]+' '+tmDM(dt); };
@@ -5466,17 +5468,17 @@ function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var fb = f('tl-
     return '<section class="adg'+(me && k===me.id ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(tmPName(k)||'—')+' · '+n+' '+plural(n, 'запись', 'записи', 'записей')+(me && k===me.id ? ' · вы' : '')+'</b><span class="row" style="gap:6px;flex-wrap:wrap">'+
       (gs.length ? tmChip('нет в журнале: '+gs.length, 'warn') : '')+(nF ? tmChip('не своя группа: '+nF, 'bad') : '')+(nN ? tmChip('без записи: '+nN, 'bad') : '')+(pl ? '<span class="small muted">по плану '+pl+'</span>' : '')+'</span></div>'+items.map(function(x){ return x.h; }).join('')+'</section>'; }).join('');
   return '<section class="card" style="gap:10px">'+filt+'<span class="small muted">Записей: '+l.length+(gh.length ? ' · по плану прошло и нет в журнале: '+gh.length : '')+'. Нажмите на ошибку или ДЗ, чтобы прочитать полностью.</span></section>'+
-    (cards || '<section class="card"><p class="muted" style="margin:0">'+(prob ? 'Проблемных записей нет.' : 'За этот период записей нет.')+'</p></section>'); }
+    (cards || '<section class="card"><p class="muted" style="margin:0">'+(prob ? 'Проблемных записей нет.' : own1 ? 'За этот период у вас записей нет.' : 'За этот период записей нет.')+'</p></section>'); }
 /* «Сводка по проводящим»: план → журнал, качество записей; без 2С — одной строкой */
-function tm2cSum(d, mon){ var l = tm2cWeek(d, mon); var by = {}; var gp = tm2cGap(d, mon);
+function tm2cSum(d, mon){ var own1 = !tmNavFull(); var l = tm2cWeek(d, mon).filter(function(c){ return tmOwnSee(c.by); }); var by = {}; var gp = tm2cGap(d, mon);
   var z = function(){ return {n:0, foreign:0, rec:0, norec:0, hw:0, prevN:0, prevOk:0, full:0, plan:0, due:0, jd:0}; };
   l.forEach(function(c){ var o = by[c.by] || (by[c.by] = z()); o.n++;
     if(!tm2cOwnGroup(c)) o.foreign++; if(/^да/i.test(c.rec||'')) o.rec++; if(c.rec==='Нет') o.norec++; if(String(c.hw||'').trim()) o.hw++;
     if(c.prevDone && c.prevDone!=='Первая 2С'){ o.prevN++; o.prevOk++; } else if(!c.prevDone && tm2cPrev(c.emp, c.date, c.id)){ o.prevN++; }
     if(c.rec && c.prevDone && String(c.err||'').trim() && String(c.hw||'').trim()) o.full++; });
-  gp.slots.forEach(function(s){ var o = by[s.resp] || (by[s.resp] = z()); o.plan++; if(gp.due(s)){ o.due++; if(gp.done[s.id]) o.jd++; } });
+  gp.slots.forEach(function(s){ if(!tmOwnSee(s.resp)) return; var o = by[s.resp] || (by[s.resp] = z()); o.plan++; if(gp.due(s)){ o.due++; if(gp.done[s.id]) o.jd++; } });
   var pct = function(a, b){ if(!b) return '—'; var v = Math.round(a/b*100); return '<span class="'+(v<80?'bad-ink':'')+'">'+v+'%</span>'; };
-  var ids = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }).map(function(p){ return p.id; }); Object.keys(by).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); });
+  var ids = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }).map(function(p){ return p.id; }); Object.keys(by).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); }); ids = ids.filter(tmOwnSee);
   var bad = function(o){ return (o.due - o.jd) + o.foreign + o.norec; };
   var act = ids.filter(function(id){ var o = by[id]; return o && (o.n || o.plan); }), idle = ids.filter(function(id){ return act.indexOf(id)<0; });
   act.sort(function(x, y){ return (bad(by[y]) - bad(by[x])) || String(tmPName(x)).localeCompare(String(tmPName(y)), 'ru'); });
@@ -5484,9 +5486,9 @@ function tm2cSum(d, mon){ var l = tm2cWeek(d, mon); var by = {}; var gp = tm2cGa
     return '<span class="j2b"><b class="'+(k==='bad'?'bad-ink':'')+'">'+o.jd+' из '+o.due+'</b><i><s class="'+k+'" style="width:'+Math.min(100, v)+'%"></s></i>'+(o.plan>o.due ? '<span class="small muted">впереди '+(o.plan-o.due)+'</span>' : '')+'</span>'; };
   var rows = act.map(function(id){ var o = by[id];
     return '<tr><td><button type="button" class="linkbtn" style="text-align:left" data-act="tm-2c-who" data-id="'+esc(id)+'" title="Открыть записи этого человека">'+esc(tmPName(id)||'—')+'</button></td><td>'+bar(o)+'</td><td>'+o.n+'</td><td class="'+(o.foreign?'bad-ink':'')+'">'+o.foreign+'</td><td>'+pct(o.rec, o.n)+'</td><td class="'+(o.norec?'bad-ink':'')+'">'+o.norec+'</td><td>'+pct(o.hw, o.n)+'</td><td>'+pct(o.prevOk, o.prevN)+'</td><td>'+pct(o.full, o.n)+'</td></tr>'; }).join('');
-  return '<section class="card"><p class="small muted" style="margin:0">«План → журнал» — сколько 2С по плану уже прошло и сколько из них записано в журнал (сотрудники на практике не считаются). Остальные показатели — цель 100%, красным ниже 80%. «Прошлое ДЗ проверено» — без первых 2С сотрудника. Сверху — у кого больше проблем; нажмите на имя, чтобы открыть его записи.</p>'+
-    (rows ? '<div class="table-wrap"><table><thead><tr><th>Проводит 2С</th><th>План → журнал</th><th>Записей</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">На этой неделе 2С нет.</p>')+
-    (idle.length ? '<p class="small muted" style="margin:0">Без 2С на неделе: '+idle.map(function(id){ return esc(tmPName(id)||'—'); }).join(', ')+'</p>' : '')+'</section>'; }
+  return '<section class="card"><p class="small muted" style="margin:0">«План → журнал» — сколько 2С по плану уже прошло и сколько из них записано в журнал (сотрудники на практике не считаются). Остальные показатели — цель 100%, красным ниже 80%. «Прошлое ДЗ проверено» — без первых 2С сотрудника.'+(own1 ? '' : ' Сверху — у кого больше проблем; нажмите на имя, чтобы открыть его записи.')+'</p>'+
+    (rows ? '<div class="table-wrap"><table><thead><tr><th>Проводит 2С</th><th>План → журнал</th><th>Записей</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">'+(own1 ? 'На этой неделе у вас 2С нет.' : 'На этой неделе 2С нет.')+'</p>')+
+    (idle.length && !own1 ? '<p class="small muted" style="margin:0">Без 2С на неделе: '+idle.map(function(id){ return esc(tmPName(id)||'—'); }).join(', ')+'</p>' : '')+'</section>'; }
 /* «Записать 2С»: плитки 2С по плану на выбранный день; клик — подставить дату, проводящего и сотрудника */
 function tm2cPick(d, date, by){ var gp = tm2cGap(d, tmMon(date)); /* у администратора после клика по плитке — кнопка назад ко всем проводящим (16.12) */ var back = by && (tmAdmin() || !tmMe()) ? '<button class="btn sm" type="button" data-act="tm-2c-all">← Все проводящие</button>' : ''; var sl = gp.slots.filter(function(s){ return s.date===date && (!by || s.resp===by); }).sort(function(a, b){ return tmMin(a.from)-tmMin(b.from) || String(tmPName(a.resp)).localeCompare(String(tmPName(b.resp)), 'ru'); });
   if(!sl.length) return '<p class="small muted" style="margin:0">'+(by ? 'У '+esc(String(tmPName(by)||'').split(' ')[0])+' на '+tmDM(date)+' 2С по плану нет — выберите сотрудника вручную.' : 'На '+tmDM(date)+' 2С по плану нет.')+'</p>'+back;
