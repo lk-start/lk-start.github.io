@@ -909,7 +909,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18n';
+var BUILD = '2026-12-18o';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4777,7 +4777,7 @@ function tmEmpIssues(d){ var all = tmEmpsOf(d); var work = all.filter(function(e
 function tmEmpIssuesCard(d, can){ var L = tmEmpIssues(d); if(!L.length) return '';
   var lbl = {fired:'В мете закрыт', dup:'Дубль', proj:'Проект не как в графике', empty:'Не заполнено', noshift:'Нет в графике'}; var ord = ['fired','dup','proj','empty','noshift'];
   L.sort(function(a,b){ return ord.indexOf(a.kind) - ord.indexOf(b.kind); });
-  var btn = function(x){ if(!can) return ''; if(x.kind==='fired') return '<button class="btn sm" type="button" data-act="tm-e-fire" data-id="'+esc(x.ids[0])+'">Пометить уволенным</button>';
+  var btn = function(x){ if(!can) return ''; if(x.kind==='fired') return S.ui.tmFire===x.ids[0] /* подтверждение (решение 18.12) */ ? '<span class="small"><b>Точно уволен?</b> Уйдёт из группы недели.</span><button class="btn sm danger" type="button" data-act="tm-e-fire" data-yes="1" data-id="'+esc(x.ids[0])+'">Да, уволен</button><button class="btn sm" type="button" data-act="tm-e-fire-no">Отмена</button>' : '<button class="btn sm" type="button" data-act="tm-e-fire" data-id="'+esc(x.ids[0])+'">Пометить уволенным</button>';
     if(x.kind==='proj') return '<button class="btn sm" type="button" data-act="tm-e-projok" data-id="'+esc(x.ids[0])+'" data-v="'+esc(x.key)+'" title="Проект на сайте правильный, устарел график — убрать из списка">На сайте верно</button><button class="btn sm" type="button" data-act="tm-e-proj" data-id="'+esc(x.ids[0])+'" data-v="'+esc(x.v)+'">Поставить '+esc(x.v)+'</button>';
     return x.ids.map(function(id){ return '<button class="btn sm" type="button" data-act="tm-e-ed" data-id="'+esc(id)+'">Открыть'+(x.ids.length>1 ? ' '+esc(tmEName(id).split(' ')[0]) : '')+'</button>'; }).join(''); };
   return '<section class="card" style="border-color:var(--amber)"><details data-keep-open="emp-issues"'+(L.length<=8?' open':'')+'><summary style="cursor:pointer"><b>Требует внимания · '+L.length+'</b> <span class="small muted">сверка с графиком смен и выгрузкой «Выполнение плана»</span></summary><div style="margin-top:8px">'+
@@ -4985,7 +4985,8 @@ var TMA2 = {
   'tm-e-cancel': function(){ S.ui.tmEEd = null; render(); },
   'tm-e-projok': function(el){ var id = el.dataset.id; if(!TM.emp[id]) return; tmPatch('tmemp/'+id, {projOk:el.dataset.v}).then(function(){ toast('Отмечено: на сайте верно'); render(); }); },
   'tm-e-proj': function(el){ var id = el.dataset.id, v = el.dataset.v; if(!TM.emp[id] || !v) return; tmBackup('tmemp/'+id).then(function(){ return tmPatch('tmemp/'+id, {project:v}); }).then(function(){ toast('Проект: '+v); render(); }); },
-  'tm-e-fire': function(el){ var id = el.dataset.id; var e = TM.emp[id]; if(!e) return; var d = e.dept||'vz'; var mon = tmMon(tmToday()); var wid = tmWkId(d, mon); var w = TM.wk[wid];
+  'tm-e-fire-no': function(){ S.ui.tmFire = null; render(); },
+  'tm-e-fire': function(el){ var id = el.dataset.id; var e = TM.emp[id]; if(!e) return; if(!el.dataset.yes || S.ui.tmFire!==id){ S.ui.tmFire = id; render(); return; } S.ui.tmFire = null; var d = e.dept||'vz'; var mon = tmMon(tmToday()); var wid = tmWkId(d, mon); var w = TM.wk[wid];
     var fut = ((w||{}).sched||[]).filter(function(s){ return s.emp===id && !s.cancel && s.date>=tmToday(); }).length;
     tmBackup('tmemp/'+id).then(function(){ return tmPatch('tmemp/'+id, {status:'Уволен'}); }).then(function(){ if(!w || !w.rows || !w.rows[id]) return; return tmBackup('tmwk/'+wid).then(function(){ var c = clone(w); delete c.rows[id]; return tmSave('tmwk/'+wid, c); }); })
       .then(function(){ toast(tmEName(id)+': «Уволен», убран из групп недели'+(fut ? '. В «Плане 2С» у него ещё '+fut+' 2С — уберите их' : '')); render(); }); },
