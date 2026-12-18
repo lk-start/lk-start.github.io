@@ -909,7 +909,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-18k';
+var BUILD = '2026-12-18l';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4794,11 +4794,18 @@ function tmShInfo(d, e, dt){ var s = plEmpShift(e.id, dt); if(!s) return {none: 
   var ls = lu ? plRange(lu.shift) : null; if(ls && dt>=tmToday() && (ls[0]!==s.from || ls[1]!==s.to)) o.alt = ls; return o; }
 function tmShView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDays(mon); var today = tmToday(); var rows = tmWeekRows(d, mon); var dr = plDraft(d, mon); var sched = ((tmWk(d, mon)||{}).sched || []).filter(function(s){ return !s.cancel; });
   var ad = {}; tmAdList(d, mon).forEach(function(a){ ad[a.emp] = a.resp || ''; }); var respOf = function(id){ return (rows[id]||{}).resp || ad[id] || ''; };
-  var q = tmNorm(f('tsh-q')); var ro = tmPeopleOpts(d); var fr = f('tsh-r'); if(!ro.some(function(x){ return x[0]===fr; })) fr = ''; var po = tmProjects(d); var fp = f('tsh-p'); if(po.indexOf(fp)<0) fp = '';
-  var base = tmEmpsOf(d).filter(function(e){ return (e.status||'Работает')!=='Уволен'; }); var list = base.filter(function(e){ return (!q || tmNorm(e.name).indexOf(q)>=0) && (!fr || respOf(e.id)===fr) && (!fp || e.project===fp); });
+  /* чьи люди (решение 18.12): группа недели, стажёры на практике (у обоих ведущих) и ротанты недели */
+  var own = {}; var addOwn = function(p, e){ if(p && e) (own[p] = own[p] || {})[e] = 1; }; var rot = {};
+  Object.keys(rows).forEach(function(id){ addOwn(rows[id].resp, id); }); tmAdList(d, mon).forEach(function(a){ addOwn(a.resp, a.emp); if(tmAdSplit(a)) addOwn(a.resp0, a.emp); });
+  if(d==='vz') Object.keys(TM.rot).forEach(function(k){ var r = TM.rot[k]; if(r.start && r.start<=days[6] && (r.end||r.start)>=mon && !(r.early && r.early.at && r.early.at<mon)){ addOwn(r.trainer, r.emp); rot[r.emp] = r.trainer; } });
+  var q = tmNorm(f('tsh-q')); var ro = tmPeopleOpts(d); var base = tmEmpsOf(d).filter(function(e){ return (e.status||'Работает')!=='Уволен'; });
+  /* у ответственного по умолчанию выбраны его люди, «все» — в один клик; если своих на неделе нет — сразу все */
+  var me = tmMe(); var def = !tmNavFull() && me && base.some(function(e){ return (own[me.id]||{})[e.id]; }) ? me.id : '';
+  var fr = f('tsh-r', def); if(!ro.some(function(x){ return x[0]===fr; })) fr = ''; var po = tmProjects(d); var fp = f('tsh-p'); if(po.indexOf(fp)<0) fp = '';
+  var list = base.filter(function(e){ return (!q || tmNorm(e.name).indexOf(q)>=0) && (!fr || (own[fr]||{})[e.id]) && (!fp || e.project===fp); });
   var on = days.map(function(){ return 0; });
-  var body = list.map(function(e){ var rs = respOf(e.id);
-    return '<tr><td><div class="sh-e">'+tmEmpLink(e.id)+'</div><div class="small muted">'+esc([e.project, ad[e.id]!=null ? 'практика' : '', rs ? String(tmPName(rs)||'').split(' ')[0] : ''].filter(Boolean).join(' · '))+'</div></td>'+
+  var body = list.map(function(e){ var rs = respOf(e.id) || rot[e.id];
+    return '<tr><td><div class="sh-e">'+tmEmpLink(e.id)+'</div><div class="small muted">'+esc([e.project, ad[e.id]!=null ? 'практика' : '', rot[e.id]!=null ? 'ротация' : '', rs ? String(tmPName(rs)||'').split(' ')[0] : ''].filter(Boolean).join(' · '))+'</div></td>'+
       days.map(function(dt, i){ var x = tmShInfo(d, e, dt); var ab = dr ? plAbsOf(dr, {date:dt, emp:e.id, resp:''}) : null; var c2 = sched.filter(function(s){ return s.emp===e.id && s.date===dt; }).sort(function(a, b){ return tmMin(a.from)-tmMin(b.from); });
         var h = '', tip = ''; if(x.none) h = '<span class="small muted">'+x.none+'</span>'; else if(x.off) h = '<span class="small muted">выходной</span>';
         else { if(!ab) on[i]++; var R = function(a){ return a.map(plRTxt).join(', '); }; if(x.small.length) tip += 'Перерывы: '+R(x.small)+'. '; if(x.ext.length) tip += 'Доп. время в графике: '+R(x.ext)+'.';
@@ -4806,7 +4813,7 @@ function tmShView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDays
         return '<td class="'+(dt===today?'now':'')+'"'+(tip?' title="'+esc(tip)+'"':'')+'><div class="sh-c">'+(ab ? tmChip(PL_ABS[ab.kind]||'Отсутствует', 'bad') : '')+h+c2.map(function(s){ return '<span class="sh-2c">2С '+esc(s.from)+'–'+tmHm((tmMin(s.from)+plLen(s))%1440)+'<br>'+esc(String(tmPName(s.resp)||'—').split(' ')[0])+'</span>'; }).join('')+'</div></td>'; }).join('')+'</tr>'; }).join('');
   var ats = plEmpDeptDocs(days[0]).concat(plEmpDeptDocs(days[6])).filter(function(x){ return x.dept===d && x.at; }).map(function(x){ return x.at; }); var at = ats.length ? Math.max.apply(null, ats) : 0;
   return tmHead('График недели · '+tmDeptName(d), list.length+' из '+base.length+' сотрудников'+(at ? ' · график загружен '+esc(fmtTime(at)) : ''), tmWeekPick())+
-    '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Поиск', tmInp('tsh-q', '', 'фамилия', ' data-live="tm"'), 200)+tmFld('Ответственный', tmSel('tsh-r', ro, '', 'все', ' data-act-change="tm-rr"'), 200)+(po.length>1 ? tmFld('Проект', tmSel('tsh-p', po, '', 'все', ' data-act-change="tm-rr"'), 120) : '')+'</div>'+
+    '<section class="card"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Поиск', tmInp('tsh-q', '', 'фамилия', ' data-live="tm"'), 200)+tmFld('Ответственный', tmSel('tsh-r', ro, def, 'все', ' data-act-change="tm-rr"'), 200)+(po.length>1 ? tmFld('Проект', tmSel('tsh-p', po, '', 'все', ' data-act-change="tm-rr"'), 120) : '')+'</div>'+
     (body ? '<div class="table-wrap"><table class="shg"><thead><tr><th>Сотрудник</th>'+days.map(function(dt, i){ return '<th class="'+(dt===today?'now':'')+'"'+(dt===today?' aria-current="date"':'')+'>'+TM_DAYS[i]+' '+tmDM(dt)+'<div class="sh-n">'+(dt===today?'сегодня · ':'')+'на смене '+on[i]+'</div></th>'; }).join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>' : '<p class="muted" style="margin:0">Никого не нашлось.</p>')+'</section>'; }
 
 function tmEmpView(){ var d = tmDept(); var m = tmMain(); var adm = tmAdmin();
