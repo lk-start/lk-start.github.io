@@ -990,7 +990,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-19i';
+var BUILD = '2026-12-21a';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5423,7 +5423,7 @@ function tmRotView(){ var adm = tmAdmin(); var mon = S.ui.tmMonth || tmToday().s
   var SUB = 'пн–вт общее занятие 2 ч · ср–пт по 1 ч с каждым · в последний день срез';
   var grp = function(t, l){ return l.length ? '<h2 style="margin:6px 0 0">'+t+' · '+l.length+'</h2>'+blocks(l, SUB) : ''; };
   var pastOpen = pastL.some(function(r){ return r.id===open; });
-  var cards = list.length ? grp('Идут сейчас', nowL)+grp('Впереди', nextL)+(pastL.length ? '<details class="card"'+(pastOpen||(!nowL.length&&!nextL.length)?' open':'')+'><summary><b>Завершённые · '+pastL.length+'</b></summary><div class="stack" style="gap:10px;margin-top:10px">'+blocks(pastL, 'завершили')+'</div></details>' : '') : '';
+  var cards = list.length ? grp('Идут сейчас', nowL)+grp('Впереди', nextL)+(pastL.length ? '<details class="card" data-keep-open="rot-past"'+(pastOpen?' open':'')+'><summary><b>Завершённые · '+pastL.length+'</b></summary><div class="stack" style="gap:10px;margin-top:10px">'+blocks(pastL, 'завершили')+'</div></details>' : '') : '';
   var newForm = adm ? (S.ui.tmRotNew ? '<section class="card" style="border-color:var(--amber)"><h2>Новая ротация</h2><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Менеджер', tmSel('tr-new-emp', tmEmpOpts('vz'), '', 'выберите'), 240)+tmFld('Направление', tmSel('tr-new-dir', tmDirs().map(function(d){ return [d.id, d.name]; }), '', '—'), 160)+
       tmFld('Тренер', tmSel('tr-new-tr', tmPeopleOpts('vz', ['trainer']), '', '—'), 200)+tmFld('Старт', '<input id="tr-new-start" class="input" data-keep type="date" value="'+esc(f('tr-new-start'))+'">', 140)+tmFld('Финал (срез)', '<input id="tr-new-end" class="input" data-keep type="date" value="'+esc(f('tr-new-end'))+'">', 140)+'</div>'+
       tmFld('Комментарий', tmInp('tr-new-com', '', ''), 400)+'<div class="row"><button class="btn primary" type="button" data-act="tm-rot-create">Добавить</button><button class="btn" type="button" data-act="tm-rot-new">Отмена</button></div>'+(S.ui.rotFix && S.ui.rotFix.id==='new' ? tmPlanFixCard(tmRotFixPlan('new', S.ui.rotFix.p), 'tm-rot-fix-ok', 'new', 'Перед добавлением поменяется «План 2С»') : '')+'</section>' : '<div class="row"><button class="btn primary" type="button" data-act="tm-rot-new">Добавить ротацию</button></div>') : '';
