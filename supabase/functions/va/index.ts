@@ -4,6 +4,7 @@
 // В анализаторе ничего не меняет. На сайт пишет те же документы и тем же кодом, что и загрузка через Chrome (site.js).
 //   {action:"day", day}          — забрать один день звонков, свернуть и положить в va_raw
 //   {action:"week", mon, write}  — собрать неделю из va_raw, добавить вторые стулья и записать на сайт
+//   {action:"month", m, write}   — собрать месяц «ГГГГ-ММ» по дням из va_raw: баллы, криты, прослушка (tmom/<отдел>~<месяц>)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { makeSite } from "./site.js";
 
@@ -95,7 +96,8 @@ async function pullDay(db: any, day: string) {
   return { day, calls: D.n, rows: D.rows.length, crits: D.kr.length, checked: D.rv.length };
 }
 
-function buildOps(R: Obj[], mon: string, last: string, kn: Obj, tm: (nm: string) => number | null) {
+// key — под каким ключом лежит период: понедельник недели или «ГГГГ-ММ»
+function buildOps(R: Obj[], mon: string, last: string, kn: Obj, tm: (nm: string) => number | null, key = mon) {
   const days: Obj = {}, mx: Obj = {}, ti: Obj = {};
   R.forEach((r) => { Object.assign(ti, r.data.ti); Object.entries(r.data.mx as Obj).forEach(([k, v]) => mx[k] = Math.max(mx[k] || 0, v)); });
   const W: Obj = {}, G: Obj = {};
@@ -139,7 +141,7 @@ function buildOps(R: Obj[], mon: string, last: string, kn: Obj, tm: (nm: string)
     return { nm, n: l.length, tm: tm(nm), ed: Math.round(l.filter((c) => c.e).length / l.length * 100), ...sum(l), m: Object.values(m) };
   });
   const u = (Deno.env.get("VA_BASE") || "").replace(/\/api\/data\/*\s*$/, "");
-  return { ops: { mon, u, kn, w: { [mon]: { from: mon, to: last, rows } }, d: days, kr, ck, tot: rv.length ? sum(rv) : {} }, dlg };
+  return { ops: { mon, u, kn, w: { [key]: { from: mon, to: last, rows } }, d: days, kr, ck, tot: rv.length ? sum(rv) : {} }, dlg };
 }
 
 const MK: Record<string, number | null> = { "Зачтено": 1, "Да": 1, "Выполнено": 1, "Частично": 0.5, "Не зачтено": 0, "Нет": 0, "Не выполнено": 0, "Н/П": null, "Не применимо": null };
@@ -210,6 +212,72 @@ async function pushWeek(db: any, mon: string, write: boolean) {
   return { mon, last, log, lost, was: b0, now: a, got: { n: nw, kr: ops.kr.length, rn: list?.length ?? 0, dl: Object.values(dlg).reduce((s: number, d: any) => s + Object.values(d).reduce((q: number, z: any) => q + z.dlg, 0), 0) } };
 }
 
+// Месяц: те же правила, что у недели (tmOpsImport), только период — с 1-го числа. Время на звонок API не отдаёт.
+async function pushMonth(db: any, m: string, write: boolean) {
+  const log: string[] = [], from = m + "-01", next = add(from, 31).slice(0, 7), end = add(next + "-01", -1) < kzToday() ? add(next + "-01", -1) : kzToday();
+  const { data: R, error } = await db.from("va_raw").select("day,data").gte("day", add(from, -BACK)).lte("day", end).order("day");
+  if (error) throw new ApiError("Не прочитал дни: " + error.message);
+  const has = R.filter((r: Obj) => r.day >= from && r.data.n);
+  if (!has.length) return { m, log: ["месяц пока пустой"] };
+  const last = has[has.length - 1].day;
+  for (let d = add(from, -BACK); d <= last; d = add(d, 1)) if (!R.some((r: Obj) => r.day === d)) throw new ApiError("Нет дня " + d + ", месяц не загружен");
+  const site = makeSite(db, await readDocs(db, m + "-%")) as Obj, T = site.TM, P = site.nrPeople(m), at = Date.now();
+  const weeks = (site.weeks(m) as string[]).filter((w) => w <= last), lw = weeks[weeks.length - 1];
+  const kn = Object.assign({}, ...Object.values(T.op).map((d: any) => d.kn || {})), nm = Object.assign({}, ...Object.values(T.op).map((d: any) => d.nm || {}));
+  const { ops } = buildOps(R, from, last, kn, () => null, m);
+  const kd = (o: string) => (/колл/i.test(o) ? "kc" : "vz"), hit: Obj = {}, bn: string[] = [], lost = new Set<string>();
+  const who = (op: string, o: string) => { const k = op + "|" + kd(o); return hit[k] = hit[k] || site.who(op, kd(o), nm, lw); };
+  const bi = (b: string) => { const i = bn.indexOf(b); return i < 0 ? bn.push(b) - 1 : i; };
+  const wk = { [m]: { from, to: last, at, ...ops.tot } }, od: Obj = {};
+  for (const p of ["vz", "kc"]) od[p] = { at, m, u: ops.u, bn, kn, wk, e: {}, unk: {}, ucr: {} };
+  const E = (id: string) => { const o = od[(T.emp[id] || {}).dept === "kc" ? "kc" : "vz"].e; return o[id] = o[id] || { w: {}, cr: [] }; };
+  const rows = ops.w[m].rows as any[], dep: Obj = {}, un: Obj = {};
+  for (const r of rows) { if (r[5] == null) continue; const g = dep[r.slice(1, 4).join("|")] ||= [0, 0]; g[0] += r[4]; g[1] += r[4] * r[5]; }
+  for (const r of rows) {
+    const h = who(r[0], r[2]);
+    if (!h.id) { lost.add(r[0]); const u = un[r[0]] ||= { op: r[0], d: kd(r[2]), n: 0, q: 0, m: 0, y: h.y || "" }; u.n += r[4]; if (r[5] != null) { u.q += r[4] * r[5]; u.m += r[4]; } continue; }
+    const g = dep[r.slice(1, 4).join("|")], w = E(h.id).w;
+    (w[m] ||= []).push({ op: r[0], b: /24/.test(r[1]) ? "К24" : "А", c: r[3], n: r[4], s: r[5], o: g ? r1(g[1] / g[0]) : null, x: r[6].map((b: any) => [bi(b[0]), b[1], b[2]]) });
+  }
+  Object.values(un).forEach((u: any) => (od[u.d].unk[m] ||= []).push({ op: u.op, d: u.d, n: u.n, s: u.m ? r1(u.q / u.m) : null, y: u.y }));
+  for (const c of ops.kr) {
+    const h = who(c.op, c.o), z = { i: c.i, t: c.t, m, b: /24/.test(c.b) ? "К24" : "А", c: c.c, k: c.k, ok: c.ok };
+    if (h.id) E(h.id).cr.push(z); else (od[kd(c.o)].ucr[m] ||= []).push({ ...z, op: c.op, d: kd(c.o) });
+  }
+  // прослушка за месяц: кто сколько прослушал и кого из своей группы не слушал
+  const lis: Obj = {}, ck: Obj = {}, own: Obj = {};
+  for (const c of ops.ck) {
+    const r = site.nrWho(c.nm, P) || site.nrWho(c.nm.split(" ").reverse().join(" "), P), pid = r ? r.id : "n:" + c.nm;
+    if (r) ck[pid] = { n: c.n, tm: null, ed: c.ed, hs: c.hs, ls: c.ls, lc: c.lc, cc: c.cc }; else log.push("нет проверяющего «" + c.nm + "»");
+    for (const x of c.m) { const h = who(x[0], x[1]); if (h.id) { const l = lis[h.id] ||= {}; l[pid] = (l[pid] || 0) + x[2]; } }
+  }
+  for (const d of ["vz", "kc"]) for (const w of weeks) Object.entries(site.rows(d, w) as Obj).forEach(([id, r]: any) => { if (r.resp && P.some((p: Obj) => p.id === r.resp)) (own[id] ||= {})[r.resp] = 1; });
+  for (const id of Object.keys(own)) for (const p of Object.keys(own[id])) { const c = ck[p] ||= { n: 0 }, by = Object.keys(lis[id] || {}).filter((q) => q !== p); if (by.length) (c.o ||= {})[id] = by; }
+  for (const id of Object.keys(lis)) for (const p of Object.keys(lis[id])) if (ck[p]) (ck[p].m ||= {})[id] = lis[id][p];
+
+  const cnt = (l: Obj[]) => { let n = 0, kr = 0; l.forEach((d) => { Object.values(d.e).forEach((e: any) => { (e.w[m] || []).forEach((r: Obj) => n += r.n); kr += e.cr.length; }); (d.unk[m] || []).forEach((u: Obj) => n += u.n); kr += (d.ucr[m] || []).length; }); return { n, kr }; };
+  const { data: old, error: e2 } = await db.from("docs").select("data").in("path", ["tmom/vz~" + m, "tmom/kc~" + m]);
+  if (e2) throw new ApiError("Не прочитал месяц: " + e2.message);
+  const was = cnt(old.map((d: Obj) => d.data)), now = cnt([od.vz, od.kc]);
+  const res = { m, last, log, lost: [...lost], was, now, wrote: false, kb: [od.vz, od.kc].map((d) => Math.round(JSON.stringify(d).length / 1024)) };
+  if (now.n < was.n * 0.97) { log.push(`НЕ ЗАПИСАН месяц: собрано ${now.n}, на сайте уже ${was.n}`); return res; }
+  if (!write) return res;
+  const save = async (path: string, data: Obj) => { const { error } = await db.from("docs").upsert({ path, data, updated_at: new Date().toISOString() }); if (error) throw new ApiError("Не записал " + path + ": " + error.message); };
+  for (const p of ["vz", "kc"]) await save("tmom/" + p + "~" + m, od[p]);
+  for (const p of new Set([...Object.keys(ck), ...Object.keys(T.nr).filter((k) => k.startsWith("ops~")).map((k) => k.slice(4))])) {
+    const d = T.nr["ops~" + p] || { pid: p, at, ck: {} }, c = { ...(d.ck || {}) };
+    if (!ck[p] && !c[m]) continue;
+    if (ck[p]) c[m] = ck[p]; else delete c[m];
+    await save("tmnr/ops~" + p, { ...d, at, ck: c });
+  }
+  // храним этот месяц и три прошлых
+  const lim = add(add(add(kzToday().slice(0, 7) + "-01", -1).slice(0, 7) + "-01", -1).slice(0, 7) + "-01", -1).slice(0, 7);
+  const { data: all } = await db.from("docs").select("path").like("path", "tmom/%");
+  const del = (all || []).map((d: Obj) => d.path).filter((p: string) => p.split("~")[1] < lim);
+  if (del.length) await db.from("docs").delete().in("path", del);
+  return { ...res, wrote: true };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -228,9 +296,12 @@ Deno.serve(async (req: Request) => {
     // Расписание передаёт не дату, а сдвиг: back = сколько дней назад, wk = 0 (эта неделя) или -1 (прошлая)
     const t = kzToday(), day = q.day ?? (Number.isInteger(q.back) ? add(t, -q.back) : ""), m0 = add(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7));
     const mon = q.mon ?? (Number.isInteger(q.wk) ? add(m0, 7 * q.wk) : "");
+    // mo = 0 (этот месяц) или -1 (прошлый)
+    const m = q.m ?? (Number.isInteger(q.mo) ? (q.mo ? add(t.slice(0, 7) + "-01", -1) : t).slice(0, 7) : "");
     let out: Obj;
     if (q.action === "day" && DAY.test(day)) out = await pullDay(db, day);
     else if (q.action === "week" && DAY.test(mon) && new Date(mon + "T00:00:00Z").getUTCDay() === 1) out = await pushWeek(db, mon, q.write === true);
+    else if (q.action === "month" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) out = await pushMonth(db, m, q.write === true);
     else return json({ error: "Нужны action и дата" }, 400);
     await db.from("va_log").insert({ req: q, res: out });
     return json(out);

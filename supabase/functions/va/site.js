@@ -2,7 +2,7 @@
 // Функции импорта те же, что на сайте, поэтому цифры считаются одинаково.
 // deno-lint-ignore-file
 export function makeSite(sb, docs){
-const window = {}, CACHE = {}, VA = {}, TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}, mt:{}, nr:{}, op:{}};
+const window = {}, CACHE = {}, VA = {}, TM = {set:{}, emp:{}, wk:{}, ad:{}, rot:{}, c2:{}, imp:{}, mt:{}, nr:{}, op:{}, om:{}};
 const S = {adm:true, ui:{}, form:{}, db:{doc:function(p){ return {set:async function(d){ const r = await sb.from('docs').upsert({path:p, data:d, updated_at:new Date().toISOString()}); if(r.error) throw new Error(p+': '+r.error.message); CACHE[p] = d; const i = p.indexOf('/'), k = PRE[p.slice(0, i)]; if(k) TM[k][p.slice(i+1)] = d; }}; }}};
 const render = function(){}, toast = function(){}, writeErr = function(){}, esc = function(x){ return String(x==null ? '' : x); };
 const PRE = {tmset:'set', tmemp:'emp', tmwk:'wk', tmnr:'nr', tmop:'op'};
@@ -173,7 +173,7 @@ window.tmVaImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Pro
     .then(function(){ var ch = {}; P.forEach(function(p){ var k = x.mon+'~'+p.id; ch[k] = TM.nr[k] ? clone(TM.nr[k]) : {mon:x.mon, pid:p.id}; ch[k].va = out[p.id]; }); return nrSaveDocs(ch); })
     .then(function(n){ S.ui.tmWeek = x.mon; S.ui.tmPer = null; render(); return 'записано, человек: '+n+'\n'+rep.join('\n'); }); };
 
-function opDocs(){ return Object.keys(TM.op).map(function(k){ return TM.op[k]; }); }
+function opDocs(per){ if(per && tmIsM(per)) return Object.keys(TM.om).filter(function(k){ return k.split('~')[1]===per; }).map(function(k){ return TM.om[k]; }); return Object.keys(TM.op).map(function(k){ return TM.op[k]; }); }
 
 function opWho(op, dept, nm, mon){ if(nm && nm[op]) return {id:nm[op]}; var cut = {'софт':1,'плюс':1,'хард':1,'бп':1,'ру':1,'кз':1,'стажер':1}; var t = tmNorm(op).split(' '); while(t.length>2 && cut[t[t.length-1]]) t.pop(); var a = t.join(' '), b = t.slice().sort().join(' ');
   var L = Object.keys(TM.emp).map(function(k){ var n = tmNorm(TM.emp[k].name); return {id:k, n:n, q:n.split(' ').sort().join(' '), d:TM.emp[k].dept||'vz', w:(TM.emp[k].status||'Работает')!=='Уволен'}; }).filter(function(e){ return e.q===b; });
@@ -219,5 +219,5 @@ window.tmOpsImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Pr
 
 function plProj(x){ return (Array.isArray(x) ? x : String(x||'').split(/[\/,;]/)).map(function(s){ return String(s).trim(); }).filter(Boolean); }
 
-return {TM:TM, nrWho:nrWho, nrPeople:nrPeople, ops:window.tmOpsImport, va:window.tmVaImport, days:window.tmNrDays, rot:window.tmBkRot};
+return {TM:TM, nrWho:nrWho, nrPeople:nrPeople, ops:window.tmOpsImport, va:window.tmVaImport, days:window.tmNrDays, rot:window.tmBkRot, who:opWho, rows:tmWeekRows, weeks:tmPerWeeks};
 }
