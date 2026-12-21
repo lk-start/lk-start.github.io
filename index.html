@@ -998,7 +998,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21j';
+var BUILD = '2026-12-21k';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6056,10 +6056,10 @@ function vaOf(mon, pid){ var x = (TM.nr[mon+'~'+pid]||{}).va; return x && x.m ? 
 /* встречи недели, попавшие в месяц; у каждой помним её неделю (wk) — по ней лежит текст разбора. rd: {дата: сколько записей} — для точного деления недели на стыке */
 function vaCut(x, w, per){ if(tmPerWhole(w, per)) return Object.assign({}, x, {m:x.m.map(function(m){ return Object.assign({wk:w}, m); })});
   var m = x.m.filter(function(q){ return tmPerIn(per, q.d); }).map(function(q){ return Object.assign({wk:w}, q); }); var rn = x.rd ? {v:Object.keys(x.rd).reduce(function(s, d){ return s+(tmPerIn(per, d) ? x.rd[d] : 0); }, 0)} : nrSplit(x.rn, w, per);
-  return Object.assign({}, x, {m:m, rn:Math.max(rn.v, m.length), rnAp:!!rn.ap, t:x.t ? {reg:nrSplit(x.t.reg, w, per).v} : x.t, to:x.to>tmPerB(per) ? tmPerB(per) : x.to, no:(x.no||[]).filter(function(n){ return tmPerIn(per, vaPl(n).d); }), ex:(x.ex||[]).filter(function(n){ return tmPerIn(per, n.d); })}); }
-function vaPer(per, pid){ if(!tmIsM(per)) return vaOf(per, pid); var r = null; tmPerWeeks(per).forEach(function(w){ var x = vaOf(w, pid); if(!x) return; x = vaCut(x, w, per); r = r || {at:0, to:'', u:'', rn:0, cl:[], m:[], no:[], ex:[], t:null};
+  return Object.assign({}, x, {m:m, rn:Math.max(rn.v, m.length), rnAp:!!rn.ap, t:x.t ? {reg:nrSplit(x.t.reg, w, per).v} : x.t, to:x.to>tmPerB(per) ? tmPerB(per) : x.to, no:(x.no||[]).filter(function(n){ return tmPerIn(per, vaPl(n).d); }), ex:(x.ex||[]).filter(function(n){ return tmPerIn(per, n.d); }), ns:(x.ns||[]).filter(function(n){ return tmPerIn(per, n.d); })}); }
+function vaPer(per, pid){ if(!tmIsM(per)) return vaOf(per, pid); var r = null; tmPerWeeks(per).forEach(function(w){ var x = vaOf(w, pid); if(!x) return; x = vaCut(x, w, per); r = r || {at:0, to:'', u:'', rn:0, cl:[], m:[], no:[], ex:[], ns:[], t:null};
     var ix = x.cl.map(function(c){ for(var i = 0; i<r.cl.length; i++) if(r.cl[i].t===c.t && r.cl[i].b.length===c.b.length) return i; return r.cl.push(c)-1; });
-    r.at = Math.max(r.at, x.at||0); if((x.to||'')>r.to) r.to = x.to; r.u = x.u || r.u; r.rn += x.rn; if(x.rnAp) r.rnAp = true; if(x.t) r.t = {reg:((r.t||{}).reg||0)+x.t.reg}; r.no = r.no.concat(x.no||[]); r.ex = r.ex.concat(x.ex||[]);
+    r.at = Math.max(r.at, x.at||0); if((x.to||'')>r.to) r.to = x.to; r.u = x.u || r.u; r.rn += x.rn; if(x.rnAp) r.rnAp = true; if(x.t) r.t = {reg:((r.t||{}).reg||0)+x.t.reg}; r.no = r.no.concat(x.no||[]); r.ex = r.ex.concat(x.ex||[]); r.ns = r.ns.concat(x.ns||[]);
     x.m.forEach(function(m){ r.m.push(Object.assign({}, m, {c:ix[m.c]})); }); }); return r; }
 function vaR(v){ return v==null ? null : Math.round(v*10)/10; }
 function vaAvg(L){ return L.length ? vaR(L.reduce(function(s, m){ return s+m.s; }, 0)/L.length) : null; }
@@ -6125,6 +6125,11 @@ function vaAll(list, mon){ var lim = nrSet().lim, tab = S.ui.tmSub_va==='blk' ? 
   return '<section class="card flat">'+sum+vaWeakTxt(w3, 'Слабее всего')+
     (tab==='who' ? '<div class="table-wrap tt-w"><table class="tt tt-m">'+hd+'<tbody>'+rows+'</tbody></table></div>' : heat || '<p class="muted" style="margin:0">Оценённых встреч нет.</p>')+leg+
     '<p class="hint" style="margin:0">Voice Analyzer: записи по '+tmDM(to)+', загружено '+esc(vaAt(at))+'. '+(tab==='who' ? 'Нажмите на строку — откроются пункты чек-листа от слабых к сильным и встречи. Нажмите на название столбца — порядок изменится.' : 'Нажмите на фамилию — откроется карточка со всеми встречами.')+'</p>'+vaHelp()+'</section>'; }
+/* записи, где тренер не назван или не узнан: отдел по ним не определить, поэтому блок виден и в ВЗ, и в КЦ, а в итоги не входит. Видят администратор и наблюдатели */
+function vaNone(mon){ var x = vaPer(mon, 'none'); if(!x) return ''; var L = x.m.concat(x.ns||[]).sort(vaOrd), open = S.ui.vaM, no = '<span class="muted">—</span>'; if(!L.length) return '';
+  var rows = L.map(function(m){ var on = open===m.i && m.b, url = /^https:\/\//.test(x.u||'') ? '<a href="'+esc(x.u+encodeURIComponent(m.i)+'/')+'" target="_blank" rel="noopener">Открыть запись</a>' : no;
+    return '<tr'+(m.b ? ' class="tt-r'+(on ? ' open' : '')+'" data-act="va-m" data-id="'+esc(m.i)+'"' : '')+'><td style="white-space:nowrap">'+TM_DAYS[tmWd(m.d)]+' '+tmDM(m.d)+'</td><td>'+esc(m.w||'не назван')+'</td><td>'+esc(m.tr||'не назван')+'</td><td>'+(m.b ? vaPad(m.s) : '<span class="muted">без оценки</span>')+'</td><td>'+vaDur(m.du)+'</td><td>'+(m.b ? m.cr||0 : no)+'</td><td>'+(m.b ? '<button class="btn sm" type="button" data-act="va-m" data-id="'+esc(m.i)+'">'+(on ? 'Закрыть' : 'Разбор')+'</button>' : url)+'</td></tr>'+(on ? '<tr class="tt-d"><td colspan="7">'+vaMeet({id:'none'}, mon, x, m)+'</td></tr>' : ''); }).join('');
+  return '<section class="card flat" id="va-none"><h2>Без тренера: '+L.length+'</h2><p class="hint" style="margin:0">В Voice Analyzer тренер не назван или такого имени нет среди ответственных. В итоги отделов эти записи не входят. Когда тренера укажут, запись перейдёт к нему при следующей загрузке.</p><div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Дата</th><th>Сотрудник</th><th>Тренер в анализаторе</th><th>Оценка</th><th>Длина</th><th>Критичных</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'; }
 function vaAt(ms){ if(!ms) return '—'; var d = new Date(ms+5*3600000); var z = function(n){ return ('0'+n).slice(-2); }; return z(d.getUTCDate())+'.'+z(d.getUTCMonth()+1)+' в '+z(d.getUTCHours())+':'+z(d.getUTCMinutes())+' (КЗ)'; }
 function vaHelp(){ var lim = nrSet().lim; return '<details data-keep-open="va-help"><summary class="small" style="cursor:pointer">Как считается</summary><ul class="small" style="margin:6px 0 0;padding-left:18px"><li>Оценку ставит Voice Analyzer по записи 2С: доля зачтённых пунктов чек-листа, «не применимо» не считается.</li><li>В расчёт идут только встречи, оценённые по чек-листу от 17.12.2026 (10 блоков). Записи до него входят лишь в «Записей всего».</li><li>Средняя оценка — среднее по оценённым встречам за выбранную неделю или месяц.</li><li>Молчание (паузы от минуты) и «не по теме» — доля от длины записи, норма не больше '+lim.sil+'% и '+lim.off+'%.</li><li>Записей может быть больше, чем занятий: одно занятие иногда залито несколькими файлами.</li></ul></details>'; }
 /* анализатор отдаёт начало занятия на 3 часа раньше, чем стоит в Плутосе (сверено 18.12 по всем 37 занятиям недели) — показываем время Плутоса */
@@ -6164,29 +6169,32 @@ function vaView(){ var full = tmNavFull(), me = tmMe(), mon = tmPer(); var sc = 
   if(!full){ var p = P.filter(function(q){ return q.id===me.id; })[0]; return head+'<p class="small muted" style="margin:0">Эти данные видите только вы, администратор и наблюдатели.</p>'+(p ? vaCard(p, mon)+'<section class="card">'+vaHelp()+'</section>' : '<section class="card"><p style="margin:0">Вас нет в списке действующих ответственных.</p></section>'); }
   var list = nrShown(mon, 'vaAll').filter(function(q){ return q.h!=null; }).map(function(q){ return {p:q, x:vaPer(mon, q.id)}; }).filter(function(r){ return r.x; });
   var tb = '<div class="op-tb">'+tmSub('va', [['who','Ответственные'],['blk','По пунктам чек-листа']], S.ui.tmSub_va==='blk' ? 'blk' : 'who')+nrSeg('vaAll')+'</div>';
-  if(!list.length) return head+tb+'<section class="card"><p class="small muted" style="margin:0">Данных Voice Analyzer за '+(tmIsM(mon) ? 'этот месяц' : 'эту неделю')+(sc ? ' по отделу '+tmDeptName(sc) : '')+' ещё нет.</p></section>';
+  var none = vaNone(mon); if(!list.length) return head+tb+'<section class="card"><p class="small muted" style="margin:0">Данных Voice Analyzer за '+(tmIsM(mon) ? 'этот месяц' : 'эту неделю')+(sc ? ' по отделу '+tmDeptName(sc) : '')+' ещё нет.</p></section>'+none;
   var sel = list.filter(function(r){ return r.p.id===S.ui.vaWho; })[0];
-  return head+(sel ? '<div><button class="btn sm" type="button" data-act="va-who" data-id="'+esc(sel.p.id)+'">← Все ответственные</button></div>'+vaCard(sel.p, mon) : tb+vaAll(list, mon)); }
+  return head+(sel ? '<div><button class="btn sm" type="button" data-act="va-who" data-id="'+esc(sel.p.id)+'">← Все ответственные</button></div>'+vaCard(sel.p, mon) : tb+vaAll(list, mon)+none); }
 /* загрузка данных, которые Claude собирает со страниц анализатора: tmVaImport(данные) — проверка, tmVaImport(данные, {write:true}) — запись.
-   opt.names: {«имя в анализаторе»: id ответственного} — запоминается в «Нормы и состав» рядом с именем в Плутосе */
+   opt.names: {«имя в анализаторе»: id ответственного} — запоминается в «Нормы и состав» рядом с именем в Плутосе.
+   Записи, где тренер не назван или не узнан (21.12), лежат отдельно: tmnr/<понедельник>~none. tr — имя из анализатора, ns — записи без оценки. Назовут тренера — при следующей загрузке запись перейдёт к нему */
 window.tmVaImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Promise.resolve('нужны права администратора'); if(!x || !x.mon || tmMon(x.mon)!==x.mon || !(x.list||[]).length) return Promise.resolve('нет данных: нужны mon (понедельник) и list');
   var P = nrPeople(x.mon).filter(function(p){ return p.h!=null; }); var nm = opt.names || {}, unk = {}, hit = {}, out = {}, txt = {}, end = tmAdd(x.mon, 6), skip = 0;
   var id = function(n, w){ if(hit[n]===undefined){ var r = nm[n] ? {id:nm[n]} : nrWho(n, P); hit[n] = r && out[r.id] ? r.id : null; } if(!hit[n]) (unk[n] = unk[n] || []).push(w); return hit[n]; };
   P.forEach(function(p){ out[p.id] = {at:Date.now(), from:x.from||x.mon, to:x.to||end, u:x.u||'', rn:0, rd:{}, cl:[], m:[], no:[], ex:[]}; txt[p.id] = {}; });
-  try{ x.list.forEach(function(e){ if(e.d<x.mon || e.d>end){ skip++; return; } var k = id(e.nm, e.i); if(!k) return; var o = out[k], c = -1; o.rn++; o.rd[e.d] = (o.rd[e.d]||0)+1; if(!vaNew({b:e.r})) return; o.cl.forEach(function(q, i){ if(q.t===e.t) c = i; }); if(c<0) c = o.cl.push({t:e.t, b:e.r.map(function(r){ return [r[0], r[1]?1:0]; })})-1;
+  out.none = {at:Date.now(), from:x.from||x.mon, to:x.to||end, u:x.u||'', rn:0, rd:{}, cl:[], m:[], ns:[], no:[], ex:[]}; txt.none = {};
+  try{ x.list.forEach(function(e){ if(e.d<x.mon || e.d>end){ skip++; return; } var k = id(e.nm, e.i) || 'none'; var o = out[k], c = -1; var tr = e.nm==='Тренер не назван' ? '' : e.nm||''; o.rn++; o.rd[e.d] = (o.rd[e.d]||0)+1; if(!vaNew({b:e.r})){ if(k==='none') o.ns.push({i:e.i, d:e.d, w:e.w||'', du:e.du, tr:tr}); return; } o.cl.forEach(function(q, i){ if(q.t===e.t) c = i; }); if(c<0) c = o.cl.push({t:e.t, b:e.r.map(function(r){ return [r[0], r[1]?1:0]; })})-1;
     if(o.cl[c].b.length!==e.r.length) throw new Error('разный состав чек-листа: '+e.i);
-    var m = {i:e.i, d:e.d, c:c, s:e.s, n:e.n, of:e.of, du:e.du, w:e.w, cr:(e.c||[]).length, b:e.r.map(function(r){ return r[2]; })}; if(e.si!=null){ m.si = e.si; m.oi = e.oi||0; } o.m.push(m);
+    var m = {i:e.i, d:e.d, c:c, s:e.s, n:e.n, of:e.of, du:e.du, w:e.w, cr:(e.c||[]).length, b:e.r.map(function(r){ return r[2]; })}; if(e.si!=null){ m.si = e.si; m.oi = e.oi||0; } if(k==='none') m.tr = tr; o.m.push(m);
     txt[k][e.i] = {q:e.q||[], r:e.r.map(function(r){ return [r[3], r[4]]; }), g:e.g||[], z:e.z||[], k:e.k||[], c:e.c||[], l:e.l||[]}; }); }catch(err){ return Promise.resolve('ошибка: '+err.message); }
   (x.time||[]).forEach(function(e){ var k = id(e.nm, 'сводка'); if(k) out[k].t = {reg:e.reg, rec:e.rec, w:e.w}; });
   (x.no||[]).forEach(function(e){ var k = id(e.nm, 'без записи'); if(k) out[k].no.push({d:e.d, h:e.h, w:e.w, k:e.k, l:e.l}); });
   (x.ex||[]).forEach(function(e){ var k = id(e.nm, 'без занятия'); if(k) out[k].ex.push({d:e.d, w:e.w, l:e.l, y:e.y}); });
   var rep = P.map(function(p){ var s = vaSum(out[p.id]); return p.name+': записей '+s.rec+', оценено '+s.n+' · '+nrPr(s.score)+' · молчание '+nrPr(s.sil)+' · не по теме '+nrPr(s.off); }); if(skip) rep.push('не из этой недели: '+skip); Object.keys(unk).forEach(function(n){ rep.push('НЕ НАШЁЛ «'+n+'»: '+unk[n].join(', ')); });
   if(!opt.write) return Promise.resolve(rep.join('\n'));
+  var Q = P.concat(out.none.rn || TM.nr[x.mon+'~none'] ? [{id:'none'}] : []);
   var pr = Promise.resolve(); var al = Object.keys(nm).filter(function(n){ return out[nm[n]] && !nrWho(n, P); });
   if(al.length){ var st = clone((TM.set||{}).norms || {}); st.people = st.people || {}; al.forEach(function(n){ var o = st.people[nm[n]] = st.people[nm[n]] || {}; o.pl = [o.pl, n].filter(Boolean).join('; '); }); pr = nrSaveSet(st); }
-  return pr.then(function(){ return P.reduce(function(q, p){ return q.then(function(){ var k = x.mon+'~'+p.id; return sb.from('docs').upsert({path:'tmnr/'+k+'~va', data:{mon:x.mon, pid:p.id, d:txt[p.id]}, updated_at:new Date().toISOString()}).then(function(r){ if(r.error) throw r.error; delete VA[k]; }); }); }, Promise.resolve()); })
-    .then(function(){ var ch = {}; P.forEach(function(p){ var k = x.mon+'~'+p.id; ch[k] = TM.nr[k] ? clone(TM.nr[k]) : {mon:x.mon, pid:p.id}; ch[k].va = out[p.id]; }); return nrSaveDocs(ch); })
-    .then(function(n){ S.ui.tmWeek = x.mon; S.ui.tmPer = null; render(); return 'записано, человек: '+n+'\n'+rep.join('\n'); }); };
+  return pr.then(function(){ return Q.reduce(function(q, p){ return q.then(function(){ var k = x.mon+'~'+p.id; return sb.from('docs').upsert({path:'tmnr/'+k+'~va', data:{mon:x.mon, pid:p.id, d:txt[p.id]}, updated_at:new Date().toISOString()}).then(function(r){ if(r.error) throw r.error; delete VA[k]; }); }); }, Promise.resolve()); })
+    .then(function(){ var ch = {}; Q.forEach(function(p){ var k = x.mon+'~'+p.id; ch[k] = TM.nr[k] ? clone(TM.nr[k]) : {mon:x.mon, pid:p.id}; ch[k].va = out[p.id]; }); return nrSaveDocs(ch); })
+    .then(function(n){ S.ui.tmWeek = x.mon; S.ui.tmPer = null; render(); return 'записано, человек: '+P.length+(out.none.rn ? ', без тренера записей: '+out.none.rn : '')+'\n'+rep.join('\n'); }); };
 function vaGo(){ setTimeout(function(){ var m = document.getElementById('va-meet'); m = m && m.closest('tr').previousElementSibling; if(m) m.scrollIntoView({block:'start', behavior:'smooth'}); }, 30); }
 var VAA = {
   'va-who': function(el){ S.ui.vaWho = S.ui.vaWho===el.dataset.id ? null : el.dataset.id; S.ui.vaM = null; render(); window.scrollTo(0, 0); },
