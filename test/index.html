@@ -991,7 +991,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21b';
+var BUILD = '2026-12-21c';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6379,7 +6379,7 @@ function onRead(ch){ if(ON.ch!==ch) return; var st = {}; try{ st = ch.presenceSt
 function onDraw(){ if(tmAdmin() && S.view==='tm-home') schedule(); }
 function onTick(){ if(!sb) return; var w = onWho(); if(w===null){ if(ON.ch && !S.role) onStop(); return; }
   if(ON.ch && ON.key!==w) onStop();
-  if(!ON.ch && (w || tmAdmin())){ ON.key = w; var ch = sb.channel('tm-online'); if(!ch.presenceState || !ch.track){ ON.ch = ch; return; } ON.ch = ch;
+  if(!ON.ch && (w || tmAdmin())){ ON.key = w; var ch = sb.channel('tm-online', {config:{presence:{key:'', enabled:true}}}); /* enabled — иначе сервер не шлёт присутствие тому, кто сам не отмечается (администратор) */ if(!ch.presenceState || !ch.track){ ON.ch = ch; return; } ON.ch = ch;
     ch.on('presence', {event:'sync'}, function(){ onRead(ch); }).subscribe(function(st){ if(ON.ch!==ch) return; ON.ok = st==='SUBSCRIBED'; if(ON.ok && w) ch.track({id:w}); }); }
   if(w && !S.ro && Date.now()-ON.wrote > 600000){ ON.wrote = Date.now(); var d = {at:Date.now()}; CACHE['tmon/'+w] = d; sb.from('docs').upsert({path:'tmon/'+w, data:d}).then(function(){}, function(){}); }
   if(tmAdmin() && S.view==='tm-home'){ var sig = onSig(); if(sig!==ON.sig) onDraw(); } }
