@@ -997,7 +997,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21g1';
+var BUILD = '2026-12-21g2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6239,7 +6239,8 @@ function opFltBar(d, mon){ var F = opFltOn(d, mon); if(F.k.length<2) return ''; 
 function opNone(txt){ var q = String(f('op-q')).trim(); return '<p class="muted" style="margin:0">'+(tmNorm(q) ? 'По запросу «'+esc(q)+'» за эту неделю никого нет.' : txt)+'</p>'; }
 function opScope(d, mon, full){ if(full) return {all:true, sw:opBar('', d, mon)}; var own = opOwn(d, mon), has = opIds(d).some(function(id){ return own[id]; }); if(!has) return {all:true, sw:opBar('', d, mon)}; var all = S.ui.opAll===true || !!tmNorm(f('op-q'));
   return {all:all, own:own, sw:opBar('<div class="seg" role="group" aria-label="Чьи сотрудники">'+[['0','Моя группа'],['1','Все']].map(function(x){ var on = (x[0]==='1')===all; return '<button type="button" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" data-act="op-all" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>', d, mon)}; }
-var OPA = {'op-all': function(el){ S.ui.opAll = el.dataset.v==='1'; delete S.form['op-q']; render(); },
+var OPA = {'on-fold': function(){ S.ui.onOpen = !S.ui.onOpen; render(); },
+  'op-all': function(el){ S.ui.opAll = el.dataset.v==='1'; delete S.form['op-q']; render(); },
   'op-x': function(el){ var o = Object.assign({}, S.ui.opX), id = el.dataset.id; if(o[id]) delete o[id]; else o[id] = 1; S.ui.opX = o; render(); },
   'op-xa': function(el){ var o = {}; String(el.dataset.v||'').split(' ').forEach(function(id){ if(id) o[id] = 1; }); S.ui.opX = o; render(); },
   'op-f': function(el){ var A = Object.assign({}, S.ui.opF), d = el.dataset.d, v = el.dataset.v, o = v==='*' ? {} : Object.assign({}, A[d]); if(v!=='*'){ if(o[v]) delete o[v]; else o[v] = 1; } A[d] = o; S.ui.opF = A; render(); },
@@ -6401,10 +6402,12 @@ function onList(){ var g = [['ВЗ',[]],['КЦ',[]],['Оба отдела',[]],[
   tmViewers().forEach(function(v){ var on = onIs('v:'+v.id); g[3][1].push({n:v.name, on:on, l:0, t:on ? 'онлайн' : 'не на сайте'}); });
   g.forEach(function(x){ x[1].sort(function(a, b){ return (b.on-a.on) || (b.l-a.l) || String(a.n).localeCompare(String(b.n),'ru'); }); }); return g.filter(function(x){ return x[1].length; }); }
 function onSig(){ return JSON.stringify(onList().map(function(g){ return g[1].map(function(x){ return x.n+x.t; }); })); }
-function onCard(){ if(!tmAdmin()) return ''; ON.sig = onSig(); var g = onList(), all = [].concat.apply([], g.map(function(x){ return x[1]; })); var n = all.filter(function(x){ return x.on; }).length;
-  return '<section class="card on-c"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2 style="margin:0">Кто на сайте</h2>'+tmChip('онлайн '+n+' из '+all.length, n ? 'ok' : '')+'</div>'+
+/* по умолчанию свёрнута (решение пользователя 21.12), видно только «онлайн N из M» */
+function onCard(){ if(!tmAdmin()) return ''; ON.sig = onSig(); var op = !!S.ui.onOpen; var g = onList(), all = [].concat.apply([], g.map(function(x){ return x[1]; })); var n = all.filter(function(x){ return x.on; }).length;
+  return '<section class="card on-c"><div class="row between" style="gap:8px;cursor:pointer" data-act="on-fold"><h2 style="margin:0">Кто на сайте</h2><div class="row" style="gap:8px;align-items:center;flex:none">'+tmChip('онлайн '+n+' из '+all.length, n ? 'ok' : '')+'<button type="button" class="op-ch" style="margin:0" data-act="on-fold" aria-expanded="'+op+'" aria-label="'+(op ? 'Свернуть' : 'Показать')+' список"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(op ? ' style="transform:rotate(180deg)"' : '')+'><path d="M3 5l4 4 4-4"/></svg></button></div></div>'+(!op ? '</section>' : 
+   
     g.map(function(x){ return '<div class="on-g"><b class="small muted">'+x[0]+'</b><div class="on-l">'+x[1].map(function(p){ return '<div class="on-p'+(p.on ? ' on' : '')+'"><i aria-hidden="true"></i><span><b>'+esc(p.n)+'</b><small>'+esc(p.t)+'</small></span></div>'; }).join('')+'</div></div>'; }).join('')+
-    '<p class="hint" style="margin:0">«Онлайн» — сайт открыт, даже если человек сейчас в другой вкладке. Когда сайт закрыли, отметка гаснет в течение 3 минут. Время — КЗ.</p></section>'; }
+    '<p class="hint" style="margin:0">«Онлайн» — сайт открыт, даже если человек сейчас в другой вкладке. Когда сайт закрыли, отметка гаснет в течение 3 минут. Время — КЗ.</p></section>'); }
 
 /* «Сводка» администратора и наблюдателя (решение 14.12, варианты А и Б): «Кто не заполнил» и «Сегодня по ответственным» */
 function tmNowMin(){ try{ var s = new Date().toLocaleTimeString('sv-SE', {timeZone:TM_TZ}); return +s.slice(0,2)*60 + +s.slice(3,5); }catch(e){ var n = new Date(); return n.getHours()*60+n.getMinutes(); } }
