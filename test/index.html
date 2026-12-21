@@ -26,6 +26,7 @@ body.trainer{--side:#16171B;--side-fg:#FFFFFF;--side-muted:#ADA79B;--side-active
 /* размеры текста (21.12): подпись, пояснение, текст и таблицы, заголовок блока, крупная цифра, название страницы. Другие размеры не вводить; исключения — слайды, таймер перерыва и «Итоги стажировки» */
 :root{--t1:12px;--t2:13px;--t3:15px;--t4:18px;--t5:24px;--t6:clamp(24px,3.2vw,32px)}
 html,body{min-height:100%}
+.table-wrap,.card:has(>table){position:relative}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:var(--t3);line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent-ink)}
@@ -549,7 +550,7 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
 .op-dt{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px 16px;margin:2px 0 12px}.op-dt .op-ds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px 30px;min-width:0}.op-dt .op-ds .op-d{min-width:0;max-width:440px;margin:0}
 .op-leg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:18px 0 8px}.op-leg .op-p{font-size:var(--t1);color:var(--fg)}.op-leg .op-bar{display:inline-block;width:48px;vertical-align:middle;margin-right:4px}
 @media (min-width:1321px) and (max-width:1620px){.op-list.kc{--w:73px}.op-list.kc .op-g{grid-template-columns:minmax(0,1.15fr) 98px calc(var(--n)*var(--w) + (var(--n) - 1)*6px) minmax(0,1fr) 60px 24px}.op-list.kc .op-hd .op-ps button{font-size:var(--t1);letter-spacing:-.02em}.op-list.kc .op-r .op-wk{flex-direction:column;flex-wrap:nowrap}.op-list.kc .op-r .op-wk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-list.kc .op-r .op-wk b{font-size:var(--t2)}}
-@media (min-width:821px) and (max-width:1320px){.op-list.kc{--w:73px}.op-list.kc .op-g{grid-template-columns:minmax(0,1fr) 98px calc(var(--n)*var(--w) + (var(--n) - 1)*6px) 60px 24px}.op-list.kc .op-wk{display:none}.op-list.kc .op-hd .op-ps button{font-size:var(--t1);letter-spacing:-.03em}.op-list.vz{--w:84px}}
+@media (min-width:821px) and (max-width:1320px){.op-list.kc{--w:69px}.op-list.kc .op-g{grid-template-columns:minmax(0,1fr) 98px calc(var(--n)*var(--w) + (var(--n) - 1)*6px) 60px 24px}.op-list.kc .op-wk{display:none}.op-list.kc .op-hd .op-ps button{font-size:var(--t1);letter-spacing:-.03em}.op-list.vz{--w:84px}}
 @media (max-width:820px),(min-width:821px) and (max-width:1130px){.op-list .op-hd{display:none}.op-list .op-top{padding-bottom:10px;border-bottom:1px solid var(--line)}.op-list .op-g,.op-list.kc .op-g{grid-template-columns:minmax(0,1fr) auto 28px;gap:8px 12px}.op-list .op-r{padding:12px 0}.op-list .op-who{order:1}.op-list .op-sc{order:2}.op-list .op-ch{order:3}.op-list .op-ps{order:4;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px}.op-list .op-no{display:none}.op-list.kc .op-c{text-align:left}.op-lb{display:block;font-size:var(--t1);color:var(--muted);margin-bottom:2px}.op-list.kc .op-wk,.op-list .op-wk{order:5;grid-column:1/-1;display:flex}.op-list .op-2c{display:none}}
 @media (max-width:820px){.op-top{position:static}.op-sr{flex:1 1 100%;flex-wrap:wrap}.op-sr .input{flex:1 1 180px;width:auto}.op-sum{gap:2px 18px}.op-sum .linkbtn{margin-left:0}}
 .op-w{display:grid;grid-template-columns:minmax(84px,1fr) 48px 76px;column-gap:7px;font-size:var(--t2);align-items:baseline;line-height:1.45}.op-w b,.op-w .muted{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.op-w .muted{font-size:var(--t2)}
@@ -1015,7 +1016,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21z8';
+var BUILD = '2026-12-21z9';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1055,7 +1056,7 @@ function wrData(){ var iid = S.iid, it = me()||{}, g = S.groups[it.groupId]||{},
   var rk = riskOf(iid); var rv = revStats(iid);
   return {name:it.name, dir:dirName(gDir(it.groupId)), start:g.start, n:days().length, s0:start, s1:end, hard:hard, slides:slides, passed:recs.filter(function(x){ return x.r.passed; }).length, tests:recs.length,
     held:rk.held||0, onTime:(rk.held||0)-(rk.missed||0), fixed:rv.fixed, ach:achList(iid).filter(function(x){ return x.ok; }).map(function(x){ return x.t; })}; }
-function wrBanner(){ if(S.role!=='intern' || !wrReady()) return ''; return '<section class="wr-ban" aria-label="Итоги стажировки"><div class="stack" style="gap:2px"><b style="font-size:17px">Твои итоги стажировки готовы</b><span style="color:var(--side-muted)">Стажировка в цифрах — посмотри, каким был твой путь</span></div><button class="btn amber" type="button" data-act="wr-open">Смотреть</button></section>'; }
+function wrBanner(){ if(S.role!=='intern' || !wrReady()) return ''; return '<section class="wr-ban" aria-label="Итоги стажировки"><div class="stack" style="gap:2px"><b style="font-size:var(--t4)">Твои итоги стажировки готовы</b><span style="color:var(--side-muted)">Стажировка в цифрах — посмотри, каким был твой путь</span></div><button class="btn amber" type="button" data-act="wr-open">Смотреть</button></section>'; }
 function wrView(){
   var k = S.ui.wr; if(k==null) return ''; var d = wrData(); var N = 5; k = Math.max(0, Math.min(N-1, k));
   var bars = '<div class="wr-bars" style="grid-template-columns:repeat('+N+',minmax(0,1fr))" aria-label="Карточка '+(k+1)+' из '+N+'">'+Array.apply(null, Array(N)).map(function(_, i){ return '<span class="'+(i<=k?'on':'')+'"></span>'; }).join('')+'</div>';
@@ -1166,7 +1167,7 @@ function tHonor(){
   var right = '<div class="row" style="align-items:flex-end">'+pick+'<button class="btn outline" type="button" data-act="h-deck" data-g="'+esc(gid)+'">Итоги потока → презентация</button>'+'</div>';
   var top = head('Доска почёта', esc(g.name)+' · только сдавшие финальное тестирование · видят руководитель и тренеры', right);
   if(!rows.length) return top+'<div class="empty"><b>Пока никто не сдал финальное тестирование</b><span>Доска заполнится, когда тренер внесёт результаты финала в итог стажёра.</span></div>';
-  var p = function(cls, m, x, sub){ return '<div class="card '+cls+'"><span class="medal '+m+'">'+(m==='m1'?1:(m==='m2'?2:3))+'</span><b style="font-size:'+(m==='m1'?20:17)+'px">'+esc(x)+'</b>'+sub+'</div>'; };
+  var p = function(cls, m, x, sub){ return '<div class="card '+cls+'"><span class="medal '+m+'">'+(m==='m1'?1:(m==='m2'?2:3))+'</span><b style="font-size:var(--t4)">'+esc(x)+'</b>'+sub+'</div>'; };
   var rest = rows.slice(2);
   var pod = '<section class="pod" aria-label="Пьедестал" style="margin-bottom:16px">'+
     (rows[1]?p('p2','m2',rows[1].i.name,'<span class="muted">итог '+rows[1].tot+' · финал '+rows[1].fin+'%</span><span class="small dyn-'+rows[1].dyn.k+'">'+esc(rows[1].dyn.t)+'</span>'):'<div></div>')+
