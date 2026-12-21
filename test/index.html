@@ -477,7 +477,7 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .nd{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}.nd th{text-align:left;vertical-align:bottom;padding:8px 14px 10px 0}.nd th:first-child{width:19%}.nd .nd-h{font-weight:400;text-transform:none;letter-spacing:0;margin-top:2px}.nd td{padding:12px 22px 12px 0;vertical-align:top;border-top:1px solid var(--line)}.nd .linkbtn{text-align:left}
 @media (min-width:821px){.nd.nd-2{width:60%}.nd.nd-2 th:first-child{width:32%}.tt.nr-x{width:62%}}
 .nd-l{display:none}.nd-b{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 12px}.nd-t{min-width:102px;white-space:nowrap}.nd-v{font-size:var(--t4);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.nd-d{font-size:var(--t2);margin-top:2px}.nd-sp{flex:none;display:block}.nd-sp rect{opacity:.45}.nd-sp rect.now{opacity:1}.nd-sp .g{fill:var(--ok-ink)}.nd-sp .r{fill:var(--danger)}.nd-sp .n{fill:var(--muted)}
-.nd-m{height:4px;border-radius:2px;background:var(--line);margin-top:8px;overflow:hidden}.nd-m i{display:block;height:100%;border-radius:2px;background:var(--danger)}.nd-m.g i{background:var(--ok-ink)}.nd tr.nd-on td{background:rgba(201,164,92,.14)}#nr-card{scroll-margin-top:16px}
+.nd-m{height:4px;border-radius:2px;background:var(--line);margin-top:8px;overflow:hidden}.nd-m i{display:block;height:100%;border-radius:2px;background:var(--danger)}.nd-m.g i{background:var(--ok-ink)}.nd-m.n i{background:var(--muted)}.nd tr.nd-on td{background:rgba(201,164,92,.14)}#nr-card{scroll-margin-top:16px}
 @media (max-width:820px){.nd,.nd tbody{display:block;min-width:0}.nd thead{display:none}.nd tr{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:14px 0;border-top:1px solid var(--line)}.nd tr:first-child{border-top:0}.nd td{padding:0;border:0;min-width:0}.nd .nd-n{grid-column:1/-1;width:auto}.nd-l{display:block;font-size:var(--t2);color:var(--muted);margin-bottom:2px}}
 @media (min-width:821px) and (max-width:1200px){.nd td{padding-right:12px}.nd th{font-size:var(--t1);padding-right:8px}.nd th:first-child{width:21%}}
 @media (max-width:760px){.nrt td:first-child,.nrt th:first-child{min-width:108px;max-width:124px;white-space:normal}}
@@ -612,6 +612,15 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
   .side.fold .nav{flex-direction:column;overflow:visible;-webkit-mask-image:none;mask-image:none}.side.fold .navlink{width:100%}.side.fold .nav .navlink:last-child{margin-right:0}.side.fold .theme-sw,.side.fold .me{order:10}
 }
 @media (max-width:560px){.kpis,.kpis.fit{grid-template-columns:1fr 1fr;gap:8px}.kpi,.kpi.card{padding:12px}.kpi .v{font-size:var(--t5)}}
+
+/* ---------- поиск по сайту ---------- */
+.sf-b{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border:1px solid var(--side-line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--side-muted);font:inherit;font-size:var(--t3);cursor:pointer;text-align:left;flex-shrink:0}.sf-b:hover{color:var(--side-fg)}.sf-b svg{flex:none}
+.modal-back.sf{z-index:40}.sf .modal{max-width:640px;margin:0;padding:18px 20px;gap:12px;max-height:100%}.sf-top{display:flex;gap:8px}.sf-top .input{flex:1 1 auto;min-width:0;margin:0}.sf-top .btn{flex:none}
+.sf-l{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:12px;margin:0 -8px;padding:2px 10px}.sf-l h3{margin:0 0 2px;font-size:var(--t2);font-weight:600;color:var(--muted)}.sf-h{margin:6px 0 0;font-size:var(--t4)}
+.sf-r{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:calc(100% + 20px);padding:8px 10px;margin:0 -10px;border-radius:10px}.sf-r b{display:block;font-size:var(--t3);font-weight:600}.sf-r span{font-size:var(--t2);color:var(--muted)}.sf-r:hover,.sf-r:focus-visible{background:var(--line2)}.sf-r:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+.sf-m{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px}.sf-m .sf-r{padding:6px 10px}.sf-m .sf-r b{font-weight:400}
+.sf-hit{outline:2px solid var(--amber);outline-offset:4px;border-radius:12px}
+@media (max-width:820px){.side .sf-b{min-height:46px;border-radius:12px}.side.fold .sf-b{order:8;flex:0 0 46px;justify-content:center;padding:0}.side.fold .sf-b span{display:none}.side.fold .nav-tg{flex:1 1 0}.sf-r,.sf-m .sf-r{padding:10px}.modal-back.sf{padding:12px}.sf .modal{padding:14px}}
 
 /* ---------- тёмная тема ---------- */
 html[data-theme=dark]{
@@ -1017,7 +1026,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21z14';
+var BUILD = '2026-12-21z15';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1575,6 +1584,7 @@ function render(){
   var html = S.role==='applicant' ? viewApplicant() : (S.role ? viewShell() : viewLogin());
   if(S.role && S.role!=='applicant' && S.role!=='staff' && !(S.role==='trainer' && tmMode()!=='intern')) html += brkOverlay();
   if(S.role==='intern' && S.ui.wr!=null) html += wrView();
+  if(S.ui.sf){ if(sfOk()) html += sfView(); else S.ui.sf = null; }
   if(S.ui.modal) html += viewModal();
   if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+'</div>';
   if(S.stale && S.role) html += '<div class="toast" role="status" style="bottom:72px">Вышла новая версия кабинета. <button class="btn primary" type="button" data-act="app-reload" style="margin-left:8px">Обновить</button></div>';
@@ -1733,7 +1743,7 @@ function viewShell(){
     var anyLive = Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].active; });
     var anyDirty = Object.keys(S.dirty).some(function(k){ return S.dirty[k]; });
     side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы тренера">'+
-      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+tmModeSwitch()+dirPicker()+navTg()+
+      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+tmModeSwitch()+sfBtn()+dirPicker()+navTg()+
       '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+(S.ro?'':navItem('t-morning','Отчёты и доступы'))+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+(S.adm ? navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null) : '')+'</div>'+
       themeSw()+'<div class="me"><div class="ava amber">'+(S.ro?'Н':'Т')+'</div><div class="who"><b>'+(S.ro?'Наблюдатель':'Тренер')+'</b><small>'+(S.ro?'Только просмотр':'Управление стажировкой')+'</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
@@ -4801,7 +4811,7 @@ function tmShell(){
   var roleTxt = S.ro ? 'Только просмотр' : tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
   var adToday = Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.dept===d && !a.decision && a.week===tmMon(tmToday()) && tmAdSee(a); }).length;
   var adTag = adToday ? '<span class="live-tag" title="на практике без решения">'+adToday+'</span>' : '';
-  var side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+deptSw+navTg()+
+  var side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+sfBtn()+deptSw+navTg()+
     '<div class="nav">'+tmGrNav(adTag)+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
   var body;
@@ -6038,16 +6048,18 @@ var NR_DYN = [
   {k:'dP', t:'Прослушка', has:'d', sum:true, f:nrP, r:function(v){ return parseInt(nrP(v), 10); }, ok:function(v){ return nrMin(v, 100); }, sub:function(o){ return nrN(o.dF)+' / '+nrN(o.dN)+' диалогов'; }, m:function(o){ return o.dP/100; }},
   {k:'cP', t:'Чаты', has:'c', sum:true, f:nrP, r:function(v){ return parseInt(nrP(v), 10); }, ok:function(v){ return nrMin(v, 100); }, sub:function(o){ return nrN(o.cF)+' / '+nrN(o.cN)+' чатов'; }, m:function(o){ return o.cP/100; }},
   {k:'score', t:'Оценка 2С', has:'h', f:nrPr, r:function(v){ return Math.round(v*100)/100; }, ok:function(){ return null; }, sub:function(){ return 'средняя'; }}];
+/* цвет — как на «Факте»: идущая неделя краснеет, только если человек отстаёт от темпа */
+function nrDynOk(b, o, w){ return b.m ? nrOk(o, b.k, w) : b.ok(o[b.k]); }
 function nrDynGoing(per){ var t = tmToday(); return t>=tmPerA(per) && t<=(tmIsW(per) ? tmAdd(per, 4) : tmPerB(per)); }
 function nrDynLbl(w){ return tmIsM(w) ? w.slice(5)+'.'+w.slice(0, 4) : tmIsD(w) ? tmDayT(tmPerA(w)) : 'неделя с '+tmDM(w); }
 function nrSpark(b, C, W){ var V = C.map(function(o){ return o[b.k]; }); if(V.filter(function(v){ return v!=null; }).length<2) return ''; var H = 30, mx = Math.max.apply(null, V.map(function(v){ return v||0; }).concat(b.k==='lag' ? [60] : [100]));
-  return '<svg class="nd-sp" width="'+(W.length*9-3)+'" height="'+H+'" role="img" aria-label="'+esc(b.t+': '+V.map(function(v, i){ return nrDynLbl(W[i])+' '+b.f(v); }).join(', '))+'">'+V.map(function(v, i){ if(v==null) return ''; var h = Math.max(2, Math.round(v/mx*H)); var ok = b.ok(v);
+  return '<svg class="nd-sp" width="'+(W.length*9-3)+'" height="'+H+'" role="img" aria-label="'+esc(b.t+': '+V.map(function(v, i){ return nrDynLbl(W[i])+' '+b.f(v); }).join(', '))+'">'+V.map(function(v, i){ if(v==null) return ''; var h = Math.max(2, Math.round(v/mx*H)); var ok = nrDynOk(b, C[i], W[i]);
     return '<rect x="'+(i*9)+'" y="'+(H-h)+'" width="6" height="'+h+'" rx="1.5" class="'+(ok==null ? 'n' : ok ? 'g' : 'r')+(i===V.length-1 ? ' now' : '')+'"><title>'+esc(nrDynLbl(W[i])+': '+b.f(v))+'</title></rect>'; }).join('')+'</svg>'; }
 function nrDynCell(b, C, W, going){ var o = C[C.length-1], p = o.p, lb = '<span class="nd-l">'+b.t+'</span>'; if(p[b.has]==null) return '<td class="nd-c nd-no">'+lb+'<div class="small muted">нормы нет</div></td>';
   var v = o[b.k], pv = C.length>1 ? C[C.length-2][b.k] : null; var dl = '';
   if(v!=null && pv!=null && !(going && b.sum)){ var d = b.r(v)-b.r(pv); if(b.low) d = -d; d = Math.round(d*100)/100; var a = Math.abs(d); dl = '<div class="nd-d '+(d ? nrCl(d>0) : 'muted')+'">'+(d ? (d>0 ? 'лучше' : 'хуже')+' на '+(b.df ? b.df(a) : nrN(a)+' п.п.') : 'без изменений')+'</div>'; }
-  var sp = nrSpark(b, C, W); var ok = v==null ? null : b.ok(v); var m = !sp && v!=null && b.m ? Math.max(0, Math.min(1, b.m(o))) : null;
-  return '<td class="nd-c">'+lb+'<div class="nd-b"><div class="nd-t"><div class="nd-v '+nrCl(ok)+'">'+b.f(v)+'</div><div class="small muted">'+(v==null ? 'данных нет' : b.sub(o))+'</div>'+dl+'</div>'+sp+'</div>'+(m==null ? '' : '<div class="nd-m'+(ok ? ' g' : ' r')+'"><i style="width:'+Math.round(m*100)+'%"></i></div>')+'</td>'; }
+  var sp = nrSpark(b, C, W); var ok = v==null ? null : nrDynOk(b, o, W[W.length-1]); var m = !sp && v!=null && b.m ? Math.max(0, Math.min(1, b.m(o))) : null;
+  return '<td class="nd-c">'+lb+'<div class="nd-b"><div class="nd-t"><div class="nd-v '+nrCl(ok)+'">'+b.f(v)+'</div><div class="small muted">'+(v==null ? 'данных нет' : b.sub(o))+'</div>'+dl+'</div>'+sp+'</div>'+(m==null ? '' : '<div class="nd-m'+(ok==null ? ' n' : ok ? ' g' : ' r')+'"><i style="width:'+Math.round(m*100)+'%"></i></div>')+'</td>'; }
 /* порядок: сначала у кого больше невыполненных норм, потом — у кого больше сама нехватка; без данных — внизу */
 function nrDynBad(o){ var n = 0, s = 0, any = false; NR_DYN.forEach(function(b){ if(!b.m || o[b.k]==null || o.p[b.has]==null) return; any = true; if(!b.ok(o[b.k])){ n++; s += 1-Math.max(0, Math.min(1, b.m(o))); } }); return any ? n*10+s : -1; }
 function nrDynAll(mon){ var sc = nrScope(), P = nrShown(mon); if(!sc) return nrDynSec(mon, P, NR_DYN); var X = P.filter(function(p){ return p.dept==='all'; }); return nrDynSec(mon, P.filter(function(p){ return p.dept===sc; }), NR_DYN)+(X.length ? nrDynSec(mon, X, NR_DYN.filter(function(b){ return b.has!=='h'; }), 'Слушают оба отдела, поэтому в счёт '+tmDeptName(sc)+' не входят.') : ''); }
@@ -7023,7 +7035,7 @@ function plXLunch(wb, aoa, X, opt){ var parts = [];
 var PL_NAV = [['pl-week','Неделя: источники'],['pl-draft','Черновик'],['pl-resp','Смены и правила']];
 function plShell(){ var b = brand(); var d = tmDept();
   if(!/^pl-/.test(S.view||'') || !PL_NAV.some(function(n){ return n[0]===S.view; })) S.view = 'pl-week';
-  var side = '<nav class="side" aria-label="Разделы сбора 2С"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сбор 2С</small></div></div>'+tmModeSwitch()+
+  var side = '<nav class="side" aria-label="Разделы сбора 2С"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сбор 2С</small></div></div>'+tmModeSwitch()+sfBtn()+
     '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>'+
     '<div class="nav">'+PL_NAV.map(function(n){ return navItem(n[0], n[1]); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">А</div><div class="who"><b>Администратор</b><small>Полные права</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
@@ -7793,13 +7805,177 @@ Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, NRA, VAA, OPA, PLA,
 Object.assign(TMC, TMC2, TMC5, PLC);
 Object.assign(A, TMA); Object.assign(CHANGE, TMC);
 
+/* ---------- поиск по сайту (21.12) ----------
+   Условие пользователя: спрятанное не нужно вспоминать. Поле «Найти» в меню тренера и сопровождения: разделы, вкладки, свёрнутые блоки, сотрудники и стажёры.
+   Пустой запрос показывает карту всего сайта. НОВЫЙ РАЗДЕЛ, ВКЛАДКУ ИЛИ СВЁРНУТЫЙ БЛОК — ДОПИСАТЬ СЮДА.
+   Строка: [что, где, слова для поиска, раздел, состояние S.ui, цель на странице, кому].
+   Цель: 'd:ключ' — раскрыть <details data-keep-open="ключ">, 'h:текст' — заголовок, 'c:селектор'. Кому: a — администратор, f — администратор и наблюдатель, w — все, кроме наблюдателя, s — ответственный */
+var SF_TEAM = [
+  ['Сводка на сегодня','Сегодня','главная 2с сегодня показатели','tm-home'],
+  ['Что требует внимания','Сегодня','проблемы не записаны долги','tm-home',null,'c:.hm-a'],
+  ['Кто на сайте','Сегодня','онлайн вход заходил активность','tm-home',{onOpen:true},'h:Кто на сайте'],
+  ['Моя группа','Неделя','мои сотрудники недели','tm-my',{tmSub_my:'week'},'','s'],
+  ['Мои нормы','Неделя','часы недобор прослушка чаты штраф','tm-my',{tmSub_my:'norm'},'','s'],
+  ['График недели','Неделя → График','смены выходные отпуск больничный обед кто работает расписание','tm-sh'],
+  ['Группы недели','Неделя → Группы','распределить раздать автоматически кто за кем закреплён процент плана','tm-week'],
+  ['Кто ведёт стажировку на неделе','Неделя → Группы','тренеры норма 5 часов стажировка','tm-week',null,'d:wk-intern','a'],
+  ['План 2С','Неделя → План 2С','расписание встреч вторые стулья отменить удалить','tm-plan'],
+  ['Добавить 2С в план','Неделя → План 2С','новая встреча второй стул','tm-plan',null,'d:pl-add','a'],
+  ['Записать 2С','2С → Журнал','журнал второй стул новая запись дз','tm-2c',{tmSub_2c:'add'},'','w'],
+  ['Записи 2С','2С → Журнал','журнал история вторые стулья','tm-2c',{tmSub_2c:'list'}],
+  ['Сводка по проводящим','2С → Журнал','сколько провёл план журнал факт отчёт','tm-2c',{tmSub_2c:'sum'}],
+  ['Методичка 2С','2С → Методичка','как проводить второй стул правила обучение','tm-2t',{tmSub_st:'guide'}],
+  ['Результаты утреннего теста','2С → Методичка и тест','кто прошёл ошибки попытки','tm-2t',{tmSub_st:'res'},'','f'],
+  ['Редактор теста и методички','2С → Методичка и тест','изменить вопросы ответы','tm-2t',{tmSub_st:'ed'},'','a'],
+  ['Нормы ответственных','Качество → Нормы','факт часы плутос недобор прослушка чаты штраф','tm-norm',{tmSub_nr:'fact'}],
+  ['Динамика норм','Качество → Нормы','по неделям лучше хуже график','tm-norm',{tmSub_nr:'dyn'}],
+  ['План норм на неделю','Качество → Нормы','сколько часов по плану','tm-norm',{tmSub_nr:'plan'}],
+  ['Внести данные вручную','Качество → Нормы','плутос строки вставить чаты диалоги вычет комментарий','tm-norm',{tmSub_nr:'inp'},'','a'],
+  ['Нормы и состав','Качество → Нормы','изменить норму имя в плутосе нормативы качества прослушка добавить','tm-norm',{tmSub_nr:'set'},'','a'],
+  ['Как считаются нормы','Качество → Нормы','формула правила недобор','tm-norm',{tmSub_nr:'fact'},'d:nr-help'],
+  ['Оценка 2С','Качество → Оценка 2С','voice analyzer анализатор балл чек-лист','tm-q2',{tmSub_va:'who'}],
+  ['Оценка 2С по пунктам чек-листа','Качество → Оценка 2С','блоки слабые места','tm-q2',{tmSub_va:'blk'}],
+  ['Как считается оценка 2С','Качество → Оценка 2С','формула правила','tm-q2',{tmSub_va:'who'},'d:va-help'],
+  ['Оценка звонков','Качество → Оценка звонков','voice analyzer анализатор балл сотрудники','tm-ops',{tmSub_ops:'emp'}],
+  ['Криты','Качество → Оценка звонков','критические ошибки звонки','tm-ops',{tmSub_ops:'crit'}],
+  ['Прослушка','Качество → Оценка звонков','прослушано диалоги норма','tm-ops',{tmSub_ops:'chk'}],
+  ['Звонки без сотрудника','Качество → Оценка звонков','не совпали имена нет в сотрудниках','tm-ops',{tmSub_ops:'emp'},'d:op-unk','f'],
+  ['Сотрудники','Люди → Сотрудники','список команда проект статус уволен','tm-emp'],
+  ['Добавить сотрудника','Люди → Сотрудники','новый человек','tm-emp',null,'c:[data-act="tm-e-ed"][data-id="new"]','a'],
+  ['Проверить сотрудников','Люди → Сотрудники','требует внимания статус проект','tm-emp',null,'d:emp-issues','a'],
+  ['Практика стажёров','Люди → Практика','адаптация новички решение пятница тест','tm-ad',{tmSub_ad:'cur'}],
+  ['Архив практики','Люди → Практика','адаптация прошлые завершённые','tm-ad',{tmSub_ad:'arch'}],
+  ['Ротации','Люди → Ротации','перевод на проект софт хард тренер','tm-rot'],
+  ['Завершённые ротации','Люди → Ротации','прошлые архив','tm-rot',null,'d:rot-past'],
+  ['Как проходит ротация','Люди → Ротации','правила дни программа','tm-rot',null,'d:rot-help'],
+  ['Утренний тест: включить и кому','Настройка → Правила и списки','выключить блокировка выборочно ответственные','tm-set',{tmSub_set:'gen'},'h:Утренний тест','a'],
+  ['Нормы 2С в неделю, часов','Настройка → Правила и списки','тренер св рук','tm-set',{tmSub_set:'gen'},'h:Нормы 2С','a'],
+  ['Правила сопровождения','Настройка → Правила и списки','часы практика ротация','tm-set',{tmSub_set:'gen'},'h:Правила','a'],
+  ['Списки: проекты, статусы','Настройка → Правила и списки','справочник направления','tm-set',{tmSub_set:'gen'},'h:Списки','a'],
+  ['Ответственные и входы','Настройка → Ответственные','логин пароль доступ тренер св рук добавить','tm-set',{tmSub_set:'people'},'','a'],
+  ['Наблюдатели','Настройка → Ответственные','только просмотр руководитель доступ логин','tm-set',{tmSub_set:'people'},'h:Наблюдатели','a'],
+  ['Тесты практики и ротаций','Настройка → Тесты','вопросы какой тест где','tm-set',{tmSub_set:'tests'},'','a'],
+  ['Направления и программы ротаций','Настройка → Ротации','дни правила','tm-set',{tmSub_set:'rot'},'','a'],
+  ['Загрузка данных','Настройка → Загрузка данных','метабейс выгрузка файл excel процент плана график','tm-imp',null,'','a'],
+  ['Последние загрузки','Настройка → Загрузка данных','когда обновилось история','tm-imp',null,'h:Последние','a']];
+var SF_INT = [
+  ['Пульт руководителя','Пульт руководителя','сводка потоки конверсия отказы тренеры','t-pult'],
+  ['Воронка: где теряем людей','Пульт руководителя','отсев дни','t-pult',null,'h:Воронка'],
+  ['Прогноз набора','Пульт руководителя','сколько кандидатов','t-pult',null,'h:Прогноз'],
+  ['Стажёры и доступы','Стажёры и доступы','список логин группа','t-access'],
+  ['Новая группа','Стажёры и доступы','создать поток','t-access',{newGroup:true},'h:Новая группа','w'],
+  ['Новый стажёр','Стажёры и доступы','создать доступ логин пароль','t-access',null,'h:Новый стажёр','w'],
+  ['Новый пароль стажёру','Стажёры и доступы','сбросить восстановить возобновить','t-access',null,'h:Стажёры группы','w'],
+  ['Открыть материалы стажёрам','Стажёры и доступы','доступ день тема закрыть','t-access',null,'h:Доступ к материалам','w'],
+  ['Архив групп','Стажёры и доступы','завершённые прошлые потоки','t-access',{showArch:true}],
+  ['Светофор','Ход стажировки','риски отстают карточка','t-risk'],
+  ['Ведение презентации','Ход стажировки','слайды показать перерыв таймер','t-pres'],
+  ['Перекличка','Ход стажировки','присутствие отметить','t-roll'],
+  ['Журнал перекличек','Ход стажировки','посещаемость история excel выгрузить','t-roll',null,'h:Журнал перекличек'],
+  ['Критические ошибки','Ход стажировки','криты доступ вкладка','t-crit'],
+  ['Тренажёры','Ход стажировки','симулятор кредит звонок','t-sims'],
+  ['Баллы','Ход стажировки','начислить балл','t-points'],
+  ['Доска почёта','Ход стажировки','места номинации кубок сертификат','t-honor'],
+  ['Утренний отчёт','Отчёты и доступы','сообщение скопировать','t-morning',{mrKind:'am'},'','w'],
+  ['Вечерний отчёт','Отчёты и доступы','сообщение скопировать','t-morning',{mrKind:'pm'},'','w'],
+  ['Финальный отчёт','Отчёты и доступы','итоги потока','t-morning',{mrKind:'fin'},'','w'],
+  ['Запрос доступов','Отчёты и доступы','почта срм ксш шаблоны письмо','t-morning',{mrKind:'acc'},'','w'],
+  ['Результаты группы','Результаты','баллы тесты прогресс excel','t-results',{rmode:'group'}],
+  ['Сравнение групп','Результаты','все группы excel выгрузить','t-results',{rmode:'all'}],
+  ['Присутствие','Результаты','посещаемость','t-results',{rmode:'att'}],
+  ['Результаты стажёра','Результаты','отзыв карта excel','t-results',{rmode:'intern'}],
+  ['Ответы на опросы','Результаты','обратная связь анонимно excel','t-results',{rmode:'surveys'}],
+  ['Выгрузить стажировку в Excel','Результаты','отчёт скачать таблица выгрузка','t-results',{rmode:'group'},'c:[data-act="xl-track"]'],
+  ['План стажировки','Настройка','программа дни темы','t-settings',{st:'plan'},'','a'],
+  ['Презентации: изменить слайды','Настройка','загрузить слайд','t-settings',{st:'decks'},'','a'],
+  ['Тесты: изменить вопросы','Настройка','попытки проходной таймер','t-settings',{st:'tests'},'','a'],
+  ['Опросники: изменить','Настройка','вопросы анкета','t-settings',{st:'surveys'},'','a'],
+  ['Настройка тренажёров','Настройка','симулятор добавить','t-settings',{st:'sims'},'','a'],
+  ['База знаний','Настройка','статьи','t-settings',{st:'kb'},'','a'],
+  ['Список критических ошибок: изменить','Настройка','криты','t-settings',{st:'crit'},'','a'],
+  ['Структура компании','Настройка','люди контакты','t-settings',{st:'org'},'','a'],
+  ['Тренеры и итоги','Настройка','телеграм телефон тренера','t-settings',{st:'staff'},'','a'],
+  ['Вкладки и название кабинета','Настройка','скрыть вкладку стажёру','t-settings',{st:'tabs'},'','a'],
+  ['Импорт программы','Настройка','загрузить','t-settings',{st:'import'},'','a'],
+  ['История версий','Настройка','вернуть восстановить копия','t-settings',{st:'hist'},'','a']];
+var SF_PLAN = [
+  ['Источники недели','Разделы','собрать план загрузить метабейс','pl-week'],
+  ['Черновик плана 2С','Разделы','готовый план проверить отсутствия замены','pl-draft'],
+  ['Смены и правила сбора','Разделы','ответственные нормы','pl-resp']];
+var SF_MODE = {team:'Сопровождение', intern:'Стажировка', plan:'Сбор 2С'};
+function sfOk(){ return (S.role==='trainer' || S.role==='staff') && !S.fs && !mtNeed(); }
+function sfFree(){ return tmAdmin() || !tmMe(); }
+function sfWho(w){ var a = tmAdmin(), f = tmNavFull(); return !w || (w==='a' ? a : w==='f' ? f : w==='s' ? !f : !S.ro); }
+function sfNav(v){ return v==='tm-rot' ? tmDept()==='vz' || sfFree() : tmNavOk(v); }
+function sfAll(){ var out = []; var add = function(m, L){ L.forEach(function(x){ if(!sfWho(x[6]) || (m==='team' && !sfNav(x[3]))) return; out.push({id:m+':'+x[0], m:m, t:x[0], w:x[1], k:x[2], v:x[3], ui:x[4], to:x[5]}); }); };
+  add('team', SF_TEAM); if(S.role==='trainer'){ add('intern', SF_INT); if(tmAdmin()) add('plan', SF_PLAN); } return out; }
+function sfPeople(){ var out = []; var free = sfFree();
+  Object.keys(TM.emp).forEach(function(k){ var e = TM.emp[k], d = e.dept||'vz'; if(!e.name || (!free && d!==tmDept())) return; out.push({id:'e:'+k, m:'team', p:1, t:e.name, w:['Сотрудник', tmDeptName(d), e.project, e.status && e.status!=='Работает' ? e.status : ''].filter(Boolean).join(' · '), k:'', v:'tm-card', emp:k, d:d}); });
+  if(tmNavFull()) tmPeople().forEach(function(p){ if(p.active===false) return; out.push({id:'r:'+p.id, m:'team', p:1, t:p.name, w:'Ответственный · нормы недели', k:'', v:'tm-norm', ui:{tmSub_nr:'fact'}, op:'nr:'+p.id, to:'c:[data-act="op-x"][data-id="nr:'+p.id+'"]', d:p.dept==='kc' || p.dept==='vz' ? p.dept : ''}); });
+  if(S.role==='trainer') Object.keys(S.interns).forEach(function(k){ var i = S.interns[k], g = S.groups[i.groupId]; if(!i.name || !g) return; out.push({id:'i:'+k, m:'intern', p:1, t:i.name, w:'Стажёр · '+g.name, k:'', v:'t-intern', int:k, g:i.groupId}); });
+  return out; }
+function sfN(s){ return String(s||'').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim(); }
+/* слово запроса против слов строки: 0 — начало слова, 1 — та же основа («графики» и «график»), -1 — не подходит */
+function sfWord(q, W, pep){ var best = -1; W.forEach(function(w){ if(w.indexOf(q)===0){ best = 0; return; } if(best===0) return; var n = 0; while(n<q.length && n<w.length && q[n]===w[n]) n++; if(n>=Math.max(pep ? 5 : 4, q.length-2)) best = 1; }); return best; }
+function sfScore(x, Q){ var T = sfN(x.t).split(' '), K = sfN(x.w+' '+x.k).split(' '), s = 0;
+  for(var i=0;i<Q.length;i++){ var a = sfWord(Q[i], T, x.p), b = a===0 ? -1 : sfWord(Q[i], K, x.p); var v = a===0 ? 0 : b===0 ? 2 : a===1 ? 1 : b===1 ? 4 : -1; if(v<0) return -1; s += v; }
+  return s*10+(T[0].indexOf(Q[0])===0 ? 0 : 3); }
+/* запрос, набранный в английской раскладке: «uhfabr» — «график» */
+function sfRu(q){ var a = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", b = 'йцукенгшщзхъфывапролджэячсмитьбюё'; return String(q).toLowerCase().split('').map(function(c){ var i = a.indexOf(c); return i<0 ? c : b[i]; }).join(''); }
+function sfFind(q){ var run = function(t){ var Q = sfN(t).split(' ').filter(Boolean); if(!Q.length) return null; var cur = tmMode() || 'intern';
+    var pick = function(L, n){ return L.map(function(x, i){ return {x:x, s:sfScore(x, Q), i:i, c:x.m===cur ? 0 : 1}; }).filter(function(o){ return o.s>=0; }).sort(function(a, b){ return a.s-b.s || a.c-b.c || a.i-b.i; }).slice(0, n).map(function(o){ return o.x; }); };
+    return {a:pick(sfAll(), 8), p:sfN(t).length<2 ? [] : pick(sfPeople(), 8)}; };
+  var r = run(q); if((!r || (!r.a.length && !r.p.length)) && /[a-z\[\];',.`]/i.test(q)){ var r2 = run(sfRu(q)); if(r2 && (r2.a.length || r2.p.length)) return r2; } return r; }
+function sfMem(){ var L; try{ L = JSON.parse(localStorage.getItem('start-lk-sf') || '[]'); }catch(e){ L = []; } return Array.isArray(L) ? L : []; }
+function sfRecent(){ var by = {}; sfAll().forEach(function(x){ by[x.id] = x; }); return sfMem().map(function(id){ return by[id]; }).filter(Boolean).slice(0, 4); }
+function sfBtn(){ return '<button type="button" class="sf-b" data-act="sf-open" aria-label="Найти на сайте" title="Ctrl + K"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg><span>Найти</span></button>'; }
+function sfRow(x, map){ return '<button type="button" class="sf-r" data-act="sf-go" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(map ? '' : '<span>'+esc(x.p ? x.w : SF_MODE[x.m]+(x.w===x.t || x.m==='plan' ? '' : ' → '+x.w))+'</span>')+'</button>'; }
+function sfList(){ var r = sfFind((S.ui.sf||{}).q||''); var sec = function(h, L, map){ return L.length ? '<div class="sf-g"><h3>'+esc(h)+'</h3><div class="'+(map ? 'sf-m' : '')+'">'+L.map(function(x){ return sfRow(x, map); }).join('')+'</div></div>' : ''; };
+  if(r) return sec('Разделы', r.a)+sec('Люди', r.p) || '<p class="muted" style="margin:6px 0">Ничего не нашлось. Попробуйте другое слово или сотрите запрос: откроется список всего, что есть на сайте.</p>';
+  /* карта: режим → раздел → что внутри; сначала режим, в котором человек сейчас */
+  var A0 = sfAll(), cur = tmMode() || 'intern', out = sec('Недавно искали', sfRecent(), true);
+  ['team','intern','plan'].sort(function(a, b){ return (a===cur ? 0 : 1)-(b===cur ? 0 : 1); }).forEach(function(m){ var L = A0.filter(function(x){ return x.m===m; }); if(!L.length) return; var G = []; L.forEach(function(x){ var g = x.w.split(' → ')[0]; var o = G.filter(function(y){ return y.g===g; })[0]; if(!o) G.push(o = {g:g, L:[]}); o.L.push(x); });
+    out += '<h2 class="sf-h">'+esc(SF_MODE[m])+'</h2>'+G.map(function(o){ return sec(o.g, o.L, true); }).join(''); });
+  return out; }
+function sfView(){ return '<div class="modal-back sf" data-act="sf-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Найти на сайте"><div class="sf-top"><input id="sf-q" class="input" type="search" autocomplete="off" spellcheck="false" placeholder="Раздел, действие или фамилия" aria-label="Что найти" value="'+esc(S.ui.sf.q||'')+'"><button type="button" class="btn" data-act="sf-close">Закрыть</button></div><div id="sf-l" class="sf-l" data-keep-scroll>'+sfList()+'</div></div></div>'; }
+function sfClose(){ S.ui.sf = null; render(); var b = app.querySelector('.sf-b'); if(b) try{ b.focus({preventScroll:true}); }catch(e){} }
+function sfHit(to){ if(!to) return; var k = to.slice(0, 1), v = to.slice(2), el = null;
+  if(k==='d') el = Array.prototype.filter.call(app.querySelectorAll('main details[data-keep-open]'), function(x){ return x.getAttribute('data-keep-open')===v; })[0];
+  else if(k==='c') el = app.querySelector('main '+v);
+  else el = Array.prototype.filter.call(app.querySelectorAll('main h2,main h3'), function(x){ return x.textContent.trim().indexOf(v)===0; })[0];
+  if(!el) return; if(k==='d') el.open = true; var box = k==='h' ? el.closest('.card') || el : el; var y = box.getBoundingClientRect().top+window.pageYOffset-90;
+  window.scrollTo(0, Math.max(0, y)); box.classList.add('sf-hit'); setTimeout(function(){ box.classList.remove('sf-hit'); }, 2200); }
+function sfGo(id){ var x = sfAll().concat(sfPeople()).filter(function(o){ return o.id===id; })[0]; if(!x) return;
+  if(x.g && gDir(x.g)!==activeDir()){ if(Object.keys(S.dirty).some(function(k){ return S.dirty[k]; })){ toast('Сначала сохраните или отмените изменения в настройке'); return; } S.ui.dir = gDir(x.g); S.draft = {}; S.dirty = {}; S.ui.rsel = null; applyDir(); }
+  if(!x.p){ try{ localStorage.setItem('start-lk-sf', JSON.stringify([id].concat(sfMem().filter(function(y){ return y!==id; })).slice(0, 8))); }catch(e){} }
+  var from = S.view; if(S.role==='trainer' && tmMode()!==x.m) tmModeSet(x.m);
+  S.ui.sf = null; S.ui.navOpen = false; S.ui.modal = null; S.ui.confirm = null; S.ui.nrAll = S.ui.vaAll = false; S.view = x.v; if(x.ui) Object.assign(S.ui, x.ui);
+  var d = x.d || (x.v==='tm-rot' ? 'vz' : ''); if(d && sfFree()) S.ui.tmDept = d;
+  if(x.emp){ S.ui.tmCard = x.emp; S.ui.tmCardBack = /^tm-/.test(from||'') && from!=='tm-card' ? from : 'tm-emp'; }
+  if(x.int){ S.ui.gid = x.g; S.ui.cardIid = x.int; S.ui.cardBack = /^t-/.test(from||'') && from!=='t-intern' ? from : 't-risk'; delete S.form['card-note']; }
+  if(x.op){ S.ui.opX = Object.assign({}, S.ui.opX); S.ui.opX[x.op] = 1; }
+  render(); window.scrollTo(0, 0); sfHit(x.to); }
+Object.assign(A, {
+  'sf-open': function(){ if(!sfOk()) return; S.ui.sf = {q:''}; render(); var q = document.getElementById('sf-q'); if(q) q.focus(); },
+  'sf-close': sfClose, 'sf-bg': function(el, e){ if(e.target===el) sfClose(); },
+  'sf-go': function(el){ sfGo(el.dataset.id); }});
+document.addEventListener('input', function(e){ if(e.target.id!=='sf-q' || !S.ui.sf) return; S.ui.sf.q = e.target.value; var l = document.getElementById('sf-l'); if(l){ l.innerHTML = sfList(); l.scrollTop = 0; } });
+document.addEventListener('keydown', function(e){
+  if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code==='KeyK' && sfOk()){ e.preventDefault(); if(S.ui.sf) sfClose(); else A['sf-open'](); return; }
+  if(!S.ui.sf) return; if(e.key==='Escape'){ e.preventDefault(); sfClose(); return; }
+  var R = Array.prototype.slice.call(app.querySelectorAll('.sf-r')), q = document.getElementById('sf-q'), i = R.indexOf(document.activeElement);
+  if(e.key==='ArrowDown' && R.length){ e.preventDefault(); R[Math.min(R.length-1, i+1)].focus(); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); if(i>0) R[i-1].focus(); else if(q) q.focus(); }
+  else if(e.key==='Enter' && document.activeElement===q && R.length && sfFind(q.value)){ e.preventDefault(); sfGo(R[0].dataset.id); }
+  else if(e.key==='Tab'){ var F = Array.prototype.slice.call(app.querySelectorAll('.sf input,.sf button')), j = F.indexOf(document.activeElement); if(e.shiftKey ? j<=0 : j===F.length-1){ e.preventDefault(); F[e.shiftKey ? F.length-1 : 0].focus(); } } });
+
 /* ---------- режим просмотра: роль «Наблюдатель» (sql/12_viewer_role.sql) ----------
    Наблюдатель входит как тренер и видит стажировку и «Сопровождение», но ничего не меняет.
    1) Кнопки: работают только из списка RO_ACT (переходы, фильтры, раскрытие, выгрузки в Excel); остальные скрыты.
    2) Поля ввода выключены, кроме фильтров и переключателей из RO_CHG.
    3) Любая запись в базу (docs, rpc, картинки) останавливается ещё на сайте; база её тоже не примет (нет политик записи). */
 var RO_ACT = {};
-('nav nav-tg theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
+('nav nav-tg sf-open sf-close sf-bg sf-go theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
