@@ -1033,7 +1033,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22a3';
+var BUILD = '2026-12-22a4';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4848,6 +4848,7 @@ function tmShell(){
   if(S.view==='tm-guide' || S.view==='tm-mt'){ S.ui.tmSub_st = S.view==='tm-mt' ? 'res' : 'guide'; S.view = 'tm-2t'; }
   if(!/^tm-/.test(S.view||'') || !tmNavOk(S.view)) S.view = 'tm-home';
   if(S.view!=='tm-week' && S.view!=='tm-card') S.ui.twEdit = null;
+  if(S.view!=='tm-norm' && nrIsEd(S.ui.tmSub_nr)){ S.ui.tmSub_nr = S.ui.nrBack||'fact'; S.ui.nrAsk = false; } /* ушли из «Норм» — правка закрылась, набранное осталось */
   var deptSw = tmAdmin() || !me ? '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>' : '<p class="small" style="margin:0 0 12px;color:var(--side-muted)">Отдел: <b>'+esc(tmDeptName(d))+'</b></p>';
   var who = S.ro ? 'Наблюдатель' : me ? me.name : (tmAdmin() ? 'Администратор' : (S.role==='staff' ? 'Ответственный' : 'Тренер'));
   var roleTxt = S.ro ? 'Только просмотр' : tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
@@ -5937,7 +5938,7 @@ function tmNormView(sub){ var per0 = tmPer(), isW = tmIsW(per0), isM = tmIsM(per
       '<td style="min-width:170px"><b class="'+(pct!=null && pct<100?'bad-ink':'ok-ink')+'">план '+tmPct(pct)+'</b>'+(rep && pct>=100 ? ' '+tmChip('с повторами','warn') : '')+'<div class="small '+(lag>0?'bad-ink':'muted')+'">'+factLn+'</div></td>'+
       (isM ? MW.map(function(k){ var x = o.W.filter(function(y){ return y.w===k; })[0]; if(!x) return '<td><span class="muted">—</span></td>'; var low = x.past===x.n && x.used < x.norm-0.01; return '<td class="'+(low ? 'bad-ink' : '')+'">'+(x.past ? '' : '<span class="muted">')+tmFmtSum(Math.round(x.used*10)/10)+(x.past ? '' : '</span>')+'<div class="small muted">из '+tmFmtSum(Math.round(x.norm*10)/10)+'</div></td>'; }).join('') : !isW ? '' : per.map(function(x, i){ var low = i<5 && x.dt<t && norm && x.used < norm/5 - 0.01; return '<td class="'+(low?'bad-ink':'')+'">'+(x.dt<t ? tmFmtSum(Math.round(x.used*10)/10) : '<span class="muted">'+tmFmtSum(Math.round(x.plan*10)/10)+'</span>')+'</td>'; }).join(''))+'</tr>'; }).join(''); }; var MW = isM ? tmPerWeeks(per0) : []; var hdC = isM ? MW.map(function(k){ return '<th>'+tmPerCut(k, per0)+'</th>'; }) : isW ? days.map(function(dt, i){ return '<th>'+TM_DAYS[i]+' '+tmDM(dt)+'</th>'; }) : [];
   var rows = all ? ['vz','kc'].map(function(x){ return '<tr class="tt-t"><td colspan="'+(6+hdC.length)+'">'+tmDeptName(x)+'</td></tr>'+rowsOf(x); }).join('') : rowsOf(d);
-  return tmHead('План '+tmPw(per0, 2)+' · '+(all ? 'ВЗ и КЦ' : tmDeptName(d)), 'Норма 2С в неделю: тренер '+tmFmtSum(m.norms.trainer)+' ч (ведёт стажировку — '+tmFmtSum(m.norms.trainerIntern)+' ч), СВ '+tmFmtSum(m.norms.sv)+' ч, руководитель '+tmFmtSum(m.norms.ruk)+' ч. % нормы = (практика + ротация + 2С) / норма.', tmPerPick())+(sub||'')+
+  return tmHead('План '+tmPw(per0, 2)+' · '+(all ? 'ВЗ и КЦ' : tmDeptName(d)), 'Норма 2С в неделю: тренер '+tmFmtSum(m.norms.trainer)+' ч (ведёт стажировку — '+tmFmtSum(m.norms.trainerIntern)+' ч), СВ '+tmFmtSum(m.norms.sv)+' ч, руководитель '+tmFmtSum(m.norms.ruk)+' ч. % нормы = (практика + ротация + 2С) / норма.', nrHdR(tmPerPick(), false))+(sub||'')+
     '<section class="card flat"><div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Ответственный</th><th>Норма</th><th>Практика и ротация</th><th>Встреч в плане</th><th>2С по плану, ч</th><th>% нормы</th>'+hdC.join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(!isW && !rows ? '<p class="muted" style="margin:0">Плана 2С за '+tmPw(per0, 1)+' нет.</p>' : '')+
     (!isW ? '<p class="hint" style="margin:0">'+(isM ? 'Месяц — ровно с 1-го по последнее число, считаются только недели, где загружен план. Норма недели на стыке месяцев делится по рабочим дням. В столбцах недель — часы с практикой и ротацией: прошедшие дни по факту, будущие (серым) по плану. Красным — неделя прошла и часов меньше нормы.' : 'Норма на день — пятая часть недельной, в субботу и воскресенье её нет. За один день недобор — не нарушение: норма считается за неделю.')+' Факт — из выгрузки 3917, а если её нет — по журналу 2С.</p></section>' : '<p class="hint" style="margin:0">% нормы: «план» — вся неделя по плану; «факт» — только прошедшие дни (практика и ротация этих дней + 2С), «отстаёт» — сколько часов не добрано до плана на те же дни. «Повторов в день» — сколько раз ответственный стоит с одним человеком больше одного раза в день. Прошедшие дни — факт: из выгрузки «Проверка вторых стульев по графику», а если её нет — по записям в журнале. Будущие (серым) — по плану 2С. Красным — будний день прошёл и часов меньше нормы на день (норма недели / 5). Суббота и воскресенье идут в норму недели, но красным не отмечаются. Часы со стажёрами на практике и ротантами сюда не входят: они уже посчитаны в колонке «Практика и ротация» (практика: пн–вт весь день; ротация: пн–вт общее занятие '+tmFmtSum(m.rotFull)+' ч; ср–пт — по часу на каждого).</p></section>'); }
 
@@ -6161,16 +6162,22 @@ function nrSettings(){ var s = nrSet(); var P = nrShown(); var inp = function(id
   return '<section class="card"><h2>Нормы в неделю</h2><p class="hint" style="margin:0">Состав берётся из «Настройка» → «Ответственные и входы». «Имя в Плутосе и анализаторе» заполняйте, только если там человек записан иначе; несколько имён — через точку с запятой. Пустая норма — нормы нет. Изменение действует на все недели.</p><div class="table-wrap tt-w"><table class="nrt tt"><thead><tr><th>Ответственный</th><th>Имя в Плутосе<br>и анализаторе</th><th>2С, ч</th><th>Диалоги</th><th>Чаты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div class="row"><button class="btn" type="button" data-act="nr-x-add">Добавить прослушку</button><span class="small muted">Человек без часов 2С: только диалоги и чаты, в группы и план 2С не попадает.</span></div></section>'+
     '<section class="card"><h2>Нормативы качества</h2><div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-end">'+lm.map(function(x){ return tmFld(x[1], inp('nrl-'+x[0], s.lim[x[0]], x[1], ''), 190); }).join('')+'</div></section><div class="row"><button class="btn primary" type="button" data-act="nr-set-save">Сохранить нормы</button></div>'; }
+/* 22.12: правка («Внести данные», «Нормы и состав») спрятана под кнопку «Изменить», в разделе остаются только цифры. S.ui.nrBack — вкладка, куда вернёт «Готово» */
+function nrIsEd(t){ return t==='inp' || t==='set'; }
+function nrUnsaved(){ var K = Object.keys(S.form), has = function(re){ return K.some(function(k){ return re.test(k); }); }; return [String(S.form['nr-paste']||'').trim() || S.ui.nrPrev ? 'строки Плутоса' : '', has(/^nri-/) ? 'цифры недели' : '', has(/^nr[sl]-/) ? 'нормы и состав' : ''].filter(Boolean); }
+function nrEdBtn(ed){ if(!tmAdmin() || S.view!=='tm-norm') return ''; var u = nrUnsaved(); return '<button class="btn'+(ed ? ' primary' : '')+'" type="button" data-act="nr-edit"'+(u.length ? ' title="Не сохранено: '+esc(u.join(', '))+'"' : '')+'>'+(ed ? 'Готово' : 'Изменить')+(u.length ? ' •' : '')+'</button>'; }
+function nrHdR(pick, ed){ var b = nrEdBtn(ed); return b ? '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">'+pick+b+'</div>' : pick; }
+function nrAskBar(){ var u = nrUnsaved(); return S.ui.nrAsk && u.length ? '<section class="card" role="alert"><p style="margin:0"><b>Не сохранено: '+esc(u.join(', '))+'.</b> Чтобы записать, вернитесь и нажмите «Сохранить» или «Записать».</p><div class="row"><button class="btn primary" type="button" data-act="nr-stay">Вернуться</button><button class="btn" type="button" data-act="nr-drop">Выйти без сохранения</button></div></section>' : ''; }
 /* общий вход раздела: администратор и наблюдатель видят всех, ответственный — только себя */
 function tmNormsView(pre){ var full = tmNavFull(), adm = tmAdmin(); var me = tmMe();
-  var tabs = full ? [['fact','Факт'],['dyn','Динамика'],['plan','План']].concat(adm ? [['inp','Внести данные'],['set','Нормы и состав']] : []) : [['fact','Факт'],['plan','План']];
-  var tab = S.ui.tmSub_nr || 'fact'; if(!tabs.some(function(t){ return t[0]===tab; })) tab = 'fact'; var mon = tab==='inp' ? tmWeek() : tmPer();
+  var tabs = full ? [['fact','Факт'],['dyn','Динамика'],['plan','План']] : [['fact','Факт'],['plan','План']];
+  var tab = S.ui.tmSub_nr || 'fact', ed = full && adm && nrIsEd(tab); if(ed) tabs = [['inp','Внести данные'],['set','Нормы и состав']]; if(!tabs.some(function(t){ return t[0]===tab; })) tab = 'fact'; var mon = tab==='inp' ? tmWeek() : tmPer();
   if(!full && !me) return tmHead('Мои нормы', '')+(pre||'')+'<section class="card"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные и входы».</p></section>';
-  var sub = (pre||'')+(full ? '<div class="op-tb">'+tmSub('nr', tabs, tab)+nrSeg()+'</div>' : tmSub('nr', tabs, tab)); if(tab==='plan') return tmNormView(sub);
+  var sub = (pre||'')+(full ? '<div class="op-tb">'+tmSub('nr', tabs, tab)+nrSeg()+'</div>'+(ed ? nrAskBar() : '') : tmSub('nr', tabs, tab)); if(tab==='plan') return tmNormView(sub);
   var body = '';
   if(tab==='inp') body = nrInput(mon); else if(tab==='set') body = nrSettings(); else if(tab==='dyn') body = nrDynAll(mon); else if(full) body = nrFact(mon);
   else { var p = nrPeople(mon).filter(function(x){ return x.id===me.id; })[0]; body = p ? '<p class="small muted" style="margin:0">'+esc(nrLastTxt(mon))+'. Эти цифры видите только вы, администратор и наблюдатели.</p>'+nrCard(p, mon)+'<section class="card">'+nrHelp()+'</section>' : '<section class="card"><p style="margin:0">Вас нет в списке действующих ответственных.</p></section>'; }
-  return tmHead(full ? 'Нормы ответственных · '+(nrScope() ? tmDeptName(nrScope()) : 'ВЗ и КЦ') : 'Мои нормы', (tmIsM(mon) ? 'Месяц' : tmIsD(mon) ? 'День' : 'Неделя')+' по факту: часы из Плутоса, проверки из Voice Analyzer и меты', tab==='set' ? '' : tab==='inp' ? tmWeekPick() : tmPerPick())+sub+body; }
+  return tmHead(full ? 'Нормы ответственных · '+(nrScope() ? tmDeptName(nrScope()) : 'ВЗ и КЦ') : 'Мои нормы', ed ? 'Правка. Цифры приходят по расписанию сами, здесь — только то, что нужно внести или исправить вручную' : (tmIsM(mon) ? 'Месяц' : tmIsD(mon) ? 'День' : 'Неделя')+' по факту: часы из Плутоса, проверки из Voice Analyzer и меты', nrHdR(tab==='set' ? '' : tab==='inp' ? tmWeekPick() : tmPerPick(), ed))+sub+body; }
 function nrNum(v){ v = String(v==null ? '' : v).trim().replace(/\s/g, '').replace(',', '.').replace(/%$/, ''); if(v==='') return null; var n = Number(v); return isNaN(n) || n<0 ? NaN : n; }
 function nrSaveDocs(ch){ var ks = Object.keys(ch); S.ui.nrBusy = true; render(); return ks.reduce(function(p, k){ return p.then(function(){ return tmBackup('tmnr/'+k); }).then(function(){ return tmSave('tmnr/'+k, ch[k]); }); }, Promise.resolve()).then(function(){ S.ui.nrBusy = false; return ks.length; }, function(e){ S.ui.nrBusy = false; render(); throw e; }); }
 function nrSaveSet(doc){ return tmBackup('tmset/norms').then(function(){ return tmSave('tmset/norms', doc); }); }
@@ -6183,6 +6190,9 @@ window.tmNrDays = function(x, opt){ if(!tmAdmin()) return Promise.resolve('ну�
   if(!(opt||{}).write) return Promise.resolve(rep.join('\n')); return nrSaveDocs(ch).then(function(n){ render(); return 'записано, человек: '+n+'\n'+rep.join('\n'); }); };
 var NRA = {
   'nr-all': function(el){ S.ui[el.dataset.k==='vaAll' ? 'vaAll' : 'nrAll'] = el.dataset.v==='1'; render(); },
+  'nr-edit': function(){ if(!tmAdmin()) return; var t = S.ui.tmSub_nr||'fact'; if(!nrIsEd(t)){ S.ui.nrBack = t; S.ui.tmSub_nr = S.ui.nrEd||'inp'; } else { if(nrUnsaved().length){ S.ui.nrAsk = true; render(); window.scrollTo(0,0); return; } S.ui.nrEd = t; S.ui.tmSub_nr = S.ui.nrBack||'fact'; } S.ui.nrAsk = false; render(); window.scrollTo(0,0); },
+  'nr-stay': function(){ S.ui.nrAsk = false; render(); },
+  'nr-drop': function(){ S.ui.nrPrev = null; ['nri-','nrs-','nrl-','nra-','nr-paste'].forEach(tmClr); S.ui.nrAsk = false; S.ui.tmSub_nr = S.ui.nrBack||'fact'; render(); window.scrollTo(0,0); },
   'nr-day': function(el){ S.ui.nrDay = el.dataset.d || ''; render(); },
   'nr-parse': function(){ S.ui.nrPrev = nrParse(f('nr-paste', '')); render(); },
   'nr-cancel': function(){ S.ui.nrPrev = null; tmClr('nr-paste'); tmClr('nra-'); render(); },
@@ -6202,7 +6212,7 @@ var NRA = {
       var od = (TM.nr[k]||{}).days || {}, nd = clone(od), dd = false; tmWeekDays(mon).forEach(function(dt){ NR_DAYK.forEach(function(x){ var v = S.form[nrInId(mon, p.id, dt+'-'+x)]; if(v==null) return; var n = nrNum(v); if(n!==n){ bad.push(p.name+', '+tmDM(dt)); return; } var c = (nd[dt]||{})[x]; if(n===(c==null ? null : c)) return; dd = true; nd[dt] = nd[dt] || {}; if(n==null) delete nd[dt][x]; else nd[dt][x] = n; }); });
       if(dd) nrDaysToWeek(od, nd, nw);
       if(dif || dd){ ch[k] = TM.nr[k] ? clone(TM.nr[k]) : {mon:mon, pid:p.id}; ch[k].inp = nw; if(dd) ch[k].days = nd; } });
-    if(bad.length){ toast('Проверьте число: '+bad.slice(0, 3).join('; ')); return; } if(!Object.keys(ch).length){ toast('Изменений нет'); return; }
+    if(bad.length){ toast('Проверьте число: '+bad.slice(0, 3).join('; ')); return; } if(!Object.keys(ch).length){ tmClr('nri-'+mon); toast('Изменений нет'); render(); return; }
     nrSaveDocs(ch).then(function(n){ tmClr('nri-'+mon); toast('Сохранено, человек: '+n); render(); }, function(){}); },
   'nr-del': function(el){ var n = el.dataset.n; if(S.ui.nrDel!==n){ S.ui.nrDel = n; render(); return; } S.ui.nrDel = null; var k = (el.dataset.w || tmWeek())+'~'+el.dataset.id; if(!TM.nr[k]) return; var d = clone(TM.nr[k]); delete (d.rows||{})[n]; var ch = {}; ch[k] = d; nrSaveDocs(ch).then(function(){ toast('Запись убрана'); render(); }, function(){}); },
   'nr-x-add': function(){ var st = clone((TM.set||{}).norms || {}); st.extra = (st.extra||[]).concat([{id:uid('x'), name:'Новый человек', d:575, c:75}]); nrSaveSet(st).then(function(){ render(); }, function(){}); },
@@ -7872,8 +7882,8 @@ var SF_TEAM = [
   ['Нормы ответственных','Качество → Нормы','факт часы плутос недобор прослушка чаты штраф','tm-norm',{tmSub_nr:'fact'}],
   ['Динамика норм','Качество → Нормы','по неделям лучше хуже график','tm-norm',{tmSub_nr:'dyn'}],
   ['План норм на неделю','Качество → Нормы','сколько часов по плану','tm-norm',{tmSub_nr:'plan'}],
-  ['Внести данные вручную','Качество → Нормы','плутос строки вставить чаты диалоги вычет комментарий','tm-norm',{tmSub_nr:'inp'},'','a'],
-  ['Нормы и состав','Качество → Нормы','изменить норму имя в плутосе нормативы качества прослушка добавить','tm-norm',{tmSub_nr:'set'},'','a'],
+  ['Внести данные вручную','Качество → Нормы → Изменить','плутос строки вставить чаты диалоги вычет комментарий','tm-norm',{tmSub_nr:'inp'},'','a'],
+  ['Нормы и состав','Качество → Нормы → Изменить','изменить норму имя в плутосе нормативы качества прослушка добавить','tm-norm',{tmSub_nr:'set'},'','a'],
   ['Как считаются нормы','Качество → Нормы','формула правила недобор','tm-norm',{tmSub_nr:'fact'},'d:nr-help'],
   ['Оценка 2С','Качество → Оценка 2С','voice analyzer анализатор балл чек-лист','tm-q2',{tmSub_va:'who'}],
   ['Оценка 2С по пунктам чек-листа','Качество → Оценка 2С','блоки слабые места','tm-q2',{tmSub_va:'blk'}],
