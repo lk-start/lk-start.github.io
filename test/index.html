@@ -639,6 +639,7 @@ main pre{overflow-wrap:anywhere}
 .mp summary{cursor:pointer;list-style:none}.mp summary::-webkit-details-marker{display:none}.mp summary b{color:var(--accent-ink);font-weight:600;white-space:nowrap}.mp .mp-c,.mp[open] .mp-o{display:none}.mp[open] .mp-c{display:inline}.mp>p{margin-top:6px}
 .pl-l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-nm{flex:0 0 150px;font-size:var(--t2)}
 .in-mr td{border-top:0;padding-top:0}
+@media (max-width:820px){.acc-t{min-width:0}.acc-t th:nth-child(2),.acc-t td:nth-child(2){display:none}.acc-t td,.acc-t th{padding-inline:6px}}
 .pl-sc{overflow-x:auto;scrollbar-width:thin}.pl-nm{position:sticky;left:0;z-index:3;background:var(--surface);align-self:stretch}
 @media (max-width:820px){.pl-nm{flex-basis:118px}}
 @media (max-width:1500px){.tm2c-grid.pm .tm2c-plan{order:-1}}
@@ -1055,7 +1056,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22a9';
+var BUILD = '2026-12-22b1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2290,7 +2291,7 @@ function tAccessMain(){
   if(!g) return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(false))+newGroup;
   var list = internsOf(gid);
   var created = S.ui.created ? (S.ui.confirmWarn?'<p class="err" role="alert">В Supabase включено подтверждение почты — стажёр не сможет войти. Отключите «Confirm email» (Authentication → Sign In / Providers → Email).</p>':'')+'<div class="creds" data-copybox role="status"><b>Доступ для «'+esc(S.ui.created.name)+'» '+(S.ui.created.reset?'обновлён':'создан')+'</b><pre style="margin:0;font:600 15px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:all">Логин: '+esc(S.ui.created.login)+'\nПароль: '+esc(S.ui.created.pw)+'</pre><span class="small">Пароль показывается один раз. Передайте его стажёру.</span><div class="row"><button class="btn sm" type="button" data-act="copy" data-text="'+esc('Логин: '+S.ui.created.login+'\nПароль: '+S.ui.created.pw)+'">Копировать</button><button class="btn sm" type="button" data-act="creds-close">Скрыть</button></div></div>' : '';
-  var table = list.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Логин</th><th>Прогресс</th><th>Был в ЛК</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действия</span></th></tr></thead><tbody>'+rList(gid).map(function(i){
+  var table = list.length ? '<div class="table-wrap"><table class="acc-t"><thead><tr><th>Стажёр</th><th>Логин</th><th>Прогресс</th><th>Был в ЛК</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действия</span></th></tr></thead><tbody>'+rList(gid).map(function(i){
     var st = internStats(i.id); var seen = P(i.id).seen; var on = seen && Date.now()-seen < 120000;
     var del = S.ui.confirmDel===i.id; var sus = !!i.suspended; var mn = del || S.ui.inMenu===i.id;
     return '<tr'+(sus?' style="opacity:.6"':'')+'><td><b>'+esc(i.name)+'</b>'+(sus?' <span class="chip bad">приостановлен</span>':'')+'</td><td class="muted">'+esc(i.login)+'</td><td class="num">'+st.pct+'%'+(st.avg!=null?' · тесты '+st.avg+'%':'')+'</td><td style="'+(on?'color:var(--accent-ink);font-weight:600':(seen?'':'color:var(--danger);font-weight:600'))+'">'+ago(seen)+'</td><td style="text-align:right;white-space:nowrap"><button class="iconbtn'+(mn?' on':'')+'" type="button" data-act="in-menu" data-id="'+esc(i.id)+'" aria-expanded="'+mn+'" aria-label="Действия: '+esc(i.name)+'" title="Приостановить, новый пароль, удалить">⋯</button></td></tr>'+(!mn ? '' : '<tr class="in-mr"><td colspan="5"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">'+
