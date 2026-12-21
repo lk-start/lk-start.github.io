@@ -20,6 +20,8 @@ type Obj = Record<string, any>;
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const PAGE = 500; // больше анализатор за один запрос не отдаёт
 const BACK = 14; // за сколько дней до понедельника ищем звонки, которые проверили уже на этой неделе
+const MBACK = 31; // то же для месяца
+const KEEP = 100; // сколько дней храним свёртки: прошлый месяц пересчитывается до 14-го числа
 
 class ApiError extends Error {}
 async function va(path: string): Promise<Obj> {
@@ -204,7 +206,7 @@ async function pushWeek(db: any, mon: string, write: boolean) {
     else { rot("sv"); rep.push(await site.va({ mon, from: mon, to: last, u: ops.u + "/chairs/", list, time, no, ex }, { write })); }
   }
   // старые свёртки дней больше не нужны
-  if (write) await db.from("va_raw").delete().lt("day", add(kzToday(), -60));
+  if (write) await db.from("va_raw").delete().lt("day", add(kzToday(), -KEEP));
   rot("sd"); rep.push(await site.days({ mon, days: dlg }, { write })); rot("");
   if (write) rep.filter((s) => !/^записано/.test(s)).forEach((s) => log.push("ВНИМАНИЕ: " + s.split("\n")[0]));
   const lost = [...new Set(rep.join("\n").split("\n").filter((s) => /^не нашёл за|НЕ НАШЁЛ/.test(s)))];
@@ -215,12 +217,18 @@ async function pushWeek(db: any, mon: string, write: boolean) {
 // Месяц: те же правила, что у недели (tmOpsImport), только период — с 1-го числа. Время на звонок API не отдаёт.
 async function pushMonth(db: any, m: string, write: boolean) {
   const log: string[] = [], from = m + "-01", next = add(from, 31).slice(0, 7), end = add(next + "-01", -1) < kzToday() ? add(next + "-01", -1) : kzToday();
-  const { data: R, error } = await db.from("va_raw").select("day,data").gte("day", add(from, -BACK)).lte("day", end).order("day");
+  const { data: R, error } = await db.from("va_raw").select("day,data").gte("day", add(from, -MBACK)).lte("day", end).order("day");
   if (error) throw new ApiError("Не прочитал дни: " + error.message);
   const has = R.filter((r: Obj) => r.day >= from && r.data.n);
   if (!has.length) return { m, log: ["месяц пока пустой"] };
   const last = has[has.length - 1].day;
-  for (let d = add(from, -BACK); d <= last; d = add(d, 1)) if (!R.some((r: Obj) => r.day === d)) throw new ApiError("Нет дня " + d + ", месяц не загружен");
+  for (let d = add(from, -MBACK); d <= last; d = add(d, 1)) if (!R.some((r: Obj) => r.day === d)) throw new ApiError("Нет дня " + d + ", месяц не загружен");
+  // Чек-листы меняются: анализатор показывает только действующие блоки, поэтому блоки, которых в свежих звонках направления уже нет, убираем
+  const { data: fr, error: e1 } = await db.from("va_raw").select("day,mx:data->mx").order("day", { ascending: false }).limit(7);
+  if (e1) throw new ApiError("Не прочитал чек-листы: " + e1.message);
+  const live = new Set<string>(), dirs = new Set<string>();
+  fr.forEach((r: Obj) => Object.keys(r.mx || {}).forEach((k) => { live.add(k); dirs.add(k.split("|")[0]); }));
+  for (const r of R) for (const q of r.data.rows) if (dirs.has(q.de)) for (const b of Object.keys(q.b)) if (!live.has(q.de + "|" + b)) delete q.b[b];
   const site = makeSite(db, await readDocs(db, m + "-%")) as Obj, T = site.TM, P = site.nrPeople(m), at = Date.now();
   const weeks = (site.weeks(m) as string[]).filter((w) => w <= last), lw = weeks[weeks.length - 1];
   const kn = Object.assign({}, ...Object.values(T.op).map((d: any) => d.kn || {})), nm = Object.assign({}, ...Object.values(T.op).map((d: any) => d.nm || {}));
