@@ -998,7 +998,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21i';
+var BUILD = '2026-12-21j';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -3971,7 +3971,7 @@ var A = {
   'oc-goto': function(el){ S.ui.gid = el.dataset.g; S.view = 't-results'; render(); window.scrollTo(0,0); },
   'kb-slide': function(el){ var d = el.dataset.d, n = Number(el.dataset.n)||1; if(!deck(d)) return; S.view='pres'; S.ui.freeDeck = d; S.ui.slide = n; S.ui.unsynced = true; render(); window.scrollTo(0,0); },
   'app-reload': function(){ if(PBUSY || pendHas()){ flushProgress(); toast('Сохраняем ответы… нажмите ещё раз через пару секунд.'); return; } location.reload(); },
-  nav: function(el){ S.view = el.dataset.v; S.ui.modal=null; if(S.view==='pres'){ S.ui.unsynced=false; S.ui.freeDeck=null; S.ui.slide=1; presencePing(); } render(); window.scrollTo(0,0); },
+  nav: function(el){ S.view = el.dataset.v; S.ui.modal=null; S.ui.nrAll = S.ui.vaAll = false; if(S.view==='pres'){ S.ui.unsynced=false; S.ui.freeDeck=null; S.ui.slide=1; presencePing(); } render(); window.scrollTo(0,0); },
   logout: function(){ pendStore(); PEND = {iid:null, p:{}}; closePlayer(); S.role=null; S.ro=false; S.iid=null; S.ui={dayOpen:{}, edOpen:{}}; S.form={}; if(sb) sb.auth.signOut(); CACHE={}; LST.forEach(function(l){ l.fire(); }); render(); },
   'as-trainer': function(){ if(!S.canEdit) return; S.ui.trainerForm = true; S.ui.trErr = null; render(); setTimeout(function(){ var n = document.getElementById('tr-login'); if(n) n.focus(); }, 0); },
   'intern-suspend': function(el){
@@ -4782,7 +4782,7 @@ var TMA = {
     tmPatch(col+'/'+id, p); }
 };
 var TMC = {
-  'tm-dept': function(el){ S.ui.tmDept = el.value; S.ui.nrAll = false; try{ localStorage.setItem('start-lk-tmdept', el.value); }catch(e){} render(); }
+  'tm-dept': function(el){ S.ui.tmDept = el.value; S.ui.nrAll = S.ui.vaAll = false; S.ui.vaWho = null; try{ localStorage.setItem('start-lk-tmdept', el.value); }catch(e){} render(); }
 };
 
 /* ---------- Настройка (только администратор) ---------- */
@@ -5798,9 +5798,9 @@ function nrDid(doc){ doc = doc || {}; var i = doc.inp || {}, v = doc.va; return 
 function nrEnd(id){ var e = ['','','']; Object.keys(TM.nr).forEach(function(k){ var c = k.split('~'); if(c.length!==2 || c[1]!==id || c[0].length!==10) return; var y = nrDid(TM.nr[k]); if(c[0]>e[y]) e[y] = c[0]; }); return e[2] || e[1]; }
 function nrAt(p, w){ return p.end!=null && w>p.end ? Object.assign({}, p, {h:null, d:null, c:null}) : p; }
 /* чей показ (решение 21.12): отдел из переключателя слева, «Все» — по кнопке. Кто слушает оба отдела (dept 'all'), показан всегда, но в итог отдела не входит */
-function nrScope(){ return S.ui.nrAll ? '' : tmDept(); }
-function nrShown(mon){ var d = nrScope(); return nrPeople(mon).filter(function(p){ return (!d || p.dept===d || p.dept==='all') && !(p.end!=null && mon && tmPerWeeks(mon).every(function(w){ return w>p.end && !nrDid(TM.nr[w+'~'+p.id]); })); }); }
-function nrSeg(){ return '<div class="op-fl" role="group" aria-label="Чьи нормы показать">'+[['0',tmDeptName(tmDept())],['1','Все']].map(function(x){ var on = (x[0]==='1')===!!S.ui.nrAll; return '<button type="button" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" data-act="nr-all" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
+function nrScope(k){ return S.ui[k||'nrAll'] ? '' : tmDept(); }
+function nrShown(mon, k){ var d = nrScope(k); return nrPeople(mon).filter(function(p){ return (!d || p.dept===d || p.dept==='all') && !(p.end!=null && mon && tmPerWeeks(mon).every(function(w){ return w>p.end && !nrDid(TM.nr[w+'~'+p.id]); })); }); }
+function nrSeg(k){ k = k||'nrAll'; return '<div class="op-fl" role="group" aria-label="Какой отдел показать">'+[['0',tmDeptName(tmDept())],['1','Все']].map(function(x){ var on = (x[0]==='1')===!!S.ui[k]; return '<button type="button" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" data-act="nr-all" data-k="'+k+'" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
 function nrH(m){ if(m==null) return '—'; m = Math.round(m); return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2); }
 function nrN(v){ return v==null ? '—' : tmFmtSum(Math.round(v*100)/100); }
 /* 99,6% не показываем как 100%: норма не выполнена */
@@ -6004,7 +6004,7 @@ window.tmNrDays = function(x, opt){ if(!tmAdmin()) return Promise.resolve('ну�
     doc.inp = doc.inp || {}; nrDaysToWeek(od, nd, doc.inp); doc.days = nd; ch[k] = doc; rep.push(tmPName(r.id)+': '+NR_DAYK.map(function(q){ return q+' '+nrN(nrDaySum(nd, q))+'/'+nrN(doc.inp[q]==null ? null : doc.inp[q]); }).join(', ')); });
   if(!(opt||{}).write) return Promise.resolve(rep.join('\n')); return nrSaveDocs(ch).then(function(n){ render(); return 'записано, человек: '+n+'\n'+rep.join('\n'); }); };
 var NRA = {
-  'nr-all': function(el){ S.ui.nrAll = el.dataset.v==='1'; render(); },
+  'nr-all': function(el){ S.ui[el.dataset.k==='vaAll' ? 'vaAll' : 'nrAll'] = el.dataset.v==='1'; render(); },
   'nr-day': function(el){ S.ui.nrDay = el.dataset.d || ''; render(); },
   'nr-parse': function(){ S.ui.nrPrev = nrParse(f('nr-paste', '')); render(); },
   'nr-cancel': function(){ S.ui.nrPrev = null; tmClr('nr-paste'); tmClr('nra-'); render(); },
@@ -6098,8 +6098,6 @@ function ttCh(id, on, nm){ return '<td class="tt-c"><button type="button" class=
 function ttRow(id, nm, cells, dt, n, cls){ var on = !!(S.ui.opX||{})[id]; return '<tr class="tt-r'+(on ? ' open' : '')+(cls ? ' '+cls : '')+'" data-act="op-x" data-id="'+esc(id)+'">'+cells+ttCh(id, on, nm)+'</tr>'+(on ? '<tr class="tt-d"><td colspan="'+n+'"><div class="op-dt">'+dt()+'</div></td></tr>' : ''); }
 function ttAll(ids){ var o = S.ui.opX||{}, all = ids.length && ids.every(function(i){ return o[i]; }); return '<button type="button" class="linkbtn" data-act="op-xa" data-v="'+(all ? '' : ids.map(esc).join(' '))+'">'+(all ? 'Свернуть всех' : 'Раскрыть всех')+'</button>'; }
 /* фильтр-кнопки, можно выбрать несколько: V — [[ключ, название]] */
-function ttOn(k, V){ var o = (S.ui.opF||{})[k]||{}; return V.map(function(v){ return v[0]; }).filter(function(v){ return o[v]; }); }
-function ttFlt(k, V, al){ if(V.length<2) return ''; var on = ttOn(k, V); return '<div class="op-fl" role="group" aria-label="'+al+'">'+[['*','Все']].concat(V).map(function(x){ var y = x[0]==='*' ? !on.length : on.indexOf(x[0])>=0; return '<button type="button" class="'+(y ? 'on' : '')+'" aria-pressed="'+y+'" data-act="op-f" data-d="'+k+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'; }
 function ttWho(p, sub){ return '<div class="tt-who"><b>'+esc(p.name)+'</b><span class="small muted">'+esc(sub==null ? [p.role, p.proj].filter(Boolean).join(' · ') : sub)+'</span></div>'; }
 /* полоска «выполнено» с чёрточкой-средним */
 function ttBar(nm, v, m, tip){ var lo = m!=null && v<m; var w = function(x){ return Math.max(0, Math.min(100, x)); }; return '<span class="op-l" title="'+esc(nm+': '+v+'%'+(m!=null ? ', '+tip+' '+m+'%' : ''))+'"><span class="op-ln">'+esc(nm)+'</span><span class="op-bar'+(lo ? ' lo' : '')+'" role="img" aria-label="'+(m!=null ? tip+' '+m+'%' : '')+'"><i style="width:'+w(v)+'%"></i>'+(m!=null ? '<u style="left:'+w(m)+'%"></u>' : '')+'</span><b class="'+(lo ? 'bad-ink' : '')+'">'+v+'%</b></span>'; }
@@ -6108,8 +6106,8 @@ function vaPad(v){ return v==null ? '<span class="muted">—</span>' : '<b class
 /* пункты чек-листа человека от слабых к сильным; чёрточка — средний по всем, у кого тот же чек-лист */
 function vaBars(G, AG){ return G.map(function(g){ var a = AG.filter(function(q){ return q.t===g.t; })[0]; return '<div class="op-d"><h3>'+esc(vaClN(g))+(G.length>1 ? ' <span class="small muted">'+esc(g.t)+'</span>' : '')+'</h3>'+g.b.map(function(b, i){ return {t:b[0], v:vaPc(vaBlocks(g.m, i)), m:a ? vaPc(vaBlocks(a.m, i)) : null}; }).filter(function(x){ return x.v!=null; }).sort(function(x, y){ return x.v-y.v; }).map(function(x){ return ttBar(x.t, x.v, x.m, 'средний'); }).join('')+'</div>'; }).join(''); }
 /* все ответственные (19.12, вид «Ровные строки»): в строке — главное, пункты чек-листа и встречи — по нажатию */
-function vaAll(list, mon){ var lim = nrSet().lim, tab = S.ui.tmSub_va==='blk' ? 'blk' : 'who'; var V = ['vz','kc'].filter(function(d){ return list.some(function(r){ return r.p.dept===d; }); }).map(function(d){ return [d, tmDeptName(d)]; }); var on = ttOn('va', V), AG = vaGroups(list);
-  var L = list.filter(function(r){ return !on.length || on.indexOf(r.p.dept)>=0; }).map(function(r){ var G = vaGroups([r]); return {p:r.p, x:r.x, s:vaSum(r.x), G:G, w:vaWeak(G, 1)[0]}; }); var ms = [].concat.apply([], L.map(function(r){ return r.x.m; })), G = vaGroups(L), w3 = vaWeak(G, 3);
+function vaAll(list, mon){ var lim = nrSet().lim, tab = S.ui.tmSub_va==='blk' ? 'blk' : 'who'; var sc = nrScope('vaAll'), AG = vaGroups(list);
+  var L = list.map(function(r){ var G = vaGroups([r]); return {p:r.p, x:r.x, s:vaSum(r.x), G:G, w:vaWeak(G, 1)[0]}; }); var ms = [].concat.apply([], L.map(function(r){ return r.x.m; })), G = vaGroups(L), w3 = vaWeak(G, 3);
   var at = list.reduce(function(s, r){ return Math.max(s, r.x.at||0); }, 0), to = list.reduce(function(s, r){ return r.x.to>s ? r.x.to : s; }, '');
   var so = (S.ui.ttS||{}).va||''; L = ttSort(L, function(r){ return so==='cr' ? (r.s.n ? r.s.cr : null) : so==='sil' ? r.s.sil : so==='off' ? r.s.off : so==='n' ? r.s.n : r.s.score; }, !so || so==='n');
   var no = '<span class="muted">—</span>', rub = function(v, l){ return v==null ? no : '<span class="'+nrCl(nrMax(v, l))+'">'+nrPr(v)+'</span>'; };
@@ -6123,8 +6121,8 @@ function vaAll(list, mon){ var lim = nrSet().lim, tab = S.ui.tmSub_va==='blk' ? 
   var heat = G.map(function(g){ var line = function(M){ return g.b.map(function(b, i){ var v = vaPc(vaBlocks(M, i)); return '<td>'+(v==null ? no : '<b class="op-p '+vaHue(v)+'">'+v+'%</b>')+'</td>'; }).join(''); };
     var tr = L.filter(function(r){ return g.p[r.p.id]; }).map(function(r){ var M = g.p[r.p.id]; return '<tr><td>'+nm(r.p)+'</td><td>'+M.length+'</td><td>'+vaPad(vaAvg(M))+'</td>'+line(M)+'</tr>'; }).join('');
     return '<h2 style="margin:6px 0 0">'+esc(vaClN(g))+' <span class="small muted" style="font-weight:400">'+esc(g.t)+'</span></h2><div class="table-wrap tt-w"><table class="nrt va-t tt"><thead><tr><th>Ответственный</th><th>Встреч</th><th>Оценка</th>'+g.b.map(function(b){ return '<th>'+esc(b[0])+(b[1] ? ' *' : '')+'</th>'; }).join('')+'</tr></thead><tbody><tr class="tt-t"><td>Все</td><td>'+g.m.length+'</td><td>'+vaPad(vaAvg(g.m))+'</td>'+line(g.m)+'</tr>'+tr+'</tbody></table></div>'; }).join('');
-  var leg = '<p class="op-leg small muted" style="margin:4px 0 0"><span><b class="op-p va-ok">%</b> от 80%</span><span><b class="op-p va-mid">%</b> от 50%</span><span><b class="op-p va-bad">%</b> ниже 50%</span>'+(tab==='who' ? '<span>молчание до '+lim.sil+'%, не по теме до '+lim.off+'%</span><span><span class="op-bar lo"><i style="width:35%"></i><u style="left:70%"></u></span> выполнено, чёрточка — средний по всем</span>' : '<span>* обязательный пункт</span>')+'</p>';
-  return '<div class="op-tb">'+tmSub('va', [['who','Ответственные'],['blk','По пунктам чек-листа']], tab)+ttFlt('va', V, 'Отдел')+'</div><section class="card flat">'+sum+vaWeakTxt(w3, 'Слабее всего')+
+  var leg = '<p class="op-leg small muted" style="margin:4px 0 0"><span><b class="op-p va-ok">%</b> от 80%</span><span><b class="op-p va-mid">%</b> от 50%</span><span><b class="op-p va-bad">%</b> ниже 50%</span>'+(tab==='who' ? '<span>молчание до '+lim.sil+'%, не по теме до '+lim.off+'%</span><span><span class="op-bar lo"><i style="width:35%"></i><u style="left:70%"></u></span> выполнено, чёрточка — средний по '+(sc ? 'отделу '+tmDeptName(sc) : 'всем')+'</span>' : '<span>* обязательный пункт</span>')+'</p>';
+  return '<section class="card flat">'+sum+vaWeakTxt(w3, 'Слабее всего')+
     (tab==='who' ? '<div class="table-wrap tt-w"><table class="tt tt-m">'+hd+'<tbody>'+rows+'</tbody></table></div>' : heat || '<p class="muted" style="margin:0">Оценённых встреч нет.</p>')+leg+
     '<p class="hint" style="margin:0">Voice Analyzer: записи по '+tmDM(to)+', загружено '+esc(vaAt(at))+'. '+(tab==='who' ? 'Нажмите на строку — откроются пункты чек-листа от слабых к сильным и встречи. Нажмите на название столбца — порядок изменится.' : 'Нажмите на фамилию — откроется карточка со всеми встречами.')+'</p>'+vaHelp()+'</section>'; }
 function vaAt(ms){ if(!ms) return '—'; var d = new Date(ms+5*3600000); var z = function(n){ return ('0'+n).slice(-2); }; return z(d.getUTCDate())+'.'+z(d.getUTCMonth()+1)+' в '+z(d.getUTCHours())+':'+z(d.getUTCMinutes())+' (КЗ)'; }
@@ -6160,14 +6158,15 @@ function vaMeet(p, mon, x, m){ mon = m.wk || mon; var T = vaText(mon+'~'+p.id); 
     body = (d.q||[]).map(function(q){ return '<p class="small" style="margin:0"><b>'+esc(q[0])+':</b> '+esc(q[1])+'</p>'; }).join('')+ul('Критичные замечания', d.c, 'bad-ink')+'<div class="va-n">'+ul('Зоны роста', d.z)+ul('Рекомендации', d.k)+ul('Сильные стороны', d.g)+ul('Стоит переслушать', d.l)+'</div>'+
       '<div class="table-wrap tt-w"><table class="va-r tt tt-m"><thead><tr><th>Пункт</th><th>Оценка</th><th>Что сделал ответственный</th><th>Комментарий</th></tr></thead><tbody>'+cl.b.map(function(b, i){ var y = m.b[i], r = (d.r||[])[i] || []; return '<tr><td><b>'+esc(b[0])+'</b>'+(b[1] ? ' *' : '')+'</td><td class="'+vaMark(y)+'">'+(y==null ? 'не применимо' : y>=1 ? 'зачтено' : y>0 ? 'частично' : 'не зачтено')+'</td><td>'+esc(r[0]||'—')+'</td><td>'+esc(r[1]||'—')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }
   return '<div class="op-dt" id="va-meet">'+hd+body+'</div>'; }
-function vaView(){ var full = tmNavFull(), me = tmMe(), mon = tmPer(); var head = tmHead(full ? 'Оценка 2С' : 'Моя оценка 2С', 'Разбор записей вторых стульев из Voice Analyzer', tmPerPick());
+function vaView(){ var full = tmNavFull(), me = tmMe(), mon = tmPer(); var sc = nrScope('vaAll'); var head = tmHead(full ? 'Оценка 2С · '+(sc ? tmDeptName(sc) : 'ВЗ и КЦ') : 'Моя оценка 2С', 'Разбор записей вторых стульев из Voice Analyzer', tmPerPick());
   if(!full && !me) return head+'<section class="card"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные и входы».</p></section>';
   var P = nrPeople(mon).filter(function(p){ return p.h!=null; });
   if(!full){ var p = P.filter(function(q){ return q.id===me.id; })[0]; return head+'<p class="small muted" style="margin:0">Эти данные видите только вы, администратор и наблюдатели.</p>'+(p ? vaCard(p, mon)+'<section class="card">'+vaHelp()+'</section>' : '<section class="card"><p style="margin:0">Вас нет в списке действующих ответственных.</p></section>'); }
-  var list = P.map(function(q){ return {p:q, x:vaPer(mon, q.id)}; }).filter(function(r){ return r.x; });
-  if(!list.length) return head+'<section class="card"><p class="small muted" style="margin:0">Данных Voice Analyzer за '+(tmIsM(mon) ? 'этот месяц' : 'эту неделю')+' ещё нет.</p></section>';
+  var list = nrShown(mon, 'vaAll').filter(function(q){ return q.h!=null; }).map(function(q){ return {p:q, x:vaPer(mon, q.id)}; }).filter(function(r){ return r.x; });
+  var tb = '<div class="op-tb">'+tmSub('va', [['who','Ответственные'],['blk','По пунктам чек-листа']], S.ui.tmSub_va==='blk' ? 'blk' : 'who')+nrSeg('vaAll')+'</div>';
+  if(!list.length) return head+tb+'<section class="card"><p class="small muted" style="margin:0">Данных Voice Analyzer за '+(tmIsM(mon) ? 'этот месяц' : 'эту неделю')+(sc ? ' по отделу '+tmDeptName(sc) : '')+' ещё нет.</p></section>';
   var sel = list.filter(function(r){ return r.p.id===S.ui.vaWho; })[0];
-  return head+(sel ? '<div><button class="btn sm" type="button" data-act="va-who" data-id="'+esc(sel.p.id)+'">← Все ответственные</button></div>'+vaCard(sel.p, mon) : vaAll(list, mon)); }
+  return head+(sel ? '<div><button class="btn sm" type="button" data-act="va-who" data-id="'+esc(sel.p.id)+'">← Все ответственные</button></div>'+vaCard(sel.p, mon) : tb+vaAll(list, mon)); }
 /* загрузка данных, которые Claude собирает со страниц анализатора: tmVaImport(данные) — проверка, tmVaImport(данные, {write:true}) — запись.
    opt.names: {«имя в анализаторе»: id ответственного} — запоминается в «Нормы и состав» рядом с именем в Плутосе */
 window.tmVaImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Promise.resolve('нужны права администратора'); if(!x || !x.mon || tmMon(x.mon)!==x.mon || !(x.list||[]).length) return Promise.resolve('нет данных: нужны mon (понедельник) и list');
