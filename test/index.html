@@ -503,7 +503,7 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
-.check input{width:18px;height:18px;accent-color:var(--accent)}
+.check input{width:18px;height:18px;accent-color:var(--accent)}.mt-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px 18px}.mt-w input{flex:none}
 
 .fsx{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
 .fsx[hidden]{display:none}
@@ -1008,7 +1008,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21u';
+var BUILD = '2026-12-21v';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4843,8 +4843,7 @@ function tmSetGen(){ var m = tmMain(); var n = m.norms;
   /* список с замком: системные значения — чипами, ниже — только свои (решение 14.12) */
   var linesL = function(id, sys, arr, lbl, rows){ var lo = sys.map(function(s){ return s.toLowerCase(); }); var own = (arr||[]).filter(function(x){ return lo.indexOf(String(x).toLowerCase())<0; });
     return '<div class="field" style="flex:1 1 220px;min-width:0">'+esc(lbl)+'<div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0" title="Системные значения: на них опираются раздача, план 2С и проверки. Их нельзя удалить или переименовать.">'+sys.map(function(s){ return tmChip('🔒 '+s); }).join('')+'</div>'+tmTa(id, own.join('\n'), 'свои — по одному в строке', rows||3)+'</div>'; };
-  var mtOnNow = mtOn();
-  return '<section class="card" aria-labelledby="h-mt-sw"><div class="row" style="gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div class="stack" style="gap:4px;min-width:0;flex:1 1 320px"><h2 id="h-mt-sw" style="margin:0">Утренний тест по 2С</h2><p class="small muted" style="margin:0">'+(mtOnNow ? '<b style="color:var(--accent-ink)">Включён.</b> Ответственные в «Сопровождении» каждое утро читают материал и проходят тест, только потом открывается кабинет.' : '<b>Выключен.</b> Ответственные заходят в кабинет без материала и теста.')+'</p></div><button class="btn'+(mtOnNow?' outline':' primary')+'" type="button" data-act="tm-mt-toggle" aria-pressed="'+mtOnNow+'">'+(mtOnNow ? 'Выключить тест' : 'Включить тест всем')+'</button></div></section>'+
+  return mtCard()+
     '<section class="card"><h2>Нормы 2С в неделю, часов</h2><div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-end">'+num('ts-n-tr', n.trainer, 'Тренер')+num('ts-n-ti', n.trainerIntern, 'Тренер, который ведёт стажировку')+num('ts-n-sv', n.sv, 'СВ')+num('ts-n-ruk', n.ruk, 'Руководитель')+'</div>'+
     '<p class="hint" style="margin:0">Часы со стажёрами на практике идут в норму: пн–вт по '+tmFmtSum(m.adFull)+' ч на всю группу ответственного, ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого стажёра. Ротация: пн–вт общее занятие по '+tmFmtSum(m.rotFull)+' ч в день (в свободное время тренера, когда все ротанты на смене; остальное время — 2С), ср–пт по '+tmFmtSum(m.adShort)+' ч на каждого ротанта.</p>'+
     '<div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-end">'+num('ts-adf', m.adFull, 'Практика пн–вт, ч в день')+num('ts-ads', m.adShort, 'Практика и ротация ср–пт, ч на человека')+num('ts-rotf', m.rotFull, 'Ротация пн–вт, общее занятие, ч в день')+num('ts-slot', m.slot, 'Длина 2С, минут')+'</div></section>'+
@@ -5205,7 +5204,8 @@ var TMC2 = {
   'tm-rr': function(){ render(); },
   'tm-w-resp': function(el){ var p = {rows:{}}; p.rows[el.dataset.id] = {resp:el.value}; tmWkPatch(p); },
   'tm-w-cat': function(el){ var p = {rows:{}}; p.rows[el.dataset.id] = {cat:el.value}; tmWkPatch(p); },
-  'tm-w-intern': function(el){ var p = {intern:{}}; p.intern[el.dataset.id] = el.checked; tmWkPatch(p); }
+  'tm-w-intern': function(el){ var p = {intern:{}}; p.intern[el.dataset.id] = el.checked; tmWkPatch(p); },
+  'tm-mt-who': function(el){ var id = el.dataset.id, v = el.checked; mtPut(mtPpl().map(function(p){ return p.id; }).filter(function(x){ return x===id ? v : mtFor(x); })); }
 };
 
 /* ---------- Практика (неделя после стажировки) ---------- */
@@ -7436,12 +7436,29 @@ function mtDay(pid, dt){ var r = TM.mt[pid]; return (r && r.days && r.days[dt]) 
 function mtDone(pid, dt){ var d = mtDay(pid, dt); if(d && d.done) return true; var l = mtLoc(pid, dt); return !!(l && l.done); }
 /* кому сейчас нужен тест: ответственный (СВ, рук, тренер), привязанный к своему входу; не администратор и не наблюдатель.
    'wait' — ещё грузятся данные (не дольше 10 секунд, чтобы сбой загрузки не запер кабинет).
-   17.12: только в развилке «Сопровождение» (тренеру в «Стажировке» тест не нужен) и только когда тест включён в Настройке (tmset/main.mtOn) */
-function mtOn(){ var m = (TM.set||{}).main || {}; return m.mtOn !== false; }
+   17.12: только в развилке «Сопровождение» (тренеру в «Стажировке» тест не нужен) и только когда тест включён в Настройке этому человеку (mtFor) */
+function mtOn(){ return mtCfg().on; }
+/* 21.12: тест можно включить выборочно. tmset/main: mtOn — включён ли вообще; mtWho — null (все, и новые тоже) или список id, кому включён;
+   mtLog — [{d: дата, on, who}] с какого дня что действовало, чтобы в «Результатах» за прошлые дни не считать пропуском тех, у кого тест был выключен */
+var MT_P = null, MT_T = 0;
+function mtCfg(){ if(MT_P) return MT_P; var m = (TM.set||{}).main || {}; return {on:m.mtOn!==false, who:Array.isArray(m.mtWho) ? m.mtWho : null}; }
+function mtFor(id, dt){ var c = mtCfg(); if(dt){ var L = (((TM.set||{}).main||{}).mtLog||[]).filter(function(x){ return x.d<=dt; }); if(L.length) c = L[L.length-1]; } return !!c.on && (!c.who || c.who.indexOf(id)>=0); }
+/* кому вообще ставится замок: работают и есть вход */
+function mtPpl(){ var self = tmMe(); return tmPeople().filter(function(p){ return p.active!==false && p.login && !(self && p.id===self.id); }).sort(function(a,b){ return (a.dept==='kc')-(b.dept==='kc') || String(a.name).localeCompare(String(b.name), 'ru'); }); }
+/* галочки сохраняются сами; несколько нажатий подряд — одной записью */
+function mtPut(ids){ if(!tmAdmin()) return; var all = mtPpl(); ids = all.map(function(p){ return p.id; }).filter(function(id){ return ids.indexOf(id)>=0; }); MT_P = {on:ids.length>0, who:!ids.length || ids.length===all.length ? null : ids}; render(); clearTimeout(MT_T);
+  MT_T = setTimeout(function(){ var c = MT_P; if(!c) return; var m = (TM.set||{}).main || {}, L = (m.mtLog||[]).slice(), dt = tmToday(); if(!L.length) L.push({d:'', on:m.mtOn!==false, who:Array.isArray(m.mtWho) ? m.mtWho : null}); L = L.filter(function(x){ return x.d!==dt; }).concat([{d:dt, on:c.on, who:c.who}]); if(L.length>80) L = L.slice(-80);
+    var end = function(msg){ if(MT_P===c) MT_P = null; toast(msg); render(); }; tmSaveMain({mtOn:c.on, mtWho:c.who, mtLog:L}).then(function(){ end(!c.on ? 'Утренний тест выключен у всех' : !c.who ? 'Утренний тест включён всем' : 'Утренний тест включён: '+c.who.length+' из '+all.length); }, function(){ end('Не сохранилось, попробуйте ещё раз'); }); }, 700); }
+function mtCard(){ var P = mtPpl(), on = P.filter(function(p){ return mtFor(p.id); }).length, c = mtCfg(), off = tmPeople().filter(function(p){ return p.active!==false && !p.login; }).length;
+  var grp = [['vz','ВЗ'],['kc','КЦ'],['','ВЗ и КЦ']].map(function(g){ var L = P.filter(function(p){ return g[0] ? p.dept===g[0] : p.dept!=='vz' && p.dept!=='kc'; }); if(!L.length) return '';
+    return '<div class="stack" style="gap:8px"><span class="small muted">'+g[1]+'</span><div class="mt-w">'+L.map(function(p){ return '<label class="check"><input type="checkbox" data-act-change="tm-mt-who" data-id="'+esc(p.id)+'"'+(mtFor(p.id) ? ' checked' : '')+'><span>'+esc(p.name)+' <span class="small muted">'+esc(TM_ROLES[p.role]||'')+'</span></span></label>'; }).join('')+'</div></div>'; }).join('');
+  return '<section class="card" aria-labelledby="h-mt-sw"><div class="row" style="gap:12px 16px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div class="stack" style="gap:4px;min-width:0;flex:1 1 320px"><h2 id="h-mt-sw" style="margin:0">Утренний тест по 2С</h2><p class="small muted" style="margin:0"><b>'+(!P.length ? 'Ни у кого нет входа' : !on ? 'Выключен у всех' : on===P.length ? 'Включён всем' : 'Включён у '+on+' из '+P.length)+'.</b> Кому включён, те утром в «Сопровождении» читают материал и проходят тест, только потом открывается кабинет.</p></div>'+
+    (P.length ? '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="tm-mt-all" data-v="1"'+(on===P.length ? ' disabled' : '')+'>Включить всем</button><button class="btn sm" type="button" data-act="tm-mt-all" data-v=""'+(!on ? ' disabled' : '')+'>Выключить всем</button></div>' : '')+'</div>'+grp+
+    '<p class="hint" style="margin:0">Галочки сохраняются сразу и действуют с этой минуты. '+(c.on && !c.who ? 'Новым ответственным тест включится сам.' : 'Новым ответственным тест сам не включится, отметьте их здесь.')+(off ? ' Без входа тест не ставится: таких '+off+'.' : '')+'</p></section>'; }
 function mtNeed(){ if(S.ro || S.adm || (S.role!=='staff' && S.role!=='trainer')) return null;
   if(S.role==='trainer' && tmMode()!=='team') return null;
   if(!S.loaded.tmset || !S.loaded.tmmt){ if(!S.mtW0) S.mtW0 = Date.now(); if(Date.now()-S.mtW0 < 10000){ setTimeout(function(){ schedule(); }, 1000); return 'wait'; } }
-  if(!S.loaded.tmset || !mtOn() || !mtQs().length) return null; var me = tmMe(); if(!me) return null; return mtDone(me.id, tmToday()) ? null : me; }
+  if(!S.loaded.tmset || !mtOn() || !mtQs().length) return null; var me = tmMe(); if(!me || !mtFor(me.id)) return null; return mtDone(me.id, tmToday()) ? null : me; }
 function mtSave(pid, dt, rec){ var cur = clone(TM.mt[pid] || {}); var me = tmPerson(pid); cur.name = me ? me.name : (cur.name||''); cur.days = cur.days || {};
   cur.days[dt] = rec; var lim = tmAdd(dt, -120); Object.keys(cur.days).forEach(function(k){ if(k < lim) delete cur.days[k]; });
   TM.mt[pid] = cur; return tmSave('tmmt/'+pid, cur).catch(function(){}); }
@@ -7523,7 +7540,7 @@ var MT_LET = 'АБВГДЕ', MT_OMAX = 6;
 function mtWaitScreen(){ return '<div class="login"><div class="login-card"><p class="muted" style="margin:0">Загружаем кабинет…</p></div></div>'; }
 var MTA = {
   'mt-ack': function(el){ S.mtAck = !!el.checked; render(); },
-  'tm-mt-toggle': function(){ if(!tmAdmin()) return; var on = !mtOn(); tmSaveMain({mtOn:on}).then(function(){ toast(on ? 'Утренний тест включён для всех ответственных' : 'Утренний тест выключен'); render(); }); },
+  'tm-mt-all': function(el){ mtPut(el.dataset.v ? mtPpl().map(function(p){ return p.id; }) : []); },
   'mt-start': function(){ var me = mtNeed(); if(!me || me==='wait' || !S.mtAck) return; var dt = tmToday();
     /* попытка забирает с собой копию вопросов, их номера и версию */
     var st = {list:[], perm:{}, qs:{}, nn:{}, rev:mtRev(), i:0, ans:{}, round:1, start:Date.now(), phase:'q'};
@@ -7561,22 +7578,22 @@ function tmStudyView(){ var tab = tmStudyTab();
 function tmMtPer(tabs, per, ppl){ var isM = tmIsM(per), t = tmToday(); var days = tmPerDays(per).filter(function(x){ return x<=t; }); var cnt = {}, nF = 0;
   var R = ppl.map(function(p){ var o = {p:p, n:0, ok:0, of:0, rep:0, d:{}}; days.forEach(function(x){ var r = mtDay(p.id, x); if(!r) return; o.d[x] = r; if(r.done){ o.n++; o.rep += Math.max(0, (r.rounds||1)-1); } if(r.first){ nF++; o.ok += r.first.ok; o.of += r.first.total; } mtDayErr(r).forEach(function(q){ var k = q.id+'|'+q.q; (cnt[k] = cnt[k]||{q:q, c:0}).c++; }); }); o.pc = o.of ? Math.round(o.ok/o.of*100) : null; return o; });
   var used = days.filter(function(x){ return R.some(function(o){ return o.d[x]; }); });
-  var rows = R.map(function(o){ return '<tr><td><b>'+esc(o.p.name)+'</b><br><span class="small muted">'+esc(tmDeptName(o.p.dept))+' · '+esc(TM_ROLES[o.p.role]||'')+'</span></td><td><b>'+o.n+'</b> <span class="small muted">из '+used.length+'</span></td><td>'+(o.pc==null ? '—' : '<b>'+o.pc+'%</b>')+'</td><td>'+(o.n ? o.rep : '—')+'</td>'+(isM ? '' : used.map(function(x){ var r = o.d[x]; return '<td>'+(!r ? '<span class="muted">—</span>' : !r.done ? tmChip('проходит', 'warn') : '<span class="ok-ink">✔</span>'+(r.first ? ' '+r.first.ok+'/'+r.first.total : ''))+'</td>'; }).join(''))+'</tr>'; }).join('');
+  R.forEach(function(o){ o.nd = used.filter(function(x){ return o.d[x] || mtFor(o.p.id, x); }).length; });
+  var rows = R.map(function(o){ return '<tr><td><b>'+esc(o.p.name)+'</b><br><span class="small muted">'+esc(tmDeptName(o.p.dept))+' · '+esc(TM_ROLES[o.p.role]||'')+'</span></td><td>'+(o.nd ? '<b>'+o.n+'</b> <span class="small muted">из '+o.nd+'</span>' : '<span class="muted">тест выключен</span>')+'</td><td>'+(o.pc==null ? '—' : '<b>'+o.pc+'%</b>')+'</td><td>'+(o.n ? o.rep : '—')+'</td>'+(isM ? '' : used.map(function(x){ var r = o.d[x]; return '<td>'+(!r ? '<span class="muted">'+(mtFor(o.p.id, x) ? '—' : 'выкл.')+'</span>' : !r.done ? tmChip('проходит', 'warn') : '<span class="ok-ink">✔</span>'+(r.first ? ' '+r.first.ok+'/'+r.first.total : ''))+'</td>'; }).join(''))+'</tr>'; }).join('');
   var top = Object.keys(cnt).map(function(k){ return cnt[k]; }).sort(function(a,b){ return b.c-a.c || a.q.n-b.q.n; }).slice(0, 5);
-  return '<section class="card flat">'+(!used.length ? '<p class="muted" style="margin:0">За '+tmPw(per, 1)+' тест никто не проходил.</p>' : '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Ответственный</th><th>Дней пройдено</th><th>Верно с первого раза</th><th>Повторов</th>'+(isM ? '' : used.map(function(x){ return '<th>'+tmDayT(x)+'</th>'; }).join(''))+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint" style="margin:0">Считаются дни, когда тест проходил хотя бы один человек. Выходной ответственного отдельно не отмечен, поэтому меньше дней — не всегда пропуск. Ошибки одного дня — в режиме «День».</p>')+'</section>'+
+  return '<section class="card flat">'+(!used.length ? '<p class="muted" style="margin:0">За '+tmPw(per, 1)+' тест никто не проходил.</p>' : '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Ответственный</th><th>Дней пройдено</th><th>Верно с первого раза</th><th>Повторов</th>'+(isM ? '' : used.map(function(x){ return '<th>'+tmDayT(x)+'</th>'; }).join(''))+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint" style="margin:0">Считаются дни, когда тест проходил хотя бы один человек. Выходной ответственного отдельно не отмечен, поэтому меньше дней — не всегда пропуск. Дни, когда тест был выключен человеку, не считаются. Ошибки одного дня — в режиме «День».</p>')+'</section>'+
     (top.length ? '<section class="card"><h2 style="margin:0">Чаще всего ошибаются · '+tmPerTxt(per)+'</h2><ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">'+top.map(function(x){ return '<li>'+esc(x.q.q)+' — <b>'+x.c+' из '+nF+'</b><br><span class="small muted">Верно: '+esc(x.q.v)+'</span></li>'; }).join('')+'</ol></section>' : ''); }
 function tmMtView(tabs){ var per = tmPer();
-  var dt = tmPerA(per); var today = dt===tmToday(); var self = tmMe(); var N = mtQs().length;
+  var dt = tmPerA(per); var today = dt===tmToday(); var N = mtQs().length;
   var tm = function(t){ try{ return new Date(t).toLocaleTimeString('ru-RU', {timeZone:TM_TZ, hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; } };
-  var ppl = tmPeople().filter(function(p){ return p.active!==false && p.login && !(self && p.id===self.id); })
-    .sort(function(a,b){ return String(a.dept).localeCompare(String(b.dept)) || String(a.name).localeCompare(String(b.name), 'ru'); });
-  var hdT = tmHead(tmStudyName(), 'Каждое утро при первом входе в «Сопровождение» ответственные читают материал и проходят тест из '+N+' '+plural(N,'вопроса','вопросов','вопросов')+'. Кабинет открывается, когда все ответы верные. «С первого раза» — сколько верных в первом круге.', tmPerPick())+tabs+
-    (mtOn() ? '' : '<section class="card" role="status"><p style="margin:0"><b>Тест сейчас выключен.</b> Включить его можно в «Настройке» → «Правила и списки».</p></section>');
+  var ppl = mtPpl();
+  var hdT = tmHead(tmStudyName(), 'Каждое утро при первом входе в «Сопровождение» ответственные, кому тест включён, читают материал и проходят тест из '+N+' '+plural(N,'вопроса','вопросов','вопросов')+'. Кабинет открывается, когда все ответы верные. «С первого раза» — сколько верных в первом круге.', tmPerPick())+tabs+
+    (mtOn() ? '' : '<section class="card" role="status"><p style="margin:0"><b>Тест сейчас выключен у всех.</b> Включить его можно в «Настройке» → «Правила и списки».</p></section>');
   if(!tmIsD(per) && ppl.length) return hdT+tmMtPer(tabs, per, ppl);
-  var cnt = {}, nDone = 0, nFirst = 0;
+  var cnt = {}, nDone = 0, nFirst = 0, nAll = ppl.filter(function(p){ return mtDay(p.id, dt) || mtFor(p.id, dt); }).length;
   var li = function(q, extra){ return '<li value="'+q.n+'">'+esc(q.q)+(extra||'')+'<br><span class="small muted">Верно: '+esc(q.v)+'</span>'+(q.x ? '<br><span class="small muted">Пояснение: '+esc(q.x)+'</span>' : '')+'</li>'; };
   var rows = ppl.map(function(p){ var r = mtDay(p.id, dt);
-    var chip = r && r.done ? tmChip('Пройден в '+tm(r.done), 'ok') : r ? tmChip('Проходит', 'warn') : tmChip(today ? 'Ещё не проходил' : 'Не проходил', today ? '' : 'bad');
+    var chip = r && r.done ? tmChip('Пройден в '+tm(r.done), 'ok') : r ? tmChip('Проходит', 'warn') : !mtFor(p.id, dt) ? '<span class="muted">тест выключен</span>' : tmChip(today ? 'Ещё не проходил' : 'Не проходил', today ? '' : 'bad');
     if(r && r.done) nDone++;
     var fr = r && r.first, er = mtDayErr(r); if(fr) nFirst++;
     er.forEach(function(q){ var k = q.n+'|'+q.id+'|'+q.q; (cnt[k] = cnt[k] || {q:q, c:0}).c++; });
@@ -7585,7 +7602,7 @@ function tmMtView(tabs){ var per = tmPer();
       '<td>'+(fr ? '<b>'+fr.ok+' из '+fr.total+'</b>' : '—')+'</td><td>'+(r && r.done && r.rounds>1 ? (r.rounds-1)+' '+plural(r.rounds-1,'повтор','повтора','повторов') : (r && r.done ? 'без ошибок' : '—'))+'</td><td>'+(wr||'<span class="muted">—</span>')+'</td></tr>'; }).join('');
   var top = Object.keys(cnt).map(function(k){ return cnt[k]; }).sort(function(a,b){ return b.c-a.c || a.q.n-b.q.n; }).slice(0, 5);
   return hdT+
-    '<section class="card flat"><div class="row" style="gap:8px 16px;flex-wrap:wrap">'+tmChip('Прошли: '+nDone+' из '+ppl.length, nDone===ppl.length && ppl.length ? 'ok' : '')+'</div>'+
+    '<section class="card flat"><div class="row" style="gap:8px 16px;flex-wrap:wrap">'+(nAll ? tmChip('Прошли: '+nDone+' из '+nAll, nDone===nAll ? 'ok' : '') : '')+(nAll<ppl.length ? '<span class="small muted">тест выключен у '+(ppl.length-nAll)+'</span>' : '')+'</div>'+
     (ppl.length ? '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Ответственный</th><th>Статус</th><th>С первого раза</th><th>Повторы</th><th>Ошибки в первом круге</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Нет ответственных со входом: добавьте логины в «Настройка → Ответственные и входы».</p>')+'</section>'+
     (top.length ? '<section class="card"><h2 style="margin:0">Чаще всего ошибаются · '+tmDMY(dt)+'</h2><ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">'+top.map(function(x){ return li(x.q, ' — <b>'+x.c+' из '+nFirst+'</b>'); }).join('')+'</ol></section>' : '');
 }
