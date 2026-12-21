@@ -651,6 +651,7 @@ html[data-theme=dark] [style*="#5E4100"]{color:var(--warn-ink)!important}
 .rkc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .rkc .card{gap:4px}.rkc b.n{font-family:var(--f-display);font-size:var(--t6);line-height:1.1}
 .rkc .card.r{border:2px solid var(--danger);background:var(--danger-soft)}
+@media (max-width:640px){.rkc{gap:8px}.rkc .card{padding:12px 10px}.rkc .rk{font-size:var(--t2);gap:5px}.rkc .rk i{width:9px;height:9px}}
 tr.rk-r td{background:var(--danger-soft)}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
 .dgrid div{padding:10px 4px;border-radius:10px;text-align:center;font-size:var(--t2);background:var(--surface2);color:var(--faint)}
@@ -1016,7 +1017,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21z9';
+var BUILD = '2026-12-21z10';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
