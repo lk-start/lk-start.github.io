@@ -327,7 +327,7 @@ body.trainer .cheat{background:var(--side)}
 .contact-fab:hover{background:var(--accent-ink)}
 body:not(.trainer) .main{padding-bottom:88px}
 .contact-fab svg{width:18px;height:18px;flex-shrink:0}
-@media (max-width:640px){.contact-fab{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:10px 14px 10px 12px}}
+@media (max-width:640px){.contact-fab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;padding:0;justify-content:center;border:1px solid rgba(255,255,255,.3)}.contact-fab span{display:none}.contact-fab svg{width:22px;height:22px}}
 .tree-in{min-width:640px;display:flex;flex-direction:column;align-items:stretch}
 .node{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;text-align:center;background:var(--surface)}
 .node.root{align-self:center;width:300px;background:var(--side);color:#fff;border-color:var(--side)}
@@ -477,7 +477,7 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .nd{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}.nd th{text-align:left;vertical-align:bottom;padding:8px 14px 10px 0}.nd th:first-child{width:19%}.nd .nd-h{font-weight:400;text-transform:none;letter-spacing:0;margin-top:2px}.nd td{padding:12px 22px 12px 0;vertical-align:top;border-top:1px solid var(--line)}.nd .linkbtn{text-align:left}
 @media (min-width:821px){.nd.nd-2{width:60%}.nd.nd-2 th:first-child{width:32%}.tt.nr-x{width:62%}}
 .nd-l{display:none}.nd-b{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 12px}.nd-t{min-width:102px;white-space:nowrap}.nd-v{font-size:var(--t4);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.nd-d{font-size:var(--t2);margin-top:2px}.nd-sp{flex:none;display:block}.nd-sp rect{opacity:.45}.nd-sp rect.now{opacity:1}.nd-sp .g{fill:var(--ok-ink)}.nd-sp .r{fill:var(--danger)}.nd-sp .n{fill:var(--muted)}
-.nd-m{height:4px;border-radius:2px;background:var(--line);margin-top:8px;overflow:hidden}.nd-m i{display:block;height:100%;border-radius:2px;background:var(--danger)}.nd-m.g i{background:var(--ok-ink)}.nd tr.nd-on td{background:rgba(201,164,92,.14)}#nr-card{scroll-margin-top:16px}
+.nd-m{height:4px;border-radius:2px;background:var(--line);margin-top:8px;overflow:hidden}.nd-m i{display:block;height:100%;border-radius:2px;background:var(--danger)}.nd-m.g i{background:var(--ok-ink)}.nd-m.n i{background:var(--muted)}.nd tr.nd-on td{background:rgba(201,164,92,.14)}#nr-card{scroll-margin-top:16px}
 @media (max-width:820px){.nd,.nd tbody{display:block;min-width:0}.nd thead{display:none}.nd tr{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:14px 0;border-top:1px solid var(--line)}.nd tr:first-child{border-top:0}.nd td{padding:0;border:0;min-width:0}.nd .nd-n{grid-column:1/-1;width:auto}.nd-l{display:block;font-size:var(--t2);color:var(--muted);margin-bottom:2px}}
 @media (min-width:821px) and (max-width:1200px){.nd td{padding-right:12px}.nd th{font-size:var(--t1);padding-right:8px}.nd th:first-child{width:21%}}
 @media (max-width:760px){.nrt td:first-child,.nrt th:first-child{min-width:108px;max-width:124px;white-space:normal}}
@@ -612,6 +612,22 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
   .side.fold .nav{flex-direction:column;overflow:visible;-webkit-mask-image:none;mask-image:none}.side.fold .navlink{width:100%}.side.fold .nav .navlink:last-child{margin-right:0}.side.fold .theme-sw,.side.fold .me{order:10}
 }
 @media (max-width:560px){.kpis,.kpis.fit{grid-template-columns:1fr 1fr;gap:8px}.kpi,.kpi.card{padding:12px}.kpi .v{font-size:var(--t5)}}
+
+/* ---------- «Стажировка»: группы меню, выгрузка, выбывшие ---------- */
+.grp-w{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap}.grp-w .grp{flex:1 1 320px;margin:0}.grp-w>.btn{flex:none}
+.out-b{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0;background:none;border:0;font:inherit;font-size:var(--t3);color:var(--muted);cursor:pointer}.out-b:hover{color:var(--fg)}
+main pre{overflow-wrap:anywhere}
+@media (min-width:821px){.grp-w{padding-right:26px}}
+#app:has(.modal-back) .nbell{display:none}
+.xl-m{max-width:560px}.xl-m .sf-r{margin:0 -10px}.xl-h{margin:0 0 2px;font-size:var(--t2);font-weight:600;color:var(--muted)}
+/* ---------- поиск по сайту ---------- */
+.sf-b{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border:1px solid var(--side-line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--side-muted);font:inherit;font-size:var(--t3);cursor:pointer;text-align:left;flex-shrink:0}.sf-b:hover{color:var(--side-fg)}.sf-b svg{flex:none}
+.modal-back.sf{z-index:40}.sf .modal{max-width:640px;margin:0;padding:18px 20px;gap:12px;max-height:100%}.sf-top{display:flex;gap:8px}.sf-top .input{flex:1 1 auto;min-width:0;margin:0}.sf-top .btn{flex:none}
+.sf-l{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:12px;margin:0 -8px;padding:2px 10px}.sf-l h3{margin:0 0 2px;font-size:var(--t2);font-weight:600;color:var(--muted)}.sf-h{margin:6px 0 0;font-size:var(--t4)}
+.sf-r{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:calc(100% + 20px);padding:8px 10px;margin:0 -10px;border-radius:10px}.sf-r b{display:block;font-size:var(--t3);font-weight:600}.sf-r span{font-size:var(--t2);color:var(--muted)}.sf-r:hover,.sf-r:focus-visible{background:var(--line2)}.sf-r:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+.sf-m{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px}.sf-m .sf-r{padding:6px 10px}.sf-m .sf-r b{font-weight:400}
+.sf-hit{outline:2px solid var(--amber);outline-offset:4px;border-radius:12px}
+@media (max-width:820px){.side .sf-b{min-height:46px;border-radius:12px}.side.fold .sf-b{order:8;flex:0 0 46px;justify-content:center;padding:0}.side.fold .sf-b span{display:none}.side.fold .nav-tg{flex:1 1 0}.sf-r,.sf-m .sf-r{padding:10px}.modal-back.sf{padding:12px}.sf .modal{padding:14px}}
 
 /* ---------- тёмная тема ---------- */
 html[data-theme=dark]{
@@ -1017,7 +1033,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21z14';
+var BUILD = '2026-12-22a3';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1223,7 +1239,7 @@ function honorApply(gid){
 function tPoints(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
   if(!g) return head('Баллы','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
-  var rows = internsOf(gid).map(function(i){ return {i:i, p:ptsOf(i.id), out:rankOut(i)}; })
+  var rows = rList(gid).map(function(i){ return {i:i, p:ptsOf(i.id), out:rankOut(i)}; })
     .sort(function(a,b){ return (a.out-b.out) || String(a.i.name).localeCompare(String(b.i.name),'ru'); }); /* порядок не меняется от начислений — чтобы «+1» не прыгал под курсором */
   var why = '<label class="field" style="flex:1 1 320px">За что — необязательно, стажёр увидит этот комментарий<input id="pts-why" data-keep maxlength="200" placeholder="например, лучше всех отработал возражения на симуляции" value="'+esc(f('pts-why'))+'" autocomplete="off"></label>';
   var tbl = rows.length ? '<div class="table-wrap"><table><thead><tr><th>№</th><th>Стажёр</th><th>От тренера</th><th>Тренажёры</th><th>План 100%</th><th>Доска почёта</th><th>Итого</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Начислить</span></th></tr></thead><tbody>'+
@@ -1232,7 +1248,7 @@ function tPoints(){
         '<td class="num">'+x.p.trainer+'</td><td class="num">'+x.p.sims+'</td><td class="num">'+(x.p.plan||'—')+'</td><td class="num">'+(x.p.honor||'—')+'</td><td class="num"><b style="font-size:var(--t4)">'+x.p.total+'</b></td>'+
         '<td>'+(x.out ? '' : '<button class="btn sm primary" type="button" data-act="pts-add" data-id="'+esc(x.i.id)+'" aria-label="+1 балл: '+esc(x.i.name)+'">+1</button>')+'</td></tr>'; }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">В группе пока нет стажёров.</p>';
   return head('Баллы', esc(g.name)+' · тренер, тренажёры и Доска почёта', groupPicker(false))+
-    '<section class="card" aria-labelledby="h-pts"><div class="stack" style="gap:4px"><h2 id="h-pts">Начислить балл</h2><span class="small muted">Напишите, за что (можно пусто), и нажмите «+1» у стажёра. Список — по алфавиту. Ошибочный балл удаляется в карточке стажёра — нажмите на имя.</span></div><div class="row">'+why+'</div>'+tbl+
+    '<section class="card" aria-labelledby="h-pts"><div class="stack" style="gap:4px"><h2 id="h-pts">Начислить балл</h2><span class="small muted">Напишите, за что (можно пусто), и нажмите «+1» у стажёра. Список — по алфавиту. Ошибочный балл удаляется в карточке стажёра — нажмите на имя.</span></div><div class="row">'+why+'</div>'+tbl+rOutBtn(gid)+
     '<span class="small muted">Итого = баллы от тренера + 1 за каждый выполненный тренажёр + 1 за 100% плана (пройдены все темы и тесты, устный финал не в счёт) + Доска почёта (1 место +'+PTS_HONOR[0]+', 2 место +'+PTS_HONOR[1]+'). Стажёр видит свои баллы и комментарии к ним в «Мой прогресс», чужие — нет. По сумме баллов считаются места в финальном отчёте.</span></section>'+honorPtsCard(gid);
 }
 /* Тренер: быстрый доступ к тренажёрам — открыть тренажёр и сводка по выбранной группе (кто выполнил цель, где ошибаются) */
@@ -1346,7 +1362,7 @@ function tPult(){
   var dirsOpt = [['all','Все направления']].concat(dirsList().map(function(d){ return [d.id, d.name]; }));
   var chip = function(v, l){ return '<button type="button" class="btn sm'+(String(per)===String(v)?' primary':'')+'" data-act="p-per" data-v="'+v+'" aria-pressed="'+(String(per)===String(v))+'">'+l+'</button>'; };
   var right = '<div class="row" style="align-items:flex-end;gap:8px"><label class="field" style="min-width:200px">Направление<select data-act-change="p-dir">'+dirsOpt.map(function(o){ return '<option value="'+esc(o[0])+'"'+((S.ui.pDir||'all')===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></label>'+
-    chip(30,'30 дней')+chip(90,'90 дней')+chip('all','Всё время')+'<button class="btn outline" type="button" data-act="p-xl">Excel по стандарту</button></div>';
+    chip(30,'30 дней')+chip(90,'90 дней')+chip('all','Всё время')+xlBtnAll()+'</div>';
   var kpi = '<div class="kpi4" style="margin-bottom:16px">'+
     '<div class="card"><span class="small muted">Потоков</span><b>'+A1.streams+'</b>'+dlt(A1.streams, per==='all'?null:A0.streams)+'</div>'+
     '<div class="card"><span class="small muted">Зарегистрировались</span><b>'+A1.created+'</b>'+dlt(A1.created, per==='all'?null:A0.created)+'</div>'+
@@ -1446,8 +1462,8 @@ function tRisk(){
       (praise.length?'<span>Похвалить: '+esc(praise.join(', '))+' — тест на 100% с первой попытки.</span>':'')+'</section>'+
     '<div class="rkc" style="margin-bottom:16px"><div class="card"><span class="rk g"><i aria-hidden="true"></i>В норме</span><b class="n">'+cnt[0]+'</b></div><div class="card"><span class="rk y"><i aria-hidden="true"></i>Внимание</span><b class="n">'+cnt[1]+'</b><span class="small muted">один тревожный признак</span></div><div class="card r"><span class="rk r"><i aria-hidden="true"></i>Риск отвала</span><b class="n">'+cnt[2]+'</b><span class="small muted">два и больше признаков</span></div></div>'+
     '<section class="card" style="padding:0;overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th scope="col" style="text-align:left;padding:12px 18px">Стажёр</th><th scope="col" style="text-align:left;padding:12px">Почему</th><th scope="col" style="text-align:left;padding:12px">Явка</th><th scope="col" style="text-align:left;padding:12px">Ср. балл</th><th scope="col" style="text-align:left;padding:12px">Был в кабинете</th><th scope="col" style="padding:12px 18px"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действие</span></th></tr></thead><tbody>'+
-    list.map(function(x){ var r = x.r; return '<tr class="'+(r.lvl===2?'rk-r':'')+'" style="border-top:1px solid var(--line2)"><td style="padding:12px 18px"><div class="stack" style="gap:2px"><b>'+esc(x.i.name)+'</b>'+rkChip(r.lvl)+'</div></td><td style="padding:12px" class="small">'+(r.reasons.length?esc(r.reasons.join(' · ')):'<span style="color:var(--ok-ink)">всё в порядке</span>')+'</td><td style="padding:12px" class="num">'+(r.held!=null?(r.held-r.missed)+' / '+r.held:'—')+'</td><td style="padding:12px" class="num">'+(r.avg!=null?r.avg+'%':'—')+'</td><td style="padding:12px" class="small">'+esc(seenTxt(P(x.i.id).seen))+'</td><td style="padding:12px 18px"><button class="btn sm" type="button" data-act="card-open" data-id="'+esc(x.i.id)+'">Карточка</button></td></tr>'; }).join('')+
-    '</tbody></table></section>';
+    list.filter(function(x){ return x.r.lvl>=0 || rOutOn(gid); }).map(function(x){ var r = x.r; return '<tr class="'+(r.lvl===2?'rk-r':'')+'" style="border-top:1px solid var(--line2)"><td style="padding:12px 18px"><div class="stack" style="gap:2px"><b>'+esc(x.i.name)+'</b>'+rkChip(r.lvl)+'</div></td><td style="padding:12px" class="small">'+(r.reasons.length?esc(r.reasons.join(' · ')):'<span style="color:var(--ok-ink)">всё в порядке</span>')+'</td><td style="padding:12px" class="num">'+(r.held!=null?(r.held-r.missed)+' / '+r.held:'—')+'</td><td style="padding:12px" class="num">'+(r.avg!=null?r.avg+'%':'—')+'</td><td style="padding:12px" class="small">'+esc(seenTxt(P(x.i.id).seen))+'</td><td style="padding:12px 18px"><button class="btn sm" type="button" data-act="card-open" data-id="'+esc(x.i.id)+'">Карточка</button></td></tr>'; }).join('')+
+    '</tbody></table>'+(rOutBtn(gid) ? '<div style="padding:0 18px">'+rOutBtn(gid)+'</div>' : '')+'</section>';
 }
 
 /* ---------- карточка стажёра 360 ---------- */
@@ -1575,6 +1591,7 @@ function render(){
   var html = S.role==='applicant' ? viewApplicant() : (S.role ? viewShell() : viewLogin());
   if(S.role && S.role!=='applicant' && S.role!=='staff' && !(S.role==='trainer' && tmMode()!=='intern')) html += brkOverlay();
   if(S.role==='intern' && S.ui.wr!=null) html += wrView();
+  if(S.ui.sf){ if(sfOk()) html += sfView(); else S.ui.sf = null; }
   if(S.ui.modal) html += viewModal();
   if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+'</div>';
   if(S.stale && S.role) html += '<div class="toast" role="status" style="bottom:72px">Вышла новая версия кабинета. <button class="btn primary" type="button" data-act="app-reload" style="margin-left:8px">Обновить</button></div>';
@@ -1627,7 +1644,7 @@ function dirTg(st, d){ var by = (st && st.tgByDir) || {}; var v = by[d]; if(v==n
 function trainerTg(){ var m = S.role==='intern' && me(); var g = m && S.groups[m.groupId]; var t = g && trainerTgOf(g.trainer); return t || dirTg(settings(), activeDir()); }
 function tgLink(v){ if(/^https?:\/\//i.test(v)) return v; var u = v.replace(/^@/,'').replace(/^t\.me\//i,''); return u ? 'https://t.me/'+encodeURIComponent(u) : ''; }
 function contactFab(){ var v = trainerTg(); if(v==='-') return ''; var url = tgLink(v); if(!url) return '';
-  return '<a class="contact-fab" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Связь с тренером в Telegram: '+esc(v)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l6 2.5L19 7l-8 8 6.5 5L21 4z"/></svg>Связь с тренером</a>'; }
+  return '<a class="contact-fab" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Связь с тренером в Telegram: '+esc(v)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l6 2.5L19 7l-8 8 6.5 5L21 4z"/></svg><span>Связь с тренером</span></a>'; }
 function rollScreen(m, rl){
   var b = brand(); var mine = P().roll; var done = mine && mine.id===rl.id;
   return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-roll"><div class="login-card roll-card">'+
@@ -1733,12 +1750,12 @@ function viewShell(){
     var anyLive = Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].active; });
     var anyDirty = Object.keys(S.dirty).some(function(k){ return S.dirty[k]; });
     side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы тренера">'+
-      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+tmModeSwitch()+dirPicker()+navTg()+
-      '<div class="nav">'+navItem('t-pult','Пульт руководителя')+navItem('t-access','Стажёры и доступы', pendingCount()?'<span class="live-tag">'+pendingCount()+'</span>':null)+navItem('t-risk','Светофор', redCount(curG)?'<span class="live-tag">'+redCount(curG)+'</span>':null)+navItem('t-pres','Ведение презентации', anyLive?'<span class="live-tag">идёт</span>':null)+navItem('t-roll','Перекличка', Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].roll && S.live[k].roll.active; })?'<span class="live-tag">идёт</span>':null)+navItem('t-crit','Критические ошибки')+(S.ro?'':navItem('t-morning','Отчёты и доступы'))+navItem('t-results','Результаты')+navItem('t-sims','Тренажёры')+navItem('t-points','Баллы')+navItem('t-honor','Доска почёта')+(S.adm ? navItem('t-settings','Настройка', anyDirty?'<span class="live-tag">не сохранено</span>':null) : '')+'</div>'+
+      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+tmModeSwitch()+sfBtn()+dirPicker()+navTg()+
+      '<div class="nav">'+inGrNav(inTags(curG, anyLive, anyDirty))+'</div>'+
       themeSw()+'<div class="me"><div class="ava amber">'+(S.ro?'Н':'Т')+'</div><div class="who"><b>'+(S.ro?'Наблюдатель':'Тренер')+'</b><small>'+(S.ro?'Только просмотр':'Управление стажировкой')+'</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
     var bodyFn = ({'t-honor':tHonor, 't-points':tPoints, 't-pult':tPult, 't-risk':tRisk, 't-intern':tIntern, 't-access':tAccess, 't-pres':tPres, 't-roll':tRoll, 't-crit':tCrit, 't-morning':tMorning, 't-results':tResults, 't-sims':tSims, 't-settings':tSettings}[S.view] || tAccess);
-    body = (/^t-(results|pult)$/.test(S.view||'t-access') ? ocReminder() : '')+(S.view==='t-pres' ? brkPickCard() : '')+bodyFn();
+    body = inGrTabs(inTags(curG, anyLive, anyDirty))+(/^t-(results|pult)$/.test(S.view||'t-access') ? ocReminder() : '')+(S.view==='t-pres' ? brkPickCard() : '')+bodyFn();
   }
   side = navTgFill(side);
   if(S.role==='intern' && S.view==='tests' && S.ui.rev) body = revView();
@@ -2251,7 +2268,7 @@ function tAccessMain(){
   if(!g) return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(false))+newGroup;
   var list = internsOf(gid);
   var created = S.ui.created ? (S.ui.confirmWarn?'<p class="err" role="alert">В Supabase включено подтверждение почты — стажёр не сможет войти. Отключите «Confirm email» (Authentication → Sign In / Providers → Email).</p>':'')+'<div class="creds" data-copybox role="status"><b>Доступ для «'+esc(S.ui.created.name)+'» '+(S.ui.created.reset?'обновлён':'создан')+'</b><pre style="margin:0;font:600 15px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:all">Логин: '+esc(S.ui.created.login)+'\nПароль: '+esc(S.ui.created.pw)+'</pre><span class="small">Пароль показывается один раз. Передайте его стажёру.</span><div class="row"><button class="btn sm" type="button" data-act="copy" data-text="'+esc('Логин: '+S.ui.created.login+'\nПароль: '+S.ui.created.pw)+'">Копировать</button><button class="btn sm" type="button" data-act="creds-close">Скрыть</button></div></div>' : '';
-  var table = list.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Логин</th><th>Прогресс</th><th>Был в ЛК</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действия</span></th></tr></thead><tbody>'+list.map(function(i){
+  var table = list.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Логин</th><th>Прогресс</th><th>Был в ЛК</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действия</span></th></tr></thead><tbody>'+rList(gid).map(function(i){
     var st = internStats(i.id); var seen = P(i.id).seen; var on = seen && Date.now()-seen < 120000;
     var del = S.ui.confirmDel===i.id; var sus = !!i.suspended;
     return '<tr'+(sus?' style="opacity:.6"':'')+'><td><b>'+esc(i.name)+'</b>'+(sus?' <span class="chip bad">приостановлен</span>':'')+'</td><td class="muted">'+esc(i.login)+'</td><td class="num">'+st.pct+'%'+(st.avg!=null?' · тесты '+st.avg+'%':'')+'</td><td style="'+(on?'color:var(--accent-ink);font-weight:600':(seen?'':'color:var(--danger);font-weight:600'))+'">'+ago(seen)+'</td><td style="text-align:right;white-space:nowrap">'+
@@ -2287,7 +2304,7 @@ function tAccessMain(){
   var trCard = '<section class="card" style="padding-block:14px"><div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Тренер группы «'+esc(g.name)+'»<select id="g-trainer" data-act-change="g-trainer"><option value="">— не выбран —</option>'+trainersList().concat(g.trainer && trainersList().indexOf(g.trainer)<0 ? [g.trainer] : []).map(function(t){ return '<option'+(g.trainer===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label>'+(trainersList().length?'':'<span class="small muted">Список тренеров заполняется в «Настройка → Тренеры и итоги».</span>')+(function(){ var t = trainerTgOf(g.trainer), d = dirTg(settings(), activeDir()); var v = t || (d==='-' ? '' : d); return '<span class="small muted">«Связь с тренером» у стажёров: '+(v ? '<b>'+esc(v)+'</b>'+(t ? '' : ' (контакт направления)') : 'кнопки нет')+'</span>'; })()+'<button class="btn sm" type="button" data-act="g-arch" style="margin-left:auto" title="'+(g.archived?'Вернуть группу в списки':'Убрать завершённую группу из списков (данные сохранятся)')+'">'+(g.archived?'Вернуть из архива':'В архив')+'</button>'+(g.archived?'<button class="btn sm danger" type="button" data-act="g-del" data-g="'+esc(gid)+'">Удалить группу</button>':'')+'</div>'+
     (g.archived && S.ui.gDel===gid ? '<div class="card tight" role="alertdialog" aria-labelledby="h-gdel" style="margin-top:12px;border-color:var(--danger)"><b id="h-gdel">Удалить группу «'+esc(g.name)+'» навсегда?</b><span class="small">'+(!g.parent && gKids(gid).length ? 'Подгруппы потока ('+gKids(gid).map(function(k){ return '«'+esc(S.groups[k].name)+'»'; }).join(', ')+') удалятся тоже. ' : '')+(function(){ var n = !g.parent ? streamCount(gid) : list.length; return n?'Вместе с ней удалятся '+n+' '+plural(n,'стажёр','стажёра','стажёров'):''; })()+(list.length||(!g.parent && streamCount(gid))?': логины, прогресс, результаты тестов, а также журнал перекличек группы.':'В группе нет стажёров. Удалится сама группа и её журнал перекличек.')+' Отменить это нельзя.</span><div class="row"><button class="btn danger" type="button" data-act="g-del-yes" data-g="'+esc(gid)+'"'+(S.ui.gDelBusy?' disabled':'')+'>'+(S.ui.gDelBusy?'Удаляю…':'Удалить навсегда')+'</button><button class="btn" type="button" data-act="g-del-no"'+(S.ui.gDelBusy?' disabled':'')+'>Отмена</button></div></div>' : '')+'</section>';
   return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(true))+newGroup+attnCard(gid)+trCard+streamCard(gid)+created+
-    '<div class="cols"><section class="card wide" aria-labelledby="h-il"><h2 id="h-il">Стажёры группы «'+esc(g.name)+'»</h2>'+table+'</section>'+form+'</div>'+
+    '<div class="cols"><section class="card wide" aria-labelledby="h-il"><h2 id="h-il">Стажёры группы «'+esc(g.name)+'»</h2>'+table+rOutBtn(gid)+'</section>'+form+'</div>'+
     '<section class="card" aria-labelledby="h-acc"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-acc">Доступ к материалам</h2><span class="small muted num">'+(scope==='group'?'Группа':esc(S.interns[scope].name))+': открыто '+openCount+' из '+total+'. Открытая тема сразу появляется у стажёров.</span></div>'+scopeSel+'</div>'+
     toneLegend(allItems())+'<div class="grid" style="--min:230px;gap:14px">'+grid+'</div></section>';
 }
@@ -2321,7 +2338,7 @@ function tRoll(){
     top = '<section class="card" aria-labelledby="h-rl"><h2 id="h-rl">Начать перекличку</h2><p style="margin:0;line-height:1.55">У всех стажёров группы «'+esc(g.name)+'» кабинет закроется экраном переклички с кнопкой «Я на месте». Вы видите, кто отметился, и завершаете перекличку — после этого стажёры снова пользуются кабинетом как обычно.</p>'+
       '<div class="row"><button class="btn primary" type="button" data-act="roll-start"'+(list.length?'':' disabled')+'>Начать перекличку · '+list.length+' стаж.</button></div></section>';
   }
-  var histBox = '<section class="card" aria-labelledby="h-rh"><div class="row between"><h2 id="h-rh">Журнал перекличек</h2>'+(hist.length?'<button class="btn sm" type="button" data-act="xl-rolls">Выгрузить в Excel</button>':'')+'</div>'+
+  var histBox = '<section class="card" aria-labelledby="h-rh"><div class="row between"><h2 id="h-rh">Журнал перекличек</h2>'+''+'</div>'+
     (hist.length ? '<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Время</th><th>На месте</th><th>Не отметились</th><th></th></tr></thead><tbody>'+hist.map(function(r){ var ls = r.list||[]; var yes = ls.filter(function(x){ return x.at; }); var no = ls.filter(function(x){ return !x.at; });
         return '<tr><td>'+esc(fmtDay(r.startedAt))+'</td><td class="num">'+hhmm(r.startedAt)+(r.endedAt ? '–'+hhmm(r.endedAt) : '')+'</td><td class="num"><b>'+yes.length+' / '+ls.length+'</b></td><td class="small">'+(no.length?no.map(function(x){ return esc(x.name); }).join(', '):'<span class="muted">все на месте</span>')+'</td><td><button class="btn sm" type="button" data-act="roll-view" data-id="'+esc(r.id)+'" title="Кто отметился" aria-label="Кто отметился">👁</button></td></tr>'; }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Перекличек в этой группе ещё не было.</p>')+'</section>';
   return head('Перекличка', esc(g.name), groupPicker(false))+top+gateCard(gid)+(active ? '' : rollReportCard(gid))+histBox;
@@ -2704,7 +2721,7 @@ function tMorning(){
   var n = Number(S.ui.mrDay); if(!n || n > ds.length || S.ui.mrGid!==gid){ n = ds.length; S.ui.mrDay = n; S.ui.mrGid = gid; }
   var kind = S.ui.mrKind==='pm' || S.ui.mrKind==='acc' || S.ui.mrKind==='fin' ? S.ui.mrKind : 'am';
   var kseg = '<div class="seg" role="group" aria-label="Вид отчёта"><button type="button" class="'+(kind==='am'?'on':'')+'" data-act="mr-kind" data-k="am" aria-pressed="'+(kind==='am')+'">Утренний</button><button type="button" class="'+(kind==='pm'?'on':'')+'" data-act="mr-kind" data-k="pm" aria-pressed="'+(kind==='pm')+'">Вечерний</button><button type="button" class="'+(kind==='fin'?'on':'')+'" data-act="mr-kind" data-k="fin" aria-pressed="'+(kind==='fin')+'">Финальный</button><button type="button" class="'+(kind==='acc'?'on':'')+'" data-act="mr-kind" data-k="acc" aria-pressed="'+(kind==='acc')+'">Запрос доступов</button></div>';
-  var xlBtn = '<button class="btn" type="button" data-act="xl-reports">Excel: все дни и потоки</button>';
+  var xlBtn = ''; /* выгрузка — общей кнопкой «Выгрузить» над вкладками */
   var st = mrStats(gid, n);
   var dayPick = '<label class="field" style="min-width:200px">День стажировки<select id="mr-day" data-act-change="mr-day">'+ds.map(function(d){ return '<option value="'+d.n+'"'+(d.n===n?' selected':'')+'>'+d.n+'-й день · '+esc(ddmm(d.key))+(d.roll.live?' · идёт перекличка':'')+'</option>'; }).join('')+'</select></label>';
   if(kind==='pm') return tEvening(g, gid, n, kseg, dayPick, xlBtn);
@@ -2897,20 +2914,23 @@ function tResults(){
   var mode = S.ui.rmode || 'group';
   var segs = [['all','Все группы'],['group','Группа'],['att','Присутствие'],['intern','Стажёр'],['surveys','Опросы']];
   var seg = '<div class="seg" role="group" aria-label="Режим">'+segs.map(function(x){ return '<button type="button" class="'+(mode===x[0]?'on':'')+'" data-act="rmode" data-m="'+x[0]+'" aria-pressed="'+(mode===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
-  if(mode==='all') return head('Результаты','Сравнение групп', '<div class="row" style="align-items:flex-end">'+seg+'<button class="btn primary" type="button" data-act="xl-track-all">Выгрузить стажировки</button><button class="btn" type="button" data-act="xl-all">Сравнение в Excel</button></div>')+rAll();
+  if(mode==='all') return head('Результаты','Сравнение групп', seg)+rAll();
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
   if(!g) return head('Результаты','', seg)+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
-  var right = '<div class="row" style="align-items:flex-end">'+seg+groupPicker(false)+(mode==='surveys'?'':rHideBtn(gid));
+  var right = '<div class="row" style="align-items:flex-end">'+seg+groupPicker(false);
   if(mode==='intern') return head('Результаты', esc(g.name)+' · карта стажёра', right+'</div>')+rIntern(gid);
-  if(mode==='att') return head('Результаты', esc(g.name)+' · присутствие на стажировке', right+'<button class="btn primary" type="button" data-act="xl-track">Выгрузить стажировку</button><button class="btn" type="button" data-act="xl-track-all">Все группы направления</button></div>')+rAtt(gid);
-  if(mode==='surveys') return head('Результаты', esc(g.name)+' · опросы', right+'<button class="btn" type="button" data-act="xl-surveys">Выгрузить в Excel</button></div>')+rSurveys(gid);
-  return head('Результаты', esc(g.name)+(g.trainer?' · тренер '+esc(g.trainer):''), right+'<button class="btn primary" type="button" data-act="xl-track">Выгрузить стажировку</button><button class="btn" type="button" data-act="xl-group">Подробный Excel</button></div>')+rGroup(gid);
+  if(mode==='att') return head('Результаты', esc(g.name)+' · присутствие на стажировке', right+'</div>')+rAtt(gid);
+  if(mode==='surveys') return head('Результаты', esc(g.name)+' · опросы', right+'</div>')+rSurveys(gid);
+  return head('Результаты', esc(g.name)+(g.trainer?' · тренер '+esc(g.trainer):''), right+'</div>')+rGroup(gid);
 }
 function rankOut(i){ return (i.suspended || isRefused(i.id)) ? 1 : 0; }
 function outChips(i){ return (i.suspended?' <span class="chip bad">приостановлен</span>':'')+(isRefused(i.id)?' <span class="chip bad">'+esc(OC[prof(i.id).outcome])+'</span>':''); }
 /* Список для «Результатов»: выбывшие (приостановлен доступ или отказ) — в конце, по кнопке скрываются */
-function rList(gid){ var l = internsOf(gid).slice().sort(function(a,b){ return (rankOut(a)-rankOut(b)) || String(a.name).localeCompare(String(b.name),'ru'); }); return S.ui.rHide ? l.filter(function(i){ return !rankOut(i); }) : l; }
-function rHideBtn(gid){ var n = internsOf(gid).filter(function(i){ return rankOut(i); }).length; if(!n) return ''; return '<button class="btn'+(S.ui.rHide?' primary':'')+'" type="button" data-act="r-hide" aria-pressed="'+!!S.ui.rHide+'" title="Приостановленные и с отказом">'+(S.ui.rHide?'Показать выбывших ('+n+')':'Скрыть выбывших ('+n+')')+'</button>'; }
+function rAllList(gid){ return internsOf(gid).slice().sort(function(a,b){ return (rankOut(a)-rankOut(b)) || String(a.name).localeCompare(String(b.name),'ru'); }); }
+/* 22.12: выбывшие скрыты, под таблицей строка «Выбывшие · N». Если выбыли все (поток закончился), показаны сразу. S.ui.rOut — выбор по группам */
+function rOutOn(gid){ var o = (S.ui.rOut||{})[gid]; return o!=null ? o : !internsOf(gid).some(function(i){ return !rankOut(i); }); }
+function rList(gid){ var l = rAllList(gid); return rOutOn(gid) ? l : l.filter(function(i){ return !rankOut(i); }); }
+function rOutBtn(gid){ var n = internsOf(gid).filter(rankOut).length; if(!n) return ''; var on = rOutOn(gid); return '<button class="out-b" type="button" data-act="r-hide" aria-expanded="'+on+'" title="Приостановленные и с отказом"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(on ? 'M3 9l4-4 4 4' : 'M3 5l4 4 4-4')+'"/></svg>Выбывшие · '+n+'</button>'; }
 function rAll(){
   var gl = groupList(false, true); if(!gl.length) return '<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
   var ti = testItems();
@@ -2958,7 +2978,7 @@ function rAtt(gid){
   return '<section class="card" aria-labelledby="h-att"><div class="stack" style="gap:4px"><h2 id="h-att">Присутствие по дням</h2><span class="small muted">Нажмите на клетку: — не отмечено → ✓ присутствовал → ✕ отсутствовал (следующие дни отметятся «не был» автоматически). «Все ✓» отмечает присутствующими всех, у кого день ещё не отмечен.</span></div>'+
     '<div class="table-wrap"><table class="attgrid"><thead><tr><th>Стажёр</th>'+ds.map(function(d, di){ return '<th><span title="'+esc(d.title)+'">День '+(di+1)+'</span><br><button class="linkbtn small" type="button" data-act="att-day-all" data-d="'+esc(d.id)+'">все ✓</button></th>'; }).join('')+'<th>Был</th><th>Не был</th><th>Итог прохождения</th><th>Фин. тест</th></tr></thead><tbody>'+
     list.map(function(i){ var c = attCount(i.id); return '<tr'+(rankOut(i)?' style="opacity:.6"':'')+'><td><b>'+esc(i.name)+'</b>'+outChips(i)+(prof(i.id).geo?'<br><span class="small muted">'+esc(prof(i.id).geo)+'</span>':'')+'</td>'+ds.map(function(d, di){ return '<td>'+attBtn(i.id, d, di)+'</td>'; }).join('')+'<td class="num"><b>'+c.y+'</b></td><td class="num'+(c.n?' pct-bad':'')+'">'+c.n+'</td><td>'+ocChip(i.id)+'</td><td class="num">'+(finPct(i.id)==null?'<span class="muted">—</span>':finPct(i.id)+'%<br><span class="small muted">'+numRu(prof(i.id).finOk)+' из '+prof(i.id).finQ+'</span>')+'</td></tr>'; }).join('')+
-    '</tbody></table></div></section>';
+    '</tbody></table></div>'+rOutBtn(gid)+'</section>';
 }
 function rGroup(gid){
   var list = rList(gid);
@@ -2971,9 +2991,9 @@ function rGroup(gid){
     '<div class="kpi"><span class="small muted">Ответов в опросах</span><span class="v num">'+st.resp+'</span><span class="small muted">все анкеты группы</span></div></div>';
   var table = list.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Прогресс</th>'+ti.map(function(i){ return '<th title="'+esc(i.title)+'">Д'+(i.dayIdx+1)+'</th>'; }).join('')+'<th>Ср. балл</th>'+gSims.map(function(i){ return '<th title="Тренажёр: '+esc(i.title)+' — верно / примеров">Тр. Д'+(i.dayIdx+1)+'</th>'; }).join('')+'<th>Присутствие</th><th>Статус</th><th>Был в ЛК</th><th></th></tr></thead><tbody>'+list.map(function(i){
     var s2 = internStats(i.id); var ac = attCount(i.id);
-    return '<tr'+(rankOut(i)?' style="opacity:.6"':'')+'><td><b>'+esc(i.name)+'</b>'+outChips(i)+'</td><td class="num">'+s2.pct+'%</td>'+ti.map(function(t){ return pctCell(testRec(i.id, t.test), test(t.test)); }).join('')+'<td class="num">'+(s2.avg==null?'—':s2.avg+'%')+'</td>'+gSims.map(function(t){ var sm = simSum(i.id, t.id); return '<td class="num">'+(sm.n ? sm.ok+' / '+sm.n+(isDone(t, i.id)?' ✓':'') : '<span class="muted">—</span>')+'</td>'; }).join('')+'<td class="num">'+(ac.y||ac.n ? ac.y+' / '+(ac.y+ac.n)+(ac.n?' <span class="small" style="color:var(--danger)">−'+ac.n+'</span>':'') : '<span class="muted">—</span>')+'</td><td>'+statusChipR(internStatus(i.id))+'</td><td>'+ago(P(i.id).seen)+'</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" type="button" data-act="rsel" data-id="'+i.id+'">Карта</button> <button class="btn sm" type="button" data-act="xl-intern" data-id="'+i.id+'" title="Карта стажёра в Excel">Excel</button></td></tr>';
+    return '<tr'+(rankOut(i)?' style="opacity:.6"':'')+'><td><b>'+esc(i.name)+'</b>'+outChips(i)+'</td><td class="num">'+s2.pct+'%</td>'+ti.map(function(t){ return pctCell(testRec(i.id, t.test), test(t.test)); }).join('')+'<td class="num">'+(s2.avg==null?'—':s2.avg+'%')+'</td>'+gSims.map(function(t){ var sm = simSum(i.id, t.id); return '<td class="num">'+(sm.n ? sm.ok+' / '+sm.n+(isDone(t, i.id)?' ✓':'') : '<span class="muted">—</span>')+'</td>'; }).join('')+'<td class="num">'+(ac.y||ac.n ? ac.y+' / '+(ac.y+ac.n)+(ac.n?' <span class="small" style="color:var(--danger)">−'+ac.n+'</span>':'') : '<span class="muted">—</span>')+'</td><td>'+statusChipR(internStatus(i.id))+'</td><td>'+ago(P(i.id).seen)+'</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" type="button" data-act="rsel" data-id="'+i.id+'">Карта</button></td></tr>';
   }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">В группе нет стажёров.</p>';
-  var ids = list.map(function(i){ return i.id; });
+  var ids = internsOf(gid).map(function(i){ return i.id; }); /* статистика тестов — по всей группе, даже когда выбывшие скрыты */
   var tsum = ti.length ? '<section class="card" aria-labelledby="h-ts"><h2 id="h-ts">Тесты группы</h2><div class="table-wrap"><table><thead><tr><th>Тест</th><th>Проходили</th><th>Сдали</th><th>Средний</th><th>Лучший</th><th>Худший</th><th>Ср. попыток</th></tr></thead><tbody>'+ti.map(function(i){
       var rs = ids.map(function(id){ return testRec(id, i.test); }).filter(Boolean); var b = rs.map(function(r){ return r.best; });
       return '<tr><td><b>'+esc(i.title)+'</b><br><span class="small muted">День '+(i.dayIdx+1)+' · проходной '+test(i.test).pass+'%</span></td><td class="num">'+rs.length+' / '+ids.length+'</td><td class="num">'+rs.filter(function(r){ return r.passed; }).length+'</td><td class="num">'+(b.length?Math.round(b.reduce(function(a,x){return a+x;},0)/b.length)+'%':'—')+'</td><td class="num">'+(b.length?Math.max.apply(null,b)+'%':'—')+'</td><td class="num">'+(b.length?Math.min.apply(null,b)+'%':'—')+'</td><td class="num">'+(rs.length?(rs.reduce(function(a,r){ return a+(r.attempts||0); },0)/rs.length).toFixed(1):'—')+'</td></tr>'; }).join('')+'</tbody></table></div></section>' : '';
@@ -2981,10 +3001,10 @@ function rGroup(gid){
   ti.forEach(function(i){ questionStats(i.test, ids).forEach(function(x){ if(x.n && x.err>0) hard.push({t:i, x:x}); }); });
   hard.sort(function(a,b){ return b.x.err-a.x.err || b.x.n-a.x.n; });
   var hardBox = hard.length ? '<section class="card" aria-labelledby="h-hq"><h2 id="h-hq">Где чаще ошибаются</h2><p class="hint" style="margin:0">По последним попыткам. Вопросы с самой высокой долей ошибок — стоит повторить на занятии.</p><div class="bars2">'+hard.slice(0,8).map(function(h){ return '<div class="bar2"><span><b>Д'+(h.t.dayIdx+1)+' · №'+(h.x.qi+1)+'</b> '+esc(h.x.q.q)+'</span><span class="tr"><i style="width:'+h.x.err+'%;background:var(--danger)"></i></span><span class="c">'+h.x.err+'% · '+(h.x.n-h.x.ok)+' из '+h.x.n+'</span></div>'; }).join('')+'</div></section>' : '';
-  return kpi+'<section class="card" aria-label="Стажёры группы"><h2>Стажёры</h2>'+table+'</section>'+tsum+hardBox;
+  return kpi+'<section class="card" aria-label="Стажёры группы"><h2>Стажёры</h2>'+table+rOutBtn(gid)+'</section>'+tsum+hardBox;
 }
 function rIntern(gid){
-  var list = rList(gid);
+  var list = rAllList(gid);
   if(!list.length) return '<div class="empty"><b>В группе нет стажёров</b></div>';
   var sel = S.ui.rsel && S.interns[S.ui.rsel] && S.interns[S.ui.rsel].groupId===gid ? S.ui.rsel : list[0].id;
   var it = S.interns[sel]; var st = internStats(sel); var ti = testItems(); var g = S.groups[gid];
@@ -3206,13 +3226,13 @@ function sheetTests(list){
 function sheetAnswers(list){
   var rows = [['ФИО','Тест','№','Вопрос','Ответ стажёра','Правильный ответ','Верно']];
   list.forEach(function(i){ testItems(i.id).forEach(function(t){ var tt = test(t.test); var r = testRec(i.id, t.test); if(!r || !r.ans) return;
-    tt.questions.forEach(function(q, qi){ var a = r.ans[qi]; rows.push([i.name, t.title, qi+1, q.q, a==null?'нет ответа':(q.options[a]||''), q.options[q.correct]||'', yesNo(a===q.correct)]); }); }); });
+    tt.questions.forEach(function(q, qi){ var a = r.ans[qi]; rows.push([i.name, t.title, qi+1, q.q, a==null?'нет ответа':((q.options||[])[a]||''), (q.options||[])[q.correct]||'', yesNo(a===q.correct)]); }); }); });
   return {name:'Ответы на тесты', rows:rows, filter:1, cols:[24,30,5,60,40,40,8]};
 }
 function sheetQuestions(list){
   var ids = list.map(function(i){ return i.id; });
   var rows = [['Тест','№','Вопрос','Правильный ответ','Ответили','Верно','Ошибок, %']];
-  testItems().forEach(function(t){ questionStats(t.test, ids).forEach(function(x){ rows.push([t.title, x.qi+1, x.q.q, x.q.options[x.q.correct]||'', x.n, x.ok, x.err==null?'':x.err]); }); });
+  testItems().forEach(function(t){ questionStats(t.test, ids).forEach(function(x){ if(!x.q.options) return; /* устный тест: вариантов ответа нет, раньше выгрузка на нём падала */ rows.push([t.title, x.qi+1, x.q.q, x.q.options[x.q.correct]||'', x.n, x.ok, x.err==null?'':x.err]); }); });
   return {name:'Вопросы тестов', rows:rows, filter:1, cols:[30,5,60,40,10,8,10]};
 }
 function sheetTopics(list){
@@ -3288,7 +3308,7 @@ function dirPicker(){ var ds = dirsList(); var cur = activeDir();
   return '<label class="dirpick">Направление<select id="dir-pick" data-act-change="dir-pick">'+ds.map(function(d){ var n = Object.keys(S.groups).filter(function(k){ return gDir(k)===d.id; }).length; return '<option value="'+esc(d.id)+'"'+(d.id===cur?' selected':'')+'>'+esc(d.name)+(n?' · групп: '+n:'')+'</option>'; }).join('')+'</select></label>'; }
 function dirEmpty(dir){ return !DIR_KEYS.some(function(k){ var v = S.cAll[dirPath(k, dir)]; return v && Object.keys(v).length; }); }
 function dirCard(){ var cur = activeDir(); var others = dirsList().filter(function(d){ return d.id!==cur && !dirEmpty(d.id); });
-  if(!dirEmpty(cur) || !others.length) return '<p class="small muted" style="margin:0">Направление: <b>'+esc(dirName(cur))+'</b>. План, презентации, тесты, опросники, база знаний, критические ошибки, структура компании и тренажёры — свои у каждого направления. Название кабинета и вкладки — общие.</p>';
+  if(!dirEmpty(cur) || !others.length) return '<p class="small muted" style="margin:0">Меняете направление «'+esc(dirName(cur))+'». Общие для всех направлений только название кабинета и вкладки.</p>';
   return '<section class="card" style="border-color:var(--amber)"><h2>Направление «'+esc(dirName(cur))+'» пока пустое</h2><p style="margin:0">Можно заполнить с нуля или взять за основу материалы другого направления (план, презентации, тесты, опросники, базу знаний, структуру компании) и потом поправить.</p><div class="row" style="align-items:flex-end"><label class="field" style="min-width:220px">Скопировать из<select id="dir-src" data-keep>'+others.map(function(d){ return '<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>'; }).join('')+'</select></label><button class="btn primary" type="button" data-act="dir-copy">Скопировать материалы</button></div></section>'; }
 
 /* ---------- trainer: settings (constructor) ---------- */
@@ -3321,11 +3341,17 @@ function saveBar(k, label){
   return '<div class="savebar" data-dirtybar="'+k+'"'+(S.dirty[k]?'':' hidden')+'><span>Есть несохранённые изменения: '+label+(DIR_KEYS.indexOf(DRAFT_SRC[k])>=0 ? ' · направление <b>«'+esc(dirName(activeDir()))+'»</b>' : '')+'</span><span class="row"><button class="btn sm" type="button" data-act="draft-reset" data-k="'+k+'">Отменить</button><button class="btn sm primary" type="button" data-act="draft-save" data-k="'+k+'">'+(DIR_KEYS.indexOf(DRAFT_SRC[k])>=0 ? 'Сохранить в «'+esc(dirName(activeDir()))+'»' : 'Сохранить')+'</button></span></div>';
 }
 var ST_TABS = [['plan','План стажировки'],['decks','Презентации'],['tests','Тесты'],['surveys','Опросники'],['sims','Тренажёры'],['kb','База знаний'],['crit','Критические ошибки'],['org','Структура'],['staff','Тренеры и итоги'],['tabs','Вкладки и название'],['import','Импорт программы'],['hist','История версий']];
+/* 22.12: двенадцать вкладок — тремя группами; группа открывает раздел, который в ней смотрели последним (S.ui.stGr) */
+var ST_GR = [['prog','Программа',['plan','decks','tests','surveys','sims']],['mat','Материалы',['kb','crit','org']],['cab','Кабинет',['staff','tabs','import','hist']]];
+function stNav(st){ var dirty = function(k){ var dk = {plan:'program',decks:'decks',tests:'tests',surveys:'surveys',kb:'kb',crit:'crit',org:'org',tabs:'settings',staff:'settings'}[k]; return !!(dk && S.dirty[dk]); };
+  var c = ST_GR.filter(function(g){ return g[2].indexOf(st)>=0; })[0] || ST_GR[0]; S.ui.stGr = S.ui.stGr||{}; S.ui.stGr[c[0]] = st; var nm = {}; ST_TABS.forEach(function(t){ nm[t[0]] = t[1]; });
+  return '<div class="stack" style="gap:10px"><div class="seg" role="group" aria-label="Группы настройки" style="align-self:flex-start">'+ST_GR.map(function(g){ var on = g===c; return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-act="st-go" data-s="'+(S.ui.stGr[g[0]]||g[2][0])+'">'+g[1]+(g[2].some(dirty) ? ' •' : '')+'</button>'; }).join('')+'</div>'+
+    '<div class="subnav" role="tablist" aria-label="Разделы настройки">'+c[2].map(function(k){ return '<button type="button" role="tab" aria-selected="'+(st===k)+'" class="'+(st===k?'on':'')+'" data-act="st-go" data-s="'+k+'">'+esc(nm[k])+(dirty(k)?' •':'')+'</button>'; }).join('')+'</div></div>'; }
 function tSettings(){
   var st = S.ui.st || 'plan';
   var body = ({plan:stPlan, decks:stDecks, tests:stTests, sims:stSims, kb:stKb, crit:stCrit, org:stOrg, tabs:stTabs, staff:stStaff, surveys:stSurveys, 'import':stImport, hist:stHist}[st] || stPlan)();
   return head('Настройка · '+dirName(activeDir()),'Конструктор кабинета: всё, что видит стажёр. Изменения появляются у стажёров сразу после сохранения.')+dirCard()+
-    '<div class="subnav" role="tablist" aria-label="Разделы настройки">'+ST_TABS.map(function(t){ var dk = {plan:'program',decks:'decks',tests:'tests',surveys:'surveys',kb:'kb',crit:'crit',org:'org',tabs:'settings',staff:'settings'}[t[0]]; return '<button type="button" role="tab" aria-selected="'+(st===t[0])+'" class="'+(st===t[0]?'on':'')+'" data-act="st-go" data-s="'+t[0]+'">'+esc(t[1])+(dk&&S.dirty[dk]?' •':'')+'</button>'; }).join('')+'</div>'+body;
+    stNav(st)+body;
 }
 
 function stPlan(){
@@ -3810,8 +3836,33 @@ function parseVal(el){
 }
 
 /* ---------- modal ---------- */
+/* ---------- меню «Стажировки» (22.12): пять групп вместо двенадцати пунктов, разделы группы — вкладками сверху, как в «Сопровождении» (TM_GR) ----------
+   Названия вкладок не менять без нужды: на них ссылаются тексты на страницах («во вкладке «Перекличка»»). Новый раздел — сюда и в SF_INT (поиск) */
+var IN_GR = [['pult','Пульт',['t-pult']],['grp','Группа',['t-access','t-risk','t-roll']],['les','Занятие',['t-pres','t-crit','t-sims']],['sum','Итоги',['t-results','t-morning','t-points','t-honor']],['set','Настройка',['t-settings']]];
+var IN_TAB = {'t-pult':'Пульт','t-access':'Стажёры и доступы','t-risk':'Светофор','t-roll':'Перекличка','t-pres':'Презентация','t-crit':'Критические ошибки','t-sims':'Тренажёры','t-results':'Результаты','t-morning':'Отчёты и доступы','t-points':'Баллы','t-honor':'Доска почёта','t-settings':'Настройка'};
+function inOk(v){ return v==='t-settings' ? !!S.adm : v==='t-morning' ? !S.ro : true; }
+function inView(){ var v = S.view==='t-intern' ? S.ui.cardBack||'t-risk' : S.view; return IN_TAB[v] ? v : 't-access'; }
+function inGrCur(){ var v = inView(); return IN_GR.filter(function(g){ return g[2].indexOf(v)>=0; })[0]; }
+/* пометки разделов: заявки, красная зона, «идёт», «не сохранено» */
+function inTags(gid, live, dirty){ var t = {}, q = pendingCount(), r = redCount(gid), rl = gid && S.live[gid] && S.live[gid].roll; var tag = function(x, h){ return '<span class="live-tag" title="'+h+'">'+x+'</span>'; };
+  if(q) t['t-access'] = tag(q, 'заявки ждут решения'); if(r) t['t-risk'] = tag(r, 'в красной зоне'); if(rl && rl.active) t['t-roll'] = tag('идёт', 'идёт перекличка'); if(live) t['t-pres'] = tag('идёт', 'идёт показ'); if(dirty) t['t-settings'] = tag('не сохранено', 'есть несохранённые изменения'); return t; }
+function inGrNav(T){ var c = inGrCur(); S.ui.inGr = S.ui.inGr||{}; S.ui.inGr[c[0]] = inView();
+  return IN_GR.map(function(g){ var L = g[2].filter(inOk); if(!L.length) return ''; var on = g===c, v = L.indexOf(S.ui.inGr[g[0]])>=0 ? S.ui.inGr[g[0]] : L[0]; var tg = ['t-roll','t-pres','t-access','t-risk','t-settings'].filter(function(k){ return L.indexOf(k)>=0 && T[k]; })[0];
+    return '<button type="button" class="navlink'+(on?' on':'')+'" data-act="nav" data-v="'+v+'"'+(on?' aria-current="page"':'')+'><span>'+g[1]+'</span>'+(tg ? T[tg] : '')+'</button>'; }).join(''); }
+function inGrTabs(T){ var c = inGrCur(), cur = inView(), L = c[2].filter(inOk); if(L.length<2) return '';
+  return '<div class="grp-w"><div class="grp" role="group" aria-label="'+c[1]+'">'+L.map(function(v){ var on = v===cur; return '<button type="button" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+' data-act="nav" data-v="'+v+'">'+esc(IN_TAB[v])+(T[v]||'')+'</button>'; }).join('')+'</div>'+(c[0]==='sum' ? xlBtnAll() : '')+'</div>'; }
+/* ---------- все выгрузки в Excel одной кнопкой (22.12): «Итоги» и «Пульт» ---------- */
+function xlBtnAll(){ return '<button type="button" class="btn" data-act="xl-open" aria-haspopup="dialog">Выгрузить</button>'; }
+function xlModal(){ var gid = curGid(), g = gid ? S.groups[gid] : null; var per = S.ui.pPer||30, pd = S.ui.pDir && S.ui.pDir!=='all' ? dirName(S.ui.pDir) : 'все направления';
+  var row = function(a, t, h){ return '<button type="button" class="sf-r" data-act="'+a+'"><b>'+t+'</b><span>'+h+'</span></button>'; };
+  return '<div class="modal-back" data-act="modal-close-bg"><div class="modal xl-m" role="dialog" aria-modal="true" aria-labelledby="h-xl"><div class="row between"><h2 id="h-xl" style="margin:0">Выгрузить в Excel</h2><button class="btn sm" type="button" data-act="modal-close">Закрыть</button></div>'+
+    (g ? '<div class="stack" style="gap:6px">'+groupPicker(false)+'<div>'+row('xl-track', 'Стажировка', 'Присутствие по дням, тесты и итог каждого стажёра')+row('xl-group', 'Подробные результаты', 'Сводка, присутствие, тесты, вопросы, ответы, темы и опросы')+row('xl-rolls', 'Журнал перекличек', 'Кто и когда отметился')+row('xl-surveys', 'Ответы на опросы', 'Все анкеты группы')+'</div></div>' : '<p class="muted" style="margin:0">Групп пока нет.</p>')+
+    '<div><h3 class="xl-h">Все группы</h3>'+(g ? row('xl-track-all', 'Все стажировки', 'Направление «'+esc(dirName(activeDir()))+'»')+row('xl-all', 'Сравнение групп', 'Прогресс, баллы и тесты рядом')+(S.ro ? '' : row('xl-reports', 'Отчёты по дням', 'Явка и утренний тест по дням и потокам')) : '')+row('p-xl', 'Отчёт по стандарту', (per==='all' ? 'За всё время' : 'Последние '+per+' дней')+', '+esc(pd)+' — как выбрано в «Пульте»')+'</div>'+
+    '<p class="hint" style="margin:0">Карта одного стажёра — в его результатах: «Результаты» → «Стажёр».</p></div></div>'; }
+
 function viewModal(){
   var m = S.ui.modal;
+  if(m.type==='xl') return xlModal();
   if(m.type==='todo') return todoModal();
   if(m.type==='article'){
     var a = article(m.id); if(!a) return '';
@@ -4119,7 +4170,7 @@ var A = {
   'oc-save': function(el){ var iid = el.dataset.id; if(ocSave(iid, 'ocm-'+iid+'-')){ S.ui.modal = null; } },
   'xl-track': function(){ var gid = curGid(); var g = S.groups[gid]; xlSave('Стажировка — '+(g?g.name:''), [trackSheet([Object.assign({id:gid}, g)])]); },
   'xl-track-all': function(){ xlSave('Стажировки — '+dirName(activeDir()), [trackSheet(groupList())]); },
-  'att-day-all': function(el){ var d = el.dataset.d; var gid = curGid(); var n = 0; internsOf(gid).forEach(function(i){ if(!attOf(i.id, d)){ var p = {att:{}}; p.att[d] = 'yes'; saveProfile(i.id, p); n++; } }); toast(n ? 'Отмечено присутствующими: '+n : 'Все уже отмечены'); setTimeout(function(){ syncAbsent(gid); }, 400); },
+  'att-day-all': function(el){ var d = el.dataset.d; var gid = curGid(); var n = 0; rList(gid).forEach(function(i){ if(!attOf(i.id, d)){ var p = {att:{}}; p.att[d] = 'yes'; saveProfile(i.id, p); n++; } }); toast(n ? 'Отмечено присутствующими: '+n : 'Все уже отмечены'); setTimeout(function(){ syncAbsent(gid); }, 400); },
   'roll-start': function(){ var gid = curGid(); if(!gid) return; liveUpdate(gid, {roll:{active:true, id:uid('r'), startedAt:Date.now()}}); toast('Перекличка началась'); },
   'roll-stop': function(){
     var gid = curGid(); var rl = liveOf(gid).roll; if(!rl || !rl.active) return; var end = Date.now();
@@ -4217,7 +4268,8 @@ var A = {
   'pts-del-yes': function(el){ ptsDel(el.dataset.id, el.dataset.p).then(function(){ S.ui.ptsDel = null; toast('Балл удалён'); render(); }, writeErr); },
   'pts-honor': function(el){ if(el.disabled) return; el.disabled = true; honorApply(el.dataset.g).then(function(){ toast('Баллы за Доску почёта начислены'); render(); }, function(e){ el.disabled = false; writeErr(e); }); },
   'attn-go': function(el){ S.view = 't-results'; S.ui.rmode = 'intern'; S.ui.rsel = el.dataset.id; S.form['fb-text']=''; render(); window.scrollTo(0,0); },
-  'r-hide': function(){ S.ui.rHide = !S.ui.rHide; render(); },
+  'r-hide': function(){ var gid = curGid(); S.ui.rOut = Object.assign({}, S.ui.rOut); S.ui.rOut[gid] = !rOutOn(gid); render(); },
+  'xl-open': function(){ S.ui.modal = {type:'xl'}; render(); },
   rgo: function(el){ S.ui.gid = el.dataset.g; S.ui.rmode = 'group'; render(); window.scrollTo(0,0); },
   rsv: function(el){ S.ui.rsv = el.dataset.id; S.ui.rsvDay = ''; render(); },
   'xl-group': function(){ var gid = curGid(); if(gid) xlGroup(gid); },
@@ -4801,7 +4853,7 @@ function tmShell(){
   var roleTxt = S.ro ? 'Только просмотр' : tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
   var adToday = Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.dept===d && !a.decision && a.week===tmMon(tmToday()) && tmAdSee(a); }).length;
   var adTag = adToday ? '<span class="live-tag" title="на практике без решения">'+adToday+'</span>' : '';
-  var side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+deptSw+navTg()+
+  var side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+sfBtn()+deptSw+navTg()+
     '<div class="nav">'+tmGrNav(adTag)+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
   var body;
@@ -6038,16 +6090,18 @@ var NR_DYN = [
   {k:'dP', t:'Прослушка', has:'d', sum:true, f:nrP, r:function(v){ return parseInt(nrP(v), 10); }, ok:function(v){ return nrMin(v, 100); }, sub:function(o){ return nrN(o.dF)+' / '+nrN(o.dN)+' диалогов'; }, m:function(o){ return o.dP/100; }},
   {k:'cP', t:'Чаты', has:'c', sum:true, f:nrP, r:function(v){ return parseInt(nrP(v), 10); }, ok:function(v){ return nrMin(v, 100); }, sub:function(o){ return nrN(o.cF)+' / '+nrN(o.cN)+' чатов'; }, m:function(o){ return o.cP/100; }},
   {k:'score', t:'Оценка 2С', has:'h', f:nrPr, r:function(v){ return Math.round(v*100)/100; }, ok:function(){ return null; }, sub:function(){ return 'средняя'; }}];
+/* цвет — как на «Факте»: идущая неделя краснеет, только если человек отстаёт от темпа */
+function nrDynOk(b, o, w){ return b.m ? nrOk(o, b.k, w) : b.ok(o[b.k]); }
 function nrDynGoing(per){ var t = tmToday(); return t>=tmPerA(per) && t<=(tmIsW(per) ? tmAdd(per, 4) : tmPerB(per)); }
 function nrDynLbl(w){ return tmIsM(w) ? w.slice(5)+'.'+w.slice(0, 4) : tmIsD(w) ? tmDayT(tmPerA(w)) : 'неделя с '+tmDM(w); }
 function nrSpark(b, C, W){ var V = C.map(function(o){ return o[b.k]; }); if(V.filter(function(v){ return v!=null; }).length<2) return ''; var H = 30, mx = Math.max.apply(null, V.map(function(v){ return v||0; }).concat(b.k==='lag' ? [60] : [100]));
-  return '<svg class="nd-sp" width="'+(W.length*9-3)+'" height="'+H+'" role="img" aria-label="'+esc(b.t+': '+V.map(function(v, i){ return nrDynLbl(W[i])+' '+b.f(v); }).join(', '))+'">'+V.map(function(v, i){ if(v==null) return ''; var h = Math.max(2, Math.round(v/mx*H)); var ok = b.ok(v);
+  return '<svg class="nd-sp" width="'+(W.length*9-3)+'" height="'+H+'" role="img" aria-label="'+esc(b.t+': '+V.map(function(v, i){ return nrDynLbl(W[i])+' '+b.f(v); }).join(', '))+'">'+V.map(function(v, i){ if(v==null) return ''; var h = Math.max(2, Math.round(v/mx*H)); var ok = nrDynOk(b, C[i], W[i]);
     return '<rect x="'+(i*9)+'" y="'+(H-h)+'" width="6" height="'+h+'" rx="1.5" class="'+(ok==null ? 'n' : ok ? 'g' : 'r')+(i===V.length-1 ? ' now' : '')+'"><title>'+esc(nrDynLbl(W[i])+': '+b.f(v))+'</title></rect>'; }).join('')+'</svg>'; }
 function nrDynCell(b, C, W, going){ var o = C[C.length-1], p = o.p, lb = '<span class="nd-l">'+b.t+'</span>'; if(p[b.has]==null) return '<td class="nd-c nd-no">'+lb+'<div class="small muted">нормы нет</div></td>';
   var v = o[b.k], pv = C.length>1 ? C[C.length-2][b.k] : null; var dl = '';
   if(v!=null && pv!=null && !(going && b.sum)){ var d = b.r(v)-b.r(pv); if(b.low) d = -d; d = Math.round(d*100)/100; var a = Math.abs(d); dl = '<div class="nd-d '+(d ? nrCl(d>0) : 'muted')+'">'+(d ? (d>0 ? 'лучше' : 'хуже')+' на '+(b.df ? b.df(a) : nrN(a)+' п.п.') : 'без изменений')+'</div>'; }
-  var sp = nrSpark(b, C, W); var ok = v==null ? null : b.ok(v); var m = !sp && v!=null && b.m ? Math.max(0, Math.min(1, b.m(o))) : null;
-  return '<td class="nd-c">'+lb+'<div class="nd-b"><div class="nd-t"><div class="nd-v '+nrCl(ok)+'">'+b.f(v)+'</div><div class="small muted">'+(v==null ? 'данных нет' : b.sub(o))+'</div>'+dl+'</div>'+sp+'</div>'+(m==null ? '' : '<div class="nd-m'+(ok ? ' g' : ' r')+'"><i style="width:'+Math.round(m*100)+'%"></i></div>')+'</td>'; }
+  var sp = nrSpark(b, C, W); var ok = v==null ? null : nrDynOk(b, o, W[W.length-1]); var m = !sp && v!=null && b.m ? Math.max(0, Math.min(1, b.m(o))) : null;
+  return '<td class="nd-c">'+lb+'<div class="nd-b"><div class="nd-t"><div class="nd-v '+nrCl(ok)+'">'+b.f(v)+'</div><div class="small muted">'+(v==null ? 'данных нет' : b.sub(o))+'</div>'+dl+'</div>'+sp+'</div>'+(m==null ? '' : '<div class="nd-m'+(ok==null ? ' n' : ok ? ' g' : ' r')+'"><i style="width:'+Math.round(m*100)+'%"></i></div>')+'</td>'; }
 /* порядок: сначала у кого больше невыполненных норм, потом — у кого больше сама нехватка; без данных — внизу */
 function nrDynBad(o){ var n = 0, s = 0, any = false; NR_DYN.forEach(function(b){ if(!b.m || o[b.k]==null || o.p[b.has]==null) return; any = true; if(!b.ok(o[b.k])){ n++; s += 1-Math.max(0, Math.min(1, b.m(o))); } }); return any ? n*10+s : -1; }
 function nrDynAll(mon){ var sc = nrScope(), P = nrShown(mon); if(!sc) return nrDynSec(mon, P, NR_DYN); var X = P.filter(function(p){ return p.dept==='all'; }); return nrDynSec(mon, P.filter(function(p){ return p.dept===sc; }), NR_DYN)+(X.length ? nrDynSec(mon, X, NR_DYN.filter(function(b){ return b.has!=='h'; }), 'Слушают оба отдела, поэтому в счёт '+tmDeptName(sc)+' не входят.') : ''); }
@@ -6461,13 +6515,13 @@ function opEmpView(d, mon, full){ var sc = opScope(d, mon, full), vz = d==='vz',
       '<div class="op-ps">'+cols.map(function(c){ var r = x.q.all.filter(c[1]); return '<div class="op-c'+(so===c ? ' on' : '')+(r.length ? '' : ' op-no')+'"><span class="op-lb">'+esc(c[0])+'</span>'+(r.length ? opPad(r[0])+(r.length>1 ? '<span class="small muted" title="'+esc(r.slice(1).map(function(y){ return y.c+': '+opN1(y.s)+', '+y.n+' зв.'; }).join('; '))+'"> +'+(r.length-1)+'</span>' : '') : '<span class="muted">—</span>')+'</div>'; }).join('')+'</div>'+
       '<div class="op-wk">'+opMain(x, x.q.big)+'</div><div class="op-2c"><span class="op-lb">2С</span>'+(x.m2.length ? tmDM(x.m2.map(function(c){ return c.date; }).sort().pop())+(x.m2.length>1 ? ' <span class="small muted">×'+x.m2.length+'</span>' : '') : '<span class="muted">—</span>')+'</div><button type="button" class="op-ch" data-act="op-x" data-id="'+esc(x.id)+'" aria-expanded="'+on+'" aria-label="'+esc((on ? 'Свернуть: ' : 'Подробнее: ')+tmEName(x.id))+'"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></button></div>'+
       (on ? '<div class="op-dt"><p class="small muted" style="margin:0">'+(x.s.n+' зв. · ответственный: '+esc(tmPName(opResp(x.id, d, mon))||'нет')+' · 2С за '+(isM ? 'месяц' : 'неделю')+': '+(x.m2.length ? x.m2.map(function(c){ return c.date; }).sort().map(tmDM).join(', ') : 'не было')+(cr.length ? ' · критов: '+cr.length+', подтверждены: '+cr.filter(function(c){ return c.ok; }).length : ''))+'</p><div class="op-ds">'+x.q.big.map(function(r){ return opBlk({h:x.h, R:x.q.all}, r, true); }).join('')+'</div>'+(rest.length ? '<p class="small muted" style="margin:0">Меньше '+OP_MIN+' звонков: '+rest.map(function(r){ return esc(r.c)+(r.s==null ? '' : ' — '+opN1(r.s))+' ('+r.n+' зв.)'; }).join(', ')+'</p>' : '')+'</div>' : '')+'</div>'; }).join('');
-  var unk = []; if(full && !F.on.length) opDocs(mon).forEach(function(x){ ((x.unk||{})[mon]||[]).forEach(function(u){ if((!u.d || u.d===d) && opFind(u.op)) unk.push(u); }); });
+  var unk = [], bots = []; /* «Айлин» — голосовой бот, в «Сотрудники» не добавляется (решение 22.12) */ if(full && !F.on.length) opDocs(mon).forEach(function(x){ ((x.unk||{})[mon]||[]).forEach(function(u){ if((!u.d || u.d===d) && opFind(u.op)) (/(^|\s)айлин(\s|$)/i.test(u.op) ? bots : unk).push(u); }); });
   var G = L.filter(function(x){ return x.s.n>=OP_MIN; }), up = G.filter(function(x){ return x.dl!=null && x.dl>=0.05; }).length, dn = G.filter(function(x){ return x.dl!=null && x.dl<=-0.05; }).length, no = G.filter(function(x){ return !x.m2.length; }).length; var tot = opSum([].concat.apply([], L.map(function(x){ return x.R; })));
   var sum = L.length ? '<div class="op-sum"><span><b>'+opN1(tot.s)+'</b> средний балл</span><span><b>'+up+'</b> лучше '+(isM ? 'прошлого месяца' : 'прошлой недели')+'</span><button type="button" class="linkbtn" data-act="op-sort" data-v="'+(sd ? '' : '~d')+'" aria-pressed="'+sd+'" title="Сверху встанут те, у кого балл упал сильнее">'+dn+' хуже'+(sd ? ' ↑' : '')+'</button><span><b>'+no+'</b> из '+G.length+' без 2С</span></div>' : '';
   var hb = function(v, t, on, ti){ return '<button type="button" data-act="op-sort" data-v="'+esc(v)+'"'+(on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"')+' title="'+ti+'">'+esc(t)+(on ? ' ↑' : '')+'</button>'; };
   var hd = L.length ? '<div class="op-g op-hd"><span>Сотрудник</span>'+hb('', 'Балл', !so && !sd, 'Сверху самые слабые по общему баллу')+'<div class="op-ps">'+cols.map(function(c){ return hb(c[0], c[0], so===c, 'Сверху самые слабые по этому чек-листу'); }).join('')+'</div><span class="op-wk">Главный слабый блок</span><span>2С</span><span></span></div>' : '';
   return '<section class="op-list '+(vz ? 'vz' : 'kc')+'" style="--n:'+cols.length+'">'+sum+'<div class="op-top">'+sc.sw+hd+'</div>'+(rows || opNone(F.on.length ? 'В выбранных отделах звонков нет.' : sc.all ? 'Звонков нет.' : 'По сотрудникам вашей группы звонков нет.'))+
-    (L.length ? opFoot(L, V, V.map(function(x){ return x.id; })) : '')+(unk.length ? '<details data-keep-open="op-unk"><summary class="small" style="cursor:pointer">Нет в «Сотрудниках» · '+unk.length+'</summary><p class="small" style="margin:6px 0 0">'+unk.map(function(u){ return esc(u.op)+' <span class="muted">('+u.n+' зв., балл '+opN1(u.s)+(u.y ? ', '+esc(u.y) : '')+')</span>'; }).join('; ')+'</p><p class="hint" style="margin:6px 0 0">Эти имена из анализатора не совпали с сотрудниками на сайте, в таблицах их нет.</p></details>' : '')+
+    (L.length ? opFoot(L, V, V.map(function(x){ return x.id; })) : '')+(bots.length ? '<p class="hint" style="margin:0">Боты «Айлин»: '+bots.length+', '+bots.reduce(function(a, u){ return a+(u.n||0); }, 0)+' зв. Это не сотрудники, в средний балл не входят.</p>' : '')+(unk.length ? '<details data-keep-open="op-unk"><summary class="small" style="cursor:pointer">Нет в «Сотрудниках» · '+unk.length+'</summary><p class="small" style="margin:6px 0 0">'+unk.map(function(u){ return esc(u.op)+' <span class="muted">('+u.n+' зв., балл '+opN1(u.s)+(u.y ? ', '+esc(u.y) : '')+')</span>'; }).join('; ')+'</p><p class="hint" style="margin:6px 0 0">Эти имена из анализатора не совпали с сотрудниками на сайте, в таблицах их нет.</p></details>' : '')+
     opHelp('op-help', ['Красная плашка — балл ниже среднего по отделу, чем ярче, тем больше разница. Без цвета — не ниже отдела или меньше '+OP_MIN+' звонков.', 'Серое число рядом с баллом — изменение к '+(isM ? 'прошлому месяцу' : 'прошлой неделе')+'. Нажмите «хуже» над таблицей — сверху встанут те, кто просел сильнее.', 'Нажмите на название столбца — сверху самые слабые по нему. Нажмите на строку — все блоки чек-листов; чёрточка на полоске — средний по отделу.', opWhose(mon), (isM ? 'Месяц считается по дням, ровно с 1-го числа. '+(vz ? 'Направления КЦ и недели' : 'Недели') : vz ? 'Направления КЦ и прошлые недели' : 'Прошлые недели')+' — в карточке сотрудника.'])+'</section>'; }
 function opCritView(d, mon, full){ var sc = opScope(d, mon, full), F = opFltOn(d, mon), isM = tmIsM(mon), L = []; opIds(d, mon).forEach(function(id){ if((!sc.all && !sc.own[id]) || !F.hit(id) || !opFind(tmEName(id))) return; var h = opHit(id, mon); var c = opCrs(h.e.cr, mon); if(c.length) L.push({id:id, h:h, c:c}); });
   if(sc.all && !F.on.length) opDocs(mon).forEach(function(x){ opUcr(x, mon).forEach(function(c){ if((!c.d || c.d===d) && opFind(c.op)){ var q = L.filter(function(y){ return y.nm===c.op; })[0]; if(!q){ q = {nm:c.op, h:{x:x}, c:[]}; L.push(q); } q.c.push(c); } }); });
@@ -7023,7 +7077,7 @@ function plXLunch(wb, aoa, X, opt){ var parts = [];
 var PL_NAV = [['pl-week','Неделя: источники'],['pl-draft','Черновик'],['pl-resp','Смены и правила']];
 function plShell(){ var b = brand(); var d = tmDept();
   if(!/^pl-/.test(S.view||'') || !PL_NAV.some(function(n){ return n[0]===S.view; })) S.view = 'pl-week';
-  var side = '<nav class="side" aria-label="Разделы сбора 2С"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сбор 2С</small></div></div>'+tmModeSwitch()+
+  var side = '<nav class="side" aria-label="Разделы сбора 2С"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сбор 2С</small></div></div>'+tmModeSwitch()+sfBtn()+
     '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>'+
     '<div class="nav">'+PL_NAV.map(function(n){ return navItem(n[0], n[1]); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">А</div><div class="who"><b>Администратор</b><small>Полные права</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
@@ -7793,13 +7847,178 @@ Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, NRA, VAA, OPA, PLA,
 Object.assign(TMC, TMC2, TMC5, PLC);
 Object.assign(A, TMA); Object.assign(CHANGE, TMC);
 
+/* ---------- поиск по сайту (21.12) ----------
+   Условие пользователя: спрятанное не нужно вспоминать. Поле «Найти» в меню тренера и сопровождения: разделы, вкладки, свёрнутые блоки, сотрудники и стажёры.
+   Пустой запрос показывает карту всего сайта. НОВЫЙ РАЗДЕЛ, ВКЛАДКУ ИЛИ СВЁРНУТЫЙ БЛОК — ДОПИСАТЬ СЮДА.
+   Строка: [что, где, слова для поиска, раздел, состояние S.ui, цель на странице, кому].
+   Цель: 'd:ключ' — раскрыть <details data-keep-open="ключ">, 'h:текст' — заголовок, 'c:селектор'. Кому: a — администратор, f — администратор и наблюдатель, w — все, кроме наблюдателя, s — ответственный */
+var SF_TEAM = [
+  ['Сводка на сегодня','Сегодня','главная 2с сегодня показатели','tm-home'],
+  ['Что требует внимания','Сегодня','проблемы не записаны долги','tm-home',null,'c:.hm-a'],
+  ['Кто на сайте','Сегодня','онлайн вход заходил активность','tm-home',{onOpen:true},'h:Кто на сайте'],
+  ['Моя группа','Неделя','мои сотрудники недели','tm-my',{tmSub_my:'week'},'','s'],
+  ['Мои нормы','Неделя','часы недобор прослушка чаты штраф','tm-my',{tmSub_my:'norm'},'','s'],
+  ['График недели','Неделя → График','смены выходные отпуск больничный обед кто работает расписание','tm-sh'],
+  ['Группы недели','Неделя → Группы','распределить раздать автоматически кто за кем закреплён процент плана','tm-week'],
+  ['Кто ведёт стажировку на неделе','Неделя → Группы','тренеры норма 5 часов стажировка','tm-week',{twEdit:1},'d:wk-intern','a'],
+  ['План 2С','Неделя → План 2С','расписание встреч вторые стулья отменить удалить','tm-plan'],
+  ['Добавить 2С в план','Неделя → План 2С','новая встреча второй стул','tm-plan',null,'d:pl-add','a'],
+  ['Записать 2С','2С → Журнал','журнал второй стул новая запись дз','tm-2c',{tmSub_2c:'add'},'','w'],
+  ['Записи 2С','2С → Журнал','журнал история вторые стулья','tm-2c',{tmSub_2c:'list'}],
+  ['Сводка по проводящим','2С → Журнал','сколько провёл план журнал факт отчёт','tm-2c',{tmSub_2c:'sum'}],
+  ['Методичка 2С','2С → Методичка','как проводить второй стул правила обучение','tm-2t',{tmSub_st:'guide'}],
+  ['Результаты утреннего теста','2С → Методичка и тест','кто прошёл ошибки попытки','tm-2t',{tmSub_st:'res'},'','f'],
+  ['Редактор теста и методички','2С → Методичка и тест','изменить вопросы ответы','tm-2t',{tmSub_st:'ed'},'','a'],
+  ['Нормы ответственных','Качество → Нормы','факт часы плутос недобор прослушка чаты штраф','tm-norm',{tmSub_nr:'fact'}],
+  ['Динамика норм','Качество → Нормы','по неделям лучше хуже график','tm-norm',{tmSub_nr:'dyn'}],
+  ['План норм на неделю','Качество → Нормы','сколько часов по плану','tm-norm',{tmSub_nr:'plan'}],
+  ['Внести данные вручную','Качество → Нормы','плутос строки вставить чаты диалоги вычет комментарий','tm-norm',{tmSub_nr:'inp'},'','a'],
+  ['Нормы и состав','Качество → Нормы','изменить норму имя в плутосе нормативы качества прослушка добавить','tm-norm',{tmSub_nr:'set'},'','a'],
+  ['Как считаются нормы','Качество → Нормы','формула правила недобор','tm-norm',{tmSub_nr:'fact'},'d:nr-help'],
+  ['Оценка 2С','Качество → Оценка 2С','voice analyzer анализатор балл чек-лист','tm-q2',{tmSub_va:'who'}],
+  ['Оценка 2С по пунктам чек-листа','Качество → Оценка 2С','блоки слабые места','tm-q2',{tmSub_va:'blk'}],
+  ['Как считается оценка 2С','Качество → Оценка 2С','формула правила','tm-q2',{tmSub_va:'who'},'d:va-help'],
+  ['Оценка звонков','Качество → Оценка звонков','voice analyzer анализатор балл сотрудники','tm-ops',{tmSub_ops:'emp'}],
+  ['Криты','Качество → Оценка звонков','критические ошибки звонки','tm-ops',{tmSub_ops:'crit'}],
+  ['Прослушка','Качество → Оценка звонков','прослушано диалоги норма','tm-ops',{tmSub_ops:'chk'}],
+  ['Звонки без сотрудника','Качество → Оценка звонков','не совпали имена нет в сотрудниках','tm-ops',{tmSub_ops:'emp'},'d:op-unk','f'],
+  ['Сотрудники','Люди → Сотрудники','список команда проект статус уволен','tm-emp'],
+  ['Добавить сотрудника','Люди → Сотрудники','новый человек','tm-emp',null,'c:[data-act="tm-e-ed"][data-id="new"]','a'],
+  ['Проверить сотрудников','Люди → Сотрудники','требует внимания статус проект','tm-emp',null,'d:emp-issues','a'],
+  ['Практика стажёров','Люди → Практика','адаптация новички решение пятница тест','tm-ad',{tmSub_ad:'cur'}],
+  ['Архив практики','Люди → Практика','адаптация прошлые завершённые','tm-ad',{tmSub_ad:'arch'}],
+  ['Ротации','Люди → Ротации','перевод на проект софт хард тренер','tm-rot'],
+  ['Завершённые ротации','Люди → Ротации','прошлые архив','tm-rot',null,'d:rot-past'],
+  ['Как проходит ротация','Люди → Ротации','правила дни программа','tm-rot',null,'d:rot-help'],
+  ['Утренний тест: включить и кому','Настройка → Правила и списки','выключить блокировка выборочно ответственные','tm-set',{tmSub_set:'gen'},'h:Утренний тест','a'],
+  ['Нормы 2С в неделю, часов','Настройка → Правила и списки','тренер св рук','tm-set',{tmSub_set:'gen'},'h:Нормы 2С','a'],
+  ['Правила сопровождения','Настройка → Правила и списки','часы практика ротация','tm-set',{tmSub_set:'gen'},'h:Правила','a'],
+  ['Списки: проекты, статусы','Настройка → Правила и списки','справочник направления','tm-set',{tmSub_set:'gen'},'h:Списки','a'],
+  ['Ответственные и входы','Настройка → Ответственные','логин пароль доступ тренер св рук добавить','tm-set',{tmSub_set:'people'},'','a'],
+  ['Наблюдатели','Настройка → Ответственные','только просмотр руководитель доступ логин','tm-set',{tmSub_set:'people'},'h:Наблюдатели','a'],
+  ['Тесты практики и ротаций','Настройка → Тесты','вопросы какой тест где','tm-set',{tmSub_set:'tests'},'','a'],
+  ['Направления и программы ротаций','Настройка → Ротации','дни правила','tm-set',{tmSub_set:'rot'},'','a'],
+  ['Загрузка данных','Настройка → Загрузка данных','метабейс выгрузка файл excel процент плана график','tm-imp',null,'','a'],
+  ['Последние загрузки','Настройка → Загрузка данных','когда обновилось история','tm-imp',null,'h:Последние','a']];
+var SF_INT = [
+  ['Пульт руководителя','Пульт','сводка потоки конверсия отказы тренеры','t-pult'],
+  ['Воронка: где теряем людей','Пульт','отсев дни','t-pult',null,'h:Воронка'],
+  ['Прогноз набора','Пульт','сколько кандидатов','t-pult',null,'h:Прогноз'],
+  ['Стажёры и доступы','Группа → Стажёры и доступы','список логин выбывшие приостановлен отказ','t-access'],
+  ['Новая группа','Группа → Стажёры и доступы','создать поток','t-access',{newGroup:true},'h:Новая группа','w'],
+  ['Новый стажёр','Группа → Стажёры и доступы','создать доступ логин пароль','t-access',null,'h:Новый стажёр','w'],
+  ['Новый пароль стажёру','Группа → Стажёры и доступы','сбросить восстановить возобновить','t-access',null,'h:Стажёры группы','w'],
+  ['Открыть материалы стажёрам','Группа → Стажёры и доступы','доступ день тема закрыть','t-access',null,'h:Доступ к материалам','w'],
+  ['Архив групп','Группа → Стажёры и доступы','завершённые прошлые потоки','t-access',{showArch:true}],
+  ['Светофор','Группа → Светофор','риски отстают карточка','t-risk'],
+  ['Перекличка','Группа → Перекличка','присутствие отметить','t-roll'],
+  ['Журнал перекличек','Группа → Перекличка','посещаемость история','t-roll',null,'h:Журнал перекличек'],
+  ['Ведение презентации','Занятие → Презентация','слайды показать перерыв таймер','t-pres'],
+  ['Критические ошибки','Занятие → Критические ошибки','криты доступ вкладка','t-crit'],
+  ['Тренажёры','Занятие → Тренажёры','симулятор кредит звонок','t-sims'],
+  ['Выгрузить стажировку в Excel','Итоги → Выгрузить','отчёт скачать таблица выгрузка журнал перекличек опросы сравнение групп по стандарту','t-results',{modal:{type:'xl'}}],
+  ['Результаты группы','Итоги → Результаты','баллы тесты прогресс','t-results',{rmode:'group'}],
+  ['Сравнение групп','Итоги → Результаты','все группы','t-results',{rmode:'all'}],
+  ['Присутствие','Итоги → Результаты','посещаемость','t-results',{rmode:'att'}],
+  ['Результаты стажёра','Итоги → Результаты','отзыв карта excel','t-results',{rmode:'intern'}],
+  ['Ответы на опросы','Итоги → Результаты','обратная связь анонимно','t-results',{rmode:'surveys'}],
+  ['Утренний отчёт','Итоги → Отчёты и доступы','сообщение скопировать','t-morning',{mrKind:'am'},'','w'],
+  ['Вечерний отчёт','Итоги → Отчёты и доступы','сообщение скопировать','t-morning',{mrKind:'pm'},'','w'],
+  ['Финальный отчёт','Итоги → Отчёты и доступы','итоги потока','t-morning',{mrKind:'fin'},'','w'],
+  ['Запрос доступов','Итоги → Отчёты и доступы','почта срм ксш шаблоны письмо','t-morning',{mrKind:'acc'},'','w'],
+  ['Баллы','Итоги → Баллы','начислить балл','t-points'],
+  ['Доска почёта','Итоги → Доска почёта','места номинации кубок сертификат','t-honor'],
+  ['План стажировки','Настройка → Программа','дни темы','t-settings',{st:'plan'},'','a'],
+  ['Презентации: изменить слайды','Настройка → Программа','загрузить слайд','t-settings',{st:'decks'},'','a'],
+  ['Тесты: изменить вопросы','Настройка → Программа','попытки проходной таймер','t-settings',{st:'tests'},'','a'],
+  ['Опросники: изменить','Настройка → Программа','вопросы анкета','t-settings',{st:'surveys'},'','a'],
+  ['Настройка тренажёров','Настройка → Программа','симулятор добавить','t-settings',{st:'sims'},'','a'],
+  ['База знаний','Настройка → Материалы','статьи','t-settings',{st:'kb'},'','a'],
+  ['Список критических ошибок: изменить','Настройка → Материалы','криты','t-settings',{st:'crit'},'','a'],
+  ['Структура компании','Настройка → Материалы','люди контакты','t-settings',{st:'org'},'','a'],
+  ['Тренеры и итоги','Настройка → Кабинет','телеграм телефон тренера','t-settings',{st:'staff'},'','a'],
+  ['Вкладки и название кабинета','Настройка → Кабинет','скрыть вкладку стажёру','t-settings',{st:'tabs'},'','a'],
+  ['Импорт программы','Настройка → Кабинет','загрузить','t-settings',{st:'import'},'','a'],
+  ['История версий','Настройка → Кабинет','вернуть восстановить копия','t-settings',{st:'hist'},'','a']];
+var SF_PLAN = [
+  ['Источники недели','Разделы','собрать план загрузить метабейс','pl-week'],
+  ['Черновик плана 2С','Разделы','готовый план проверить отсутствия замены','pl-draft'],
+  ['Смены и правила сбора','Разделы','ответственные нормы','pl-resp']];
+var SF_MODE = {team:'Сопровождение', intern:'Стажировка', plan:'Сбор 2С'};
+function sfOk(){ return (S.role==='trainer' || S.role==='staff') && !S.fs && !mtNeed(); }
+function sfFree(){ return tmAdmin() || !tmMe(); }
+function sfWho(w){ var a = tmAdmin(), f = tmNavFull(); return !w || (w==='a' ? a : w==='f' ? f : w==='s' ? !f : !S.ro); }
+function sfNav(v){ return v==='tm-rot' ? tmDept()==='vz' || sfFree() : tmNavOk(v); }
+function sfAll(){ var out = []; var add = function(m, L){ L.forEach(function(x){ if(!sfWho(x[6]) || (m==='team' && !sfNav(x[3]))) return; out.push({id:m+':'+x[0], m:m, t:x[0], w:x[1], k:x[2], v:x[3], ui:x[4], to:x[5]}); }); };
+  add('team', SF_TEAM); if(S.role==='trainer'){ add('intern', SF_INT); if(tmAdmin()) add('plan', SF_PLAN); } return out; }
+function sfPeople(){ var out = []; var free = sfFree();
+  Object.keys(TM.emp).forEach(function(k){ var e = TM.emp[k], d = e.dept||'vz'; if(!e.name || (!free && d!==tmDept())) return; out.push({id:'e:'+k, m:'team', p:1, t:e.name, w:['Сотрудник', tmDeptName(d), e.project, e.status && e.status!=='Работает' ? e.status : ''].filter(Boolean).join(' · '), k:'', v:'tm-card', emp:k, d:d}); });
+  if(tmNavFull()) tmPeople().forEach(function(p){ if(p.active===false) return; out.push({id:'r:'+p.id, m:'team', p:1, t:p.name, w:'Ответственный · нормы недели', k:'', v:'tm-norm', ui:{tmSub_nr:'fact'}, op:'nr:'+p.id, to:'c:[data-act="op-x"][data-id="nr:'+p.id+'"]', d:p.dept==='kc' || p.dept==='vz' ? p.dept : ''}); });
+  if(S.role==='trainer') Object.keys(S.interns).forEach(function(k){ var i = S.interns[k], g = S.groups[i.groupId]; if(!i.name || !g) return; out.push({id:'i:'+k, m:'intern', p:1, t:i.name, w:'Стажёр · '+g.name, k:'', v:'t-intern', int:k, g:i.groupId}); });
+  return out; }
+function sfN(s){ return String(s||'').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim(); }
+/* слово запроса против слов строки: 0 — начало слова, 1 — та же основа («графики» и «график»), -1 — не подходит */
+function sfWord(q, W, pep){ var best = -1; W.forEach(function(w){ if(w.indexOf(q)===0){ best = 0; return; } if(best===0) return; var n = 0; while(n<q.length && n<w.length && q[n]===w[n]) n++; if(n>=Math.max(pep ? 5 : 4, q.length-2)) best = 1; }); return best; }
+function sfScore(x, Q){ var T = sfN(x.t).split(' '), K = sfN(x.w+' '+x.k).split(' '), s = 0;
+  for(var i=0;i<Q.length;i++){ var a = sfWord(Q[i], T, x.p), b = a===0 ? -1 : sfWord(Q[i], K, x.p); var v = a===0 ? 0 : b===0 ? 2 : a===1 ? 1 : b===1 ? 4 : -1; if(v<0) return -1; s += v; }
+  return s*10+(T[0].indexOf(Q[0])===0 ? 0 : 3); }
+/* запрос, набранный в английской раскладке: «uhfabr» — «график» */
+function sfRu(q){ var a = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", b = 'йцукенгшщзхъфывапролджэячсмитьбюё'; return String(q).toLowerCase().split('').map(function(c){ var i = a.indexOf(c); return i<0 ? c : b[i]; }).join(''); }
+function sfFind(q){ var run = function(t){ var Q0 = sfN(t).split(' ').filter(Boolean), Q = Q0.filter(function(w){ return !/^(а|в|во|и|на|с|со|по|для|где|как|кто|что|это|мне|найти|посмотреть|открыть)$/.test(w); }); if(!Q.length) Q = Q0; if(!Q.length) return null; var cur = tmMode() || 'intern';
+    var pick = function(L, n){ return L.map(function(x, i){ return {x:x, s:sfScore(x, Q), i:i, c:x.m===cur ? 0 : 1}; }).filter(function(o){ return o.s>=0; }).sort(function(a, b){ return a.s-b.s || a.c-b.c || a.i-b.i; }).slice(0, n).map(function(o){ return o.x; }); };
+    return {a:pick(sfAll(), 8), p:sfN(t).length<2 ? [] : pick(sfPeople(), 8)}; };
+  var r = run(q); if((!r || (!r.a.length && !r.p.length)) && /[a-z\[\];',.`]/i.test(q)){ var r2 = run(sfRu(q)); if(r2 && (r2.a.length || r2.p.length)) return r2; } return r; }
+function sfMem(){ var L; try{ L = JSON.parse(localStorage.getItem('start-lk-sf') || '[]'); }catch(e){ L = []; } return Array.isArray(L) ? L : []; }
+function sfRecent(){ var by = {}; sfAll().forEach(function(x){ by[x.id] = x; }); return sfMem().map(function(id){ return by[id]; }).filter(Boolean).slice(0, 4); }
+function sfBtn(){ return '<button type="button" class="sf-b" data-act="sf-open" aria-label="Найти на сайте" title="Ctrl + K"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg><span>Найти</span></button>'; }
+function sfRow(x, map){ return '<button type="button" class="sf-r" data-act="sf-go" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(map ? '' : '<span>'+esc(x.p ? x.w : SF_MODE[x.m]+(x.w===x.t || x.m==='plan' ? '' : ' → '+x.w))+'</span>')+'</button>'; }
+function sfList(){ var r = sfFind((S.ui.sf||{}).q||''); var sec = function(h, L, map){ return L.length ? '<div class="sf-g"><h3>'+esc(h)+'</h3><div class="'+(map ? 'sf-m' : '')+'">'+L.map(function(x){ return sfRow(x, map); }).join('')+'</div></div>' : ''; };
+  if(r) return sec('Разделы', r.a)+sec('Люди', r.p) || '<p class="muted" style="margin:6px 0">Ничего не нашлось. Попробуйте другое слово или сотрите запрос: откроется список всего, что есть на сайте.</p>';
+  /* карта: режим → раздел → что внутри; сначала режим, в котором человек сейчас */
+  var A0 = sfAll(), cur = tmMode() || 'intern', out = sec('Недавно искали', sfRecent(), true);
+  ['team','intern','plan'].sort(function(a, b){ return (a===cur ? 0 : 1)-(b===cur ? 0 : 1); }).forEach(function(m){ var L = A0.filter(function(x){ return x.m===m; }); if(!L.length) return; var G = []; L.forEach(function(x){ var g = x.w.split(' → ')[0]; var o = G.filter(function(y){ return y.g===g; })[0]; if(!o) G.push(o = {g:g, L:[]}); o.L.push(x); });
+    out += '<h2 class="sf-h">'+esc(SF_MODE[m])+'</h2>'+G.map(function(o){ return sec(o.g, o.L, true); }).join(''); });
+  return out; }
+function sfView(){ return '<div class="modal-back sf" data-act="sf-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Найти на сайте"><div class="sf-top"><input id="sf-q" class="input" type="search" autocomplete="off" spellcheck="false" placeholder="Раздел, действие или фамилия" aria-label="Что найти" value="'+esc(S.ui.sf.q||'')+'"><button type="button" class="btn" data-act="sf-close">Закрыть</button></div><div id="sf-l" class="sf-l" data-keep-scroll>'+sfList()+'</div></div></div>'; }
+function sfClose(){ S.ui.sf = null; render(); var b = app.querySelector('.sf-b'); if(b) try{ b.focus({preventScroll:true}); }catch(e){} }
+function sfHit(to){ if(!to) return; var k = to.slice(0, 1), v = to.slice(2), el = null;
+  if(k==='d') el = Array.prototype.filter.call(app.querySelectorAll('main details[data-keep-open]'), function(x){ return x.getAttribute('data-keep-open')===v; })[0];
+  else if(k==='c') el = app.querySelector('main '+v);
+  else el = Array.prototype.filter.call(app.querySelectorAll('main h2,main h3'), function(x){ return x.textContent.trim().indexOf(v)===0; })[0];
+  if(!el) return; if(k==='d') el.open = true; var box = k==='h' ? el.closest('.card') || el : el; var y = box.getBoundingClientRect().top+window.pageYOffset-90;
+  window.scrollTo(0, Math.max(0, y)); box.classList.add('sf-hit'); setTimeout(function(){ box.classList.remove('sf-hit'); }, 2200); }
+function sfGo(id){ var x = sfAll().concat(sfPeople()).filter(function(o){ return o.id===id; })[0]; if(!x) return;
+  if(x.g && gDir(x.g)!==activeDir()){ if(Object.keys(S.dirty).some(function(k){ return S.dirty[k]; })){ toast('Сначала сохраните или отмените изменения в настройке'); return; } S.ui.dir = gDir(x.g); S.draft = {}; S.dirty = {}; S.ui.rsel = null; applyDir(); }
+  if(!x.p){ try{ localStorage.setItem('start-lk-sf', JSON.stringify([id].concat(sfMem().filter(function(y){ return y!==id; })).slice(0, 8))); }catch(e){} }
+  var from = S.view; if(S.role==='trainer' && tmMode()!==x.m) tmModeSet(x.m);
+  S.ui.sf = null; S.ui.navOpen = false; S.ui.modal = null; S.ui.confirm = null; S.ui.nrAll = S.ui.vaAll = false; S.view = x.v; if(x.ui) Object.assign(S.ui, x.ui);
+  var d = x.d || (x.v==='tm-rot' ? 'vz' : ''); if(d && sfFree()) S.ui.tmDept = d;
+  if(x.emp){ S.ui.tmCard = x.emp; S.ui.tmCardBack = /^tm-/.test(from||'') && from!=='tm-card' ? from : 'tm-emp'; }
+  if(x.int){ S.ui.gid = x.g; S.ui.cardIid = x.int; S.ui.cardBack = /^t-/.test(from||'') && from!=='t-intern' ? from : 't-risk'; delete S.form['card-note']; }
+  if(x.ui && x.ui.twEdit) S.ui.twEdit = tmWkId(); /* правка групп открывается ключом «отдел-неделя» */
+  if(x.op){ S.ui.opX = Object.assign({}, S.ui.opX); S.ui.opX[x.op] = 1; }
+  render(); window.scrollTo(0, 0); sfHit(x.to); }
+Object.assign(A, {
+  'sf-open': function(){ if(!sfOk()) return; S.ui.sf = {q:''}; render(); var q = document.getElementById('sf-q'); if(q) q.focus(); },
+  'sf-close': sfClose, 'sf-bg': function(el, e){ if(e.target===el) sfClose(); },
+  'sf-go': function(el){ sfGo(el.dataset.id); }});
+document.addEventListener('input', function(e){ if(e.target.id!=='sf-q' || !S.ui.sf) return; S.ui.sf.q = e.target.value; var l = document.getElementById('sf-l'); if(l){ l.innerHTML = sfList(); l.scrollTop = 0; } });
+document.addEventListener('keydown', function(e){
+  if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code==='KeyK' && sfOk()){ e.preventDefault(); if(S.ui.sf) sfClose(); else A['sf-open'](); return; }
+  if(!S.ui.sf) return; if(e.key==='Escape'){ e.preventDefault(); sfClose(); return; }
+  var R = Array.prototype.slice.call(app.querySelectorAll('.sf-r')), q = document.getElementById('sf-q'), i = R.indexOf(document.activeElement);
+  if(e.key==='ArrowDown' && R.length){ e.preventDefault(); R[Math.min(R.length-1, i+1)].focus(); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); if(i>0) R[i-1].focus(); else if(q) q.focus(); }
+  else if(e.key==='Enter' && document.activeElement===q && R.length && sfFind(q.value)){ e.preventDefault(); sfGo(R[0].dataset.id); }
+  else if(e.key==='Tab'){ var F = Array.prototype.slice.call(app.querySelectorAll('.sf input,.sf button')), j = F.indexOf(document.activeElement); if(e.shiftKey ? j<=0 : j===F.length-1){ e.preventDefault(); F[e.shiftKey ? F.length-1 : 0].focus(); } } });
+
 /* ---------- режим просмотра: роль «Наблюдатель» (sql/12_viewer_role.sql) ----------
    Наблюдатель входит как тренер и видит стажировку и «Сопровождение», но ничего не меняет.
    1) Кнопки: работают только из списка RO_ACT (переходы, фильтры, раскрытие, выгрузки в Excel); остальные скрыты.
    2) Поля ввода выключены, кроме фильтров и переключателей из RO_CHG.
    3) Любая запись в базу (docs, rpc, картинки) останавливается ещё на сайте; база её тоже не примет (нет политик записи). */
 var RO_ACT = {};
-('nav nav-tg theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
+('nav nav-tg xl-open sf-open sf-close sf-bg sf-go theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
