@@ -991,7 +991,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21c';
+var BUILD = '2026-12-21d';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4723,7 +4723,7 @@ function tmChooser(){ var b = brand();
 function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() || 'intern';
   var all = [['intern','← Стажировка'],['team','Сопровождение'],['plan','Сбор 2С']].filter(function(x){ return x[0]!==cur && (x[0]!=='plan' || tmAdmin()); });
   return '<div class="msw">'+all.map(function(x){ return '<button type="button" class="btn sm" data-act="tm-mode" data-m="'+x[0]+'" title="Перейти в этот режим">'+(all.length>1 ? x[1].replace('← ', '') : x[0]==='intern' ? x[1] : x[1]+' →')+'</button>'; }).join('')+'</div>'; }
-var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-sh','График недели'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Нормы ответственных'],['tm-q2','Оценка 2С'],['tm-ops','Оценка звонков'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
+var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-sh','График недели'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Нормы ответственных'],['tm-q2','Оценка 2С'],['tm-ops','Оценка звонков'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-guide','Методичка 2С'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 /* меню ответственного короче (16.12): «План 2С» и «Сотрудники» скрыты, «Группы недели» и «Мои нормы» — вместе в «Моя неделя»; у администратора и наблюдателя всё как было */
 function tmNavFull(){ return tmAdmin() || S.ro; }
 /* «Практика стажёров» и «Ротации» (решение 18.12): ответственный видит только своих, администратор и наблюдатель — всех.
@@ -4748,7 +4748,7 @@ function tmShell(){
     '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
   var body;
-  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-sh':tmShView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormsView, 'tm-q2':vaView, 'tm-ops':opView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-mt':tmMtView}[S.view] || tmHome)(); }
+  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-sh':tmShView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormsView, 'tm-q2':vaView, 'tm-ops':opView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-mt':tmMtView, 'tm-guide':tmGuideView}[S.view] || tmHome)(); }
   catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
   var warn = !S.loaded.tmset && S.role==='staff' ? '' : '';
   return '<div class="shell">'+side+'<main class="main"><div class="wrap wrap-wide"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
@@ -7235,11 +7235,11 @@ function mtRec(st){ var r = {start:st.start, rounds:st.round}; if(st.first) r.fi
 /* материал перед утренним тестом (Claude Doc «Второй стул (2С): подготовка к тесту», 17.12; переписан под новый «План 2С» 17.12 вечером) */
 function mtMatTbl(head, rows){ return '<div class="table-wrap"><table style="min-width:0;font-size:14px"><thead><tr>'+head.map(function(h){ return '<th scope="col">'+esc(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+
   rows.map(function(r){ return '<tr>'+r.map(function(c, i){ return '<td style="vertical-align:top;line-height:1.45">'+(i===0 ? '<b>'+esc(c)+'</b>' : esc(c))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'; }
-function mtMaterial(){ var p = function(t){ return '<p style="margin:0;line-height:1.55">'+t+'</p>'; }, h = function(t){ return '<h2 style="font-size:18px;margin:8px 0 0">'+esc(t)+'</h2>'; },
+function mtMaterial(ref){ var p = function(t){ return '<p style="margin:0;line-height:1.55">'+t+'</p>'; }, h = function(t){ return '<h2 style="font-size:18px;margin:8px 0 0">'+esc(t)+'</h2>'; },
     ul = function(a){ return '<ul style="margin:0;padding-left:20px;line-height:1.55">'+a.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>'; };
   /* 17.12: под новый «План 2С — пройти на записи» (пункты 0–11, * обязательные, оценка LLM) */
   return '<div class="stack" style="gap:12px">'+
-    p('Второй стул нужен, чтобы улучшить качество работы и показатели менеджера. Каждую 2С записываем, и LLM по записи проверяет, прошли ли план. Здесь всё, что нужно знать перед тестом: план 2С, как его оценивают, домашнее задание, нормы и учёт в Плутосе. В тесте '+MT_Q.length+' вопросов, в каждом один правильный ответ из четырёх.')+
+    p('Второй стул нужен, чтобы улучшить качество работы и показатели менеджера. Каждую 2С записываем, и LLM по записи проверяет, прошли ли план.'+(ref ? '' : ' Здесь всё, что нужно знать перед тестом: план 2С, как его оценивают, домашнее задание, нормы и учёт в Плутосе. В тесте '+MT_Q.length+' вопросов, в каждом один правильный ответ из четырёх.'))+
     h('План 2С — пройти на записи')+p('Каждый пункт говорим вслух: что не прозвучало на записи, не засчитывается. Порядок любой, пункты можно совмещать. Обязательные пункты отмечены *.')+
     mtMatTbl(['№','Пункт','Что должно прозвучать'], [
       ['0','Запись','Включить запись'],
@@ -7324,6 +7324,9 @@ var MTA = {
     mtLocSet(me.id, dt, st); render(); window.scrollTo(0,0); },
   'tm-mt-day': function(el){ var n = Number(el.dataset.d); S.ui.mtDate = n ? tmAdd(S.ui.mtDate || tmToday(), n) : tmToday(); render(); }
 };
+/* «Методичка 2С» (21.12): тот же материал, что перед утренним тестом, открыт всем в «Сопровождении» в любой момент, в том числе когда тест выключен.
+   Только чтение: просмотр не считается ознакомлением и на тест не влияет. ref — без фраз про сам тест */
+function tmGuideView(){ return tmHead('Методичка 2С', 'Второй стул: план, оценка, домашнее задание, нормы и Плутос. Можно перечитать в любой момент')+'<section class="card" aria-label="Методичка 2С" style="max-width:900px">'+mtMaterial(true)+'</section>'; }
 /* «Тест по 2С» в «Сопровождении»: администратор и наблюдатель видят, кто прошёл утренний тест и где ошибались */
 function tmMtView(){
   var dt = S.ui.mtDate || tmToday(); var today = dt===tmToday(); var self = tmMe();
