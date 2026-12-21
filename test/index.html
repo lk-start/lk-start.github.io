@@ -1026,7 +1026,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21z15';
+var BUILD = '2026-12-21z16';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7818,7 +7818,7 @@ var SF_TEAM = [
   ['Мои нормы','Неделя','часы недобор прослушка чаты штраф','tm-my',{tmSub_my:'norm'},'','s'],
   ['График недели','Неделя → График','смены выходные отпуск больничный обед кто работает расписание','tm-sh'],
   ['Группы недели','Неделя → Группы','распределить раздать автоматически кто за кем закреплён процент плана','tm-week'],
-  ['Кто ведёт стажировку на неделе','Неделя → Группы','тренеры норма 5 часов стажировка','tm-week',null,'d:wk-intern','a'],
+  ['Кто ведёт стажировку на неделе','Неделя → Группы','тренеры норма 5 часов стажировка','tm-week',{twEdit:1},'d:wk-intern','a'],
   ['План 2С','Неделя → План 2С','расписание встреч вторые стулья отменить удалить','tm-plan'],
   ['Добавить 2С в план','Неделя → План 2С','новая встреча второй стул','tm-plan',null,'d:pl-add','a'],
   ['Записать 2С','2С → Журнал','журнал второй стул новая запись дз','tm-2c',{tmSub_2c:'add'},'','w'],
@@ -7922,7 +7922,7 @@ function sfScore(x, Q){ var T = sfN(x.t).split(' '), K = sfN(x.w+' '+x.k).split(
   return s*10+(T[0].indexOf(Q[0])===0 ? 0 : 3); }
 /* запрос, набранный в английской раскладке: «uhfabr» — «график» */
 function sfRu(q){ var a = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", b = 'йцукенгшщзхъфывапролджэячсмитьбюё'; return String(q).toLowerCase().split('').map(function(c){ var i = a.indexOf(c); return i<0 ? c : b[i]; }).join(''); }
-function sfFind(q){ var run = function(t){ var Q = sfN(t).split(' ').filter(Boolean); if(!Q.length) return null; var cur = tmMode() || 'intern';
+function sfFind(q){ var run = function(t){ var Q0 = sfN(t).split(' ').filter(Boolean), Q = Q0.filter(function(w){ return !/^(а|в|во|и|на|с|со|по|для|где|как|кто|что|это|мне|найти|посмотреть|открыть)$/.test(w); }); if(!Q.length) Q = Q0; if(!Q.length) return null; var cur = tmMode() || 'intern';
     var pick = function(L, n){ return L.map(function(x, i){ return {x:x, s:sfScore(x, Q), i:i, c:x.m===cur ? 0 : 1}; }).filter(function(o){ return o.s>=0; }).sort(function(a, b){ return a.s-b.s || a.c-b.c || a.i-b.i; }).slice(0, n).map(function(o){ return o.x; }); };
     return {a:pick(sfAll(), 8), p:sfN(t).length<2 ? [] : pick(sfPeople(), 8)}; };
   var r = run(q); if((!r || (!r.a.length && !r.p.length)) && /[a-z\[\];',.`]/i.test(q)){ var r2 = run(sfRu(q)); if(r2 && (r2.a.length || r2.p.length)) return r2; } return r; }
@@ -7953,6 +7953,7 @@ function sfGo(id){ var x = sfAll().concat(sfPeople()).filter(function(o){ return
   var d = x.d || (x.v==='tm-rot' ? 'vz' : ''); if(d && sfFree()) S.ui.tmDept = d;
   if(x.emp){ S.ui.tmCard = x.emp; S.ui.tmCardBack = /^tm-/.test(from||'') && from!=='tm-card' ? from : 'tm-emp'; }
   if(x.int){ S.ui.gid = x.g; S.ui.cardIid = x.int; S.ui.cardBack = /^t-/.test(from||'') && from!=='t-intern' ? from : 't-risk'; delete S.form['card-note']; }
+  if(x.ui && x.ui.twEdit) S.ui.twEdit = tmWkId(); /* правка групп открывается ключом «отдел-неделя» */
   if(x.op){ S.ui.opX = Object.assign({}, S.ui.opX); S.ui.opX[x.op] = 1; }
   render(); window.scrollTo(0, 0); sfHit(x.to); }
 Object.assign(A, {
