@@ -1070,7 +1070,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22b5';
+var BUILD = '2026-12-22b6';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7206,7 +7206,7 @@ function plWeekView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekDa
   var miss = eids.filter(function(e){ return anyShift.indexOf(e)<0; });
   var missCard = sd.length && miss.length ? '<section class="card"><h2>Не нашёл смену на пн–пт ('+miss.length+')</h2>'+mpT('miss', 'Есть в группах недели, но в графике смен не найдены.', 'Сотрудник есть в группах недели, но в графике '+(d==='kc'?'1007 и в обедах КЦ':'970')+' его нет — или у него выходные всю неделю, или имя/ID записаны иначе. Сопоставляю по ID менеджера, потом по имени и фамилии в любом порядке. Если это стажёры на практике — заведите их в «Сопровождение» → «Практика стажёров»: тогда они уйдут из плана 2С и отсюда.')+'<p class="small" style="margin:0">'+esc(miss.map(function(e){ return tmEName(e); }).sort().join(', '))+'</p></section>' : '';
   return tmHead('Сбор 2С · '+tmDeptName(d), 'Шаг 1 из 3: проверить, что все источники на неделю загружены. Дальше — «Черновик».', tmWeekPick())+
-    '<section class="card"><h2>Источники на неделю</h2><div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Что</th><th>Состояние</th><th>Подробно</th><th>Откуда</th></tr></thead><tbody>'+tr.map(function(r){ return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td class="small">'+(r[2] ? '<span class="pw-pc">'+r[2]+'</span><details class="mp pw-ph" data-keep-open="pw-'+esc(r[0])+'"><summary class="hint"><b class="mp-o">Подробно</b><b class="mp-c">Свернуть</b></summary><p class="hint">'+r[2]+'</p></details>' : '')+'</td><td class="small muted">'+r[3]+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+    '<section class="card"><h2>Источники на неделю</h2><div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Что</th><th>Состояние</th><th>Подробно</th><th>Откуда</th></tr></thead><tbody>'+tr.map(function(r){ return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td class="small">'+(r[2] ? '<span class="pw-pc">'+r[2]+'</span><details class="mp pw-ph" data-keep-open="pw-'+esc(r[0])+'"><summary class="hint"><b class="mp-o">Показать</b><b class="mp-c">Свернуть</b></summary><p class="hint">'+r[2]+'</p></details>' : '')+'</td><td class="small muted">'+r[3]+'</td></tr>'; }).join('')+'</tbody></table></div>'+
     ''+mpT('upd', 'Чтобы обновить, напишите Claude «обнови» или загрузите файл ниже.', 'Claude заберёт 970, 1007, обеды КЦ и % плана через ваш Chrome и загрузит сюда.')+'</section>'+missCard+tmImpView('plan'); }
 /* ---------- смены ответственных и правила ---------- */
 function plRespView(){ var d = tmDept(); var ppl = tmPeople().filter(function(p){ return p.active!==false && p.dept===d; }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }); var th = plThr();
