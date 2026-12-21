@@ -546,6 +546,7 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
 .op-w{display:grid;grid-template-columns:minmax(84px,1fr) 48px 76px;column-gap:7px;font-size:13px;align-items:baseline;line-height:1.45}.op-w b,.op-w .muted{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.op-w .muted{font-size:12.5px}
 /* ---------- единый вид таблиц «Сопровождения» (19.12), как в «Оценке звонков»: ровные строки, закреплённая шапка, раскрытие по нажатию; на телефоне строка — карточка с подписями.
    tt-w — обёртка: fit (таблица помещается, шапка липнет к странице) или scr (шире страницы, прокрутка внутри) ставит ttFix; tt-m — на телефоне складывается; flat — без рамки карточки */
+.on-g{display:grid;gap:8px}.on-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 16px}.on-p{display:flex;gap:9px;align-items:flex-start;min-width:0}.on-p i{width:9px;height:9px;border-radius:50%;flex:none;margin-top:6px;border:1.5px solid var(--muted);opacity:.6}.on-p.on i{background:var(--ok-ink);border-color:var(--ok-ink);opacity:1}.on-p span{display:grid;min-width:0}.on-p b{font-size:14px;font-weight:600}.on-p small{font-size:12.5px;color:var(--muted)}.on-p.on small{color:var(--ok-ink)}
 .card.flat{background:none;border:0;border-radius:0;padding:0}.tt{--tb:var(--surface);font-size:14px}.flat .tt,.flat .nd{--tb:var(--bg)}.tt-w.fit{overflow:visible}.op-dt .tt{--tb:var(--surface)}
 .tt thead th{position:sticky;top:0;z-index:3;background:var(--tb);font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);line-height:1.25;padding:12px 10px 9px;vertical-align:bottom;box-shadow:inset 0 -1px 0 var(--line)}.tt.tt thead th:first-child{z-index:4;padding-left:0}
 .tt thead button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}.tt thead button:hover,.tt thead button.on{color:var(--fg)}.tt thead button.on{font-weight:600}
@@ -990,7 +991,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21a';
+var BUILD = '2026-12-21b';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6361,8 +6362,41 @@ function tmHome(){ var d = tmDept(); var me = tmMe(); var t = tmToday(); var mon
   var miss = tmAdmin() ? tm2cWeek(d, mon).filter(function(c){ return c.rec==='Нет'; }) : [];
   var day = (tmAdmin() || S.ro) ? tmHomeDay(d, t, mon, plan, jr, ads, rots, gp) : '';
   return tmHead('Сводка · '+tmDeptName(d), 'Сегодня '+tmDMY(t)+' ('+TM_DAYS[tmWd(t)]+')')+my+
-    (me && !tmAdmin() && !S.ro ? myKp : '<div class="kpis fit">'+kp(ads.length, 'на практике на этой неделе', 'tm-ad')+kp(ads.filter(function(a){ return a.decision; }).length+' / '+ads.length, 'с решением', 'tm-ad')+(d==='vz'?kp(rotsNow.length, 'ротаций идёт сейчас', 'tm-rot'):'')+kp(closed+' / '+plan.length, '2С сегодня: закрыто записями / по плану'+(extraN ? ' · ещё вне плана '+extraN : ''), 'tm-2c')+kp(Object.keys(w.rows||{}).length, 'людей в группах недели', 'tm-week')+'</div>')+day+
+    (me && !tmAdmin() && !S.ro ? myKp : '<div class="kpis fit">'+kp(ads.length, 'на практике на этой неделе', 'tm-ad')+kp(ads.filter(function(a){ return a.decision; }).length+' / '+ads.length, 'с решением', 'tm-ad')+(d==='vz'?kp(rotsNow.length, 'ротаций идёт сейчас', 'tm-rot'):'')+kp(closed+' / '+plan.length, '2С сегодня: закрыто записями / по плану'+(extraN ? ' · ещё вне плана '+extraN : ''), 'tm-2c')+kp(Object.keys(w.rows||{}).length, 'людей в группах недели', 'tm-week')+'</div>')+onCard()+day+
     (miss.length ? '<section class="card" style="border-color:var(--bad,#c0392b)"><h2>2С без записи и без причины: '+miss.length+'</h2><p class="small" style="margin:0">Штраф '+tmFmtSum(m.fine)+' USDT за каждую. '+miss.map(function(c){ return esc(tmPName(c.by))+' → '+esc(tmEName(c.emp))+' ('+tmDM(c.date)+')'; }).join('; ')+'</p></section>' : ''); }
+
+/* ---------- Кто на сайте (21.12) ----------
+   «Онлайн» — у человека открыт сайт: вкладка держит канал присутствия Supabase (в него уходит только id, без имён; базу не трогает).
+   Время последнего захода — tmon/<id ответственного> {at}: пишется при входе и раз в 10 минут. Наблюдатель писать в базу не может, у него только «онлайн / не на сайте».
+   Карточку видит администратор в «Сводке». Стажёры сюда не входят: их «онлайн» — в «Отчётах и доступах». */
+var ON = {ch:null, key:null, ok:false, now:{}, left:{}, wrote:0, sig:'', id:''}; var ON_GRACE = 180000;
+function onWho(){ if(S.role!=='trainer' && S.role!=='staff') return null; if(!S.loaded.tmset) return null; var em = String(S.email||'').toLowerCase();
+  if(S.ro){ var v = tmViewers().filter(function(x){ return emailOf(x.login)===em; })[0]; return v ? 'v:'+v.id : ''; }
+  var me = tmMe(); return me ? me.id : ''; }
+function onStop(){ var c = ON.ch; ON.ch = null; ON.key = null; ON.ok = false; ON.now = {}; ON.left = {}; ON.wrote = 0; if(c && sb) try{ sb.removeChannel(c); }catch(e){} }
+function onRead(ch){ if(ON.ch!==ch) return; var st = {}; try{ st = ch.presenceState() || {}; }catch(e){} var n = {}; Object.keys(st).forEach(function(k){ (st[k]||[]).forEach(function(x){ if(x && x.id) n[x.id] = 1; }); });
+  Object.keys(ON.now).forEach(function(id){ if(!n[id]) ON.left[id] = Date.now(); }); Object.keys(n).forEach(function(id){ delete ON.left[id]; }); ON.now = n; onDraw(); }
+function onDraw(){ if(tmAdmin() && S.view==='tm-home') schedule(); }
+function onTick(){ if(!sb) return; var w = onWho(); if(w===null){ if(ON.ch && !S.role) onStop(); return; }
+  if(ON.ch && ON.key!==w) onStop();
+  if(!ON.ch && (w || tmAdmin())){ ON.key = w; var ch = sb.channel('tm-online'); if(!ch.presenceState || !ch.track){ ON.ch = ch; return; } ON.ch = ch;
+    ch.on('presence', {event:'sync'}, function(){ onRead(ch); }).subscribe(function(st){ if(ON.ch!==ch) return; ON.ok = st==='SUBSCRIBED'; if(ON.ok && w) ch.track({id:w}); }); }
+  if(w && !S.ro && Date.now()-ON.wrote > 600000){ ON.wrote = Date.now(); var d = {at:Date.now()}; CACHE['tmon/'+w] = d; sb.from('docs').upsert({path:'tmon/'+w, data:d}).then(function(){}, function(){}); }
+  if(tmAdmin() && S.view==='tm-home'){ var sig = onSig(); if(sig!==ON.sig) onDraw(); } }
+setInterval(onTick, 5000);
+function onLast(id){ var a = Number((CACHE['tmon/'+id]||{}).at) || 0; /* до 21.12 заходы не записывались — берём последний утренний тест */
+  var ds = (TM.mt[id]||{}).days || {}; Object.keys(ds).forEach(function(k){ var r = ds[k]||{}; a = Math.max(a, Number(r.done)||0, Number(r.start)||0); }); return Math.max(a, ON.left[id]||0); }
+function onIs(id){ var t = Date.now(); return !!ON.now[id] || t-(ON.left[id]||0) < ON_GRACE || t-(Number((CACHE['tmon/'+id]||{}).at)||0) < ON_GRACE; }
+function onTxt(ts){ var o = {timeZone:TM_TZ}, d = new Date(ts), day = d.toLocaleDateString('sv-SE', o), h = d.toLocaleTimeString('ru-RU', {timeZone:TM_TZ, hour:'2-digit', minute:'2-digit'}); var t = tmToday(); return (day===t ? 'сегодня' : day===tmAdd(t, -1) ? 'вчера' : tmDM(day))+' в '+h; }
+function onList(){ var g = [['ВЗ',[]],['КЦ',[]],['Оба отдела',[]],['Наблюдатели',[]]];
+  tmPeople().filter(function(p){ return p.active!==false; }).forEach(function(p){ var on = !!p.login && onIs(p.id), l = onLast(p.id); g[p.dept==='vz' ? 0 : p.dept==='kc' ? 1 : 2][1].push({n:p.name, on:on, l:l, t:on ? 'онлайн' : !p.login ? 'вход не создан' : l ? 'был(а) '+onTxt(l) : 'захода пока не было видно'}); });
+  tmViewers().forEach(function(v){ var on = onIs('v:'+v.id); g[3][1].push({n:v.name, on:on, l:0, t:on ? 'онлайн' : 'не на сайте'}); });
+  g.forEach(function(x){ x[1].sort(function(a, b){ return (b.on-a.on) || (b.l-a.l) || String(a.n).localeCompare(String(b.n),'ru'); }); }); return g.filter(function(x){ return x[1].length; }); }
+function onSig(){ return JSON.stringify(onList().map(function(g){ return g[1].map(function(x){ return x.n+x.t; }); })); }
+function onCard(){ if(!tmAdmin()) return ''; ON.sig = onSig(); var g = onList(), all = [].concat.apply([], g.map(function(x){ return x[1]; })); var n = all.filter(function(x){ return x.on; }).length;
+  return '<section class="card on-c"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2 style="margin:0">Кто на сайте</h2>'+tmChip('онлайн '+n+' из '+all.length, n ? 'ok' : '')+'</div>'+
+    g.map(function(x){ return '<div class="on-g"><b class="small muted">'+x[0]+'</b><div class="on-l">'+x[1].map(function(p){ return '<div class="on-p'+(p.on ? ' on' : '')+'"><i aria-hidden="true"></i><span><b>'+esc(p.n)+'</b><small>'+esc(p.t)+'</small></span></div>'; }).join('')+'</div></div>'; }).join('')+
+    '<p class="hint" style="margin:0">«Онлайн» — сайт открыт, даже если человек сейчас в другой вкладке. Когда сайт закрыли, отметка гаснет в течение 3 минут. Время — КЗ.</p></section>'; }
 
 /* «Сводка» администратора и наблюдателя (решение 14.12, варианты А и Б): «Кто не заполнил» и «Сегодня по ответственным» */
 function tmNowMin(){ try{ var s = new Date().toLocaleTimeString('sv-SE', {timeZone:TM_TZ}); return +s.slice(0,2)*60 + +s.slice(3,5); }catch(e){ var n = new Date(); return n.getHours()*60+n.getMinutes(); } }
