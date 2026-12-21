@@ -446,6 +446,12 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .savebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--amber-soft);color:var(--amber-ink);border-radius:14px;padding:10px 14px;font-weight:600;box-shadow:var(--shadow)}
 .ed{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
 /* поле прямо в карточке (колонкой) — по высоте содержимого, без растяжения */
+/* редактор методички и вопросов (21.12) */
+.mte{display:flex;flex-direction:column;gap:14px}.mte-i{border-top:1px solid var(--line2);padding:14px 0;scroll-margin-top:70px}.mte-i.open{border-top-color:var(--accent)}.mte-i:first-child{border-top:0;padding-top:0}.mte-h{display:flex;align-items:flex-start;gap:8px 14px}.mte-b{flex:1;min-width:0;display:flex;gap:12px;background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.mte-n{flex:0 0 22px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.mte-t{display:flex;flex-direction:column;gap:3px;min-width:0;line-height:1.4;overflow-wrap:anywhere}.mte-t b{font-weight:600}.mte-t small{font-size:13px;color:var(--muted)}.mte-t small.bad-ink{color:var(--danger)}.mte-g{flex:1;min-width:0;font-size:18px;line-height:1.35;padding:4px 0 10px;overflow-wrap:anywhere}.mte-a{display:flex;gap:4px;flex:none}.mte-ic{padding:0;width:36px}
+.mte-f{display:flex;flex-direction:column;gap:16px;padding:12px 0 6px}.mte-f textarea.input{min-height:44px;padding:10px 12px;field-sizing:content;font-size:15px;line-height:1.45}.mte-o{display:flex;align-items:flex-start;gap:10px;color:var(--fg)}.mte-o input[type=radio]{width:20px;height:20px;min-height:0;margin:12px 0 0;flex:none;padding:0}.mte-o>b{margin-top:12px;width:14px;flex:none;color:var(--muted)}.mte-o.on>b{color:var(--ok-ink)}.mte-o .input{flex:1;min-width:0}.mte-o.on .input{border-color:var(--ok-ink)}.mte-o .mte-ic{margin-top:4px}
+.mte-bl{display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--line);padding:2px 0 2px 14px}.mte-tb{min-width:520px;width:100%}.mte-tb th,.mte-tb td{padding:3px 6px 3px 0;border:0;vertical-align:top;text-align:left;text-transform:none;letter-spacing:0}.mte-tb textarea.input{font-size:14px;padding:8px 10px;min-height:40px;width:100%}.mte-tb th textarea.input{font-weight:600}.mte-tb .mte-x{width:120px}
+.mte-pv{display:flex;flex-direction:column;gap:10px;background:var(--surface2);border:1px dashed var(--line);border-radius:14px;padding:14px 16px}.mte-only{display:flex;flex-direction:column;gap:4px;border-left:3px solid var(--line);padding-left:12px}
+@media (max-width:760px){.mte-h{flex-wrap:wrap}.mte-b,.mte-g{flex:1 1 100%}.mte-a{margin-left:34px}.mte-g+.mte-a{margin:0 0 10px}}
 .card > .field, .stack > .field, .ed > .field{flex:0 0 auto !important}
 /* «План 2С» (17.12): страница шире, чтобы таблица с карточкой сбоку помещалась без прокрутки вбок */
 .wrap.wrap-wide{max-width:1720px}
@@ -991,7 +997,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21f';
+var BUILD = '2026-12-21g';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1000,7 +1006,7 @@ function checkBuild(){
   }).catch(function(){});
 }
 function maybeReload(){
-  if(!S.stale) return;
+  if(!S.stale || Object.keys(S.dirty||{}).some(function(k){ return S.dirty[k]; })) return; /* несохранённые правки не теряем: остаётся плашка «Обновить» */
   if(PBUSY || pendHas()){ flushProgress(); setTimeout(maybeReload, 4000); return; }
   /* перезагружаем, когда стажёр не смотрит на вкладку или ещё не вошёл; иначе — плашка с кнопкой */
   if(document.hidden || S.dormant || (!S.role && !Object.keys(S.form||{}).length)) location.reload();
@@ -3266,7 +3272,7 @@ var DRAFT_SRC = {program:'program', decks:'slides', kb:'knowledge', org:'org', s
 var DRAFT_DEF = {crit:{cats:[], items:[]}, program:{days:[]}, decks:{decks:{}}, kb:{cats:[], articles:[], cheat:{title:'', cells:[], note:''}}, org:{people:[]}, settings:{brand:{name:'Старт', sub:'ЛК стажёра · взыскание'}, tabs:{}}, tests:{tests:{}}, surveys:{surveys:{}}};
 function draft(k){
   if(!S.draft[k]){
-    var d = clone(S.content[DRAFT_SRC[k]] || DRAFT_DEF[k]);
+    var d = k==='mtq' || k==='mtg' ? mtEdDraft(k) : clone(S.content[DRAFT_SRC[k]] || DRAFT_DEF[k]);
     if(k==='crit'){ d.cats = d.cats||[]; d.items = d.items||[]; }
     if(k==='kb'){ d.cats = d.cats||[]; d.articles = d.articles||[]; d.cheat = d.cheat||{title:'',cells:[],note:''}; d.cheat.cells = d.cheat.cells||[]; }
     if(k==='settings'){ d.brand = d.brand||{}; d.tabs = d.tabs||{}; d.dirs = (d.dirs && d.dirs.length) ? d.dirs : clone(DIR_DEF); }
@@ -4723,7 +4729,7 @@ function tmChooser(){ var b = brand();
 function tmModeSwitch(){ if(S.role!=='trainer') return ''; var cur = tmMode() || 'intern';
   var all = [['intern','← Стажировка'],['team','Сопровождение'],['plan','Сбор 2С']].filter(function(x){ return x[0]!==cur && (x[0]!=='plan' || tmAdmin()); });
   return '<div class="msw">'+all.map(function(x){ return '<button type="button" class="btn sm" data-act="tm-mode" data-m="'+x[0]+'" title="Перейти в этот режим">'+(all.length>1 ? x[1].replace('← ', '') : x[0]==='intern' ? x[1] : x[1]+' →')+'</button>'; }).join('')+'</div>'; }
-var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-sh','График недели'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Нормы ответственных'],['tm-q2','Оценка 2С'],['tm-ops','Оценка звонков'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-guide','Методичка 2С'],['tm-mt','Тест по 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
+var TM_NAV = [['tm-home','Сводка'],['tm-ad','Практика стажёров'],['tm-rot','Ротации'],['tm-2c','Журнал 2С'],['tm-sh','График недели'],['tm-plan','План 2С'],['tm-week','Группы недели'],['tm-norm','Нормы ответственных'],['tm-q2','Оценка 2С'],['tm-ops','Оценка звонков'],['tm-my','Моя неделя'],['tm-emp','Сотрудники'],['tm-2t','Методичка и тест 2С'],['tm-imp','Загрузка данных'],['tm-set','Настройка']];
 /* меню ответственного короче (16.12): «План 2С» и «Сотрудники» скрыты, «Группы недели» и «Мои нормы» — вместе в «Моя неделя»; у администратора и наблюдателя всё как было */
 function tmNavFull(){ return tmAdmin() || S.ro; }
 /* «Практика стажёров» и «Ротации» (решение 18.12): ответственный видит только своих, администратор и наблюдатель — всех.
@@ -4734,21 +4740,23 @@ function tmOwnSee(pid){ if(tmNavFull()) return true; var me = tmMe(); return !!m
 function tmRotSee(r){ if(tmNavFull()) return true; var me = tmMe(); return !!me && r.trainer===me.id; }
 /* «Сотрудники» (решение 17.12): видят все — админ, наблюдатель, тренеры, СВ и Рук; правка, «Добавить» и «Требует внимания» — только у админа */
 function tmEmpNavOk(){ return tmNavFull() || S.role==='trainer' || S.role==='staff'; }
-function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-emp') return tmEmpNavOk(); if(v==='tm-plan' || v==='tm-week' || v==='tm-norm' || v==='tm-mt') return tmNavFull(); return true; }
+function tmNavOk(v){ if(v==='tm-imp' || v==='tm-set') return tmAdmin(); if(v==='tm-rot') return tmDept()==='vz'; if(v==='tm-my') return !tmNavFull(); if(v==='tm-emp') return tmEmpNavOk(); if(v==='tm-plan' || v==='tm-week' || v==='tm-norm') return tmNavFull(); return true; }
 /* «Моя неделя» ответственного: группы недели и контроль норм на одной вкладке (16.12) */
 function tmMyView(){ var tab = S.ui.tmSub_my==='norm' ? 'norm' : 'week'; var pre = tmSub('my', [['week','Группы недели'],['norm','Мои нормы']], tab); return tab==='norm' ? tmNormsView(pre) : tmWeekView(pre); }
 function tmShell(){
   var b = brand(); var me = tmMe(); var d = tmDept();
+  /* до 21.12 «Методичка 2С» и «Тест по 2С» были отдельными разделами */
+  if(S.view==='tm-guide' || S.view==='tm-mt'){ S.ui.tmSub_st = S.view==='tm-mt' ? 'res' : 'guide'; S.view = 'tm-2t'; }
   if(!/^tm-/.test(S.view||'') || !tmNavOk(S.view)) S.view = 'tm-home';
   var deptSw = tmAdmin() || !me ? '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>' : '<p class="small" style="margin:0 0 12px;color:var(--side-muted)">Отдел: <b>'+esc(tmDeptName(d))+'</b></p>';
   var who = S.ro ? 'Наблюдатель' : me ? me.name : (tmAdmin() ? 'Администратор' : (S.role==='staff' ? 'Ответственный' : 'Тренер'));
   var roleTxt = S.ro ? 'Только просмотр' : tmAdmin() ? 'Полные права' : (me ? (TM_ROLES[me.role]||'') : 'Вход не привязан к ответственному');
   var adToday = Object.keys(TM.ad).filter(function(k){ var a = TM.ad[k]; return a.dept===d && !a.decision && a.week===tmMon(tmToday()) && tmAdSee(a); }).length;
   var side = '<nav class="side" aria-label="Разделы сопровождения"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сопровождение</small></div></div>'+tmModeSwitch()+deptSw+
-    '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
+    '<div class="nav">'+TM_NAV.filter(function(n){ return tmNavOk(n[0]); }).map(function(n){ return navItem(n[0], n[0]==='tm-2t' ? tmStudyName() : n[1], n[0]==='tm-ad' && adToday ? '<span class="live-tag">'+adToday+'</span>' : null); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">'+esc(initials(who)||'Т')+'</div><div class="who"><b>'+esc(who)+'</b><small>'+esc(roleTxt)+'</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
   var body;
-  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-sh':tmShView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormsView, 'tm-q2':vaView, 'tm-ops':opView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-mt':tmMtView, 'tm-guide':tmGuideView}[S.view] || tmHome)(); }
+  try{ body = ({'tm-home':tmHome, 'tm-my':tmMyView, 'tm-emp':tmEmpView, 'tm-week':tmWeekView, 'tm-plan':tmPlanView, 'tm-2c':tm2cView, 'tm-sh':tmShView, 'tm-ad':tmAdView, 'tm-rot':tmRotView, 'tm-norm':tmNormsView, 'tm-q2':vaView, 'tm-ops':opView, 'tm-imp':tmImpView, 'tm-set':tmSetView, 'tm-card':tmCardView, 'tm-2t':tmStudyView}[S.view] || tmHome)(); }
   catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
   var warn = !S.loaded.tmset && S.role==='staff' ? '' : '';
   return '<div class="shell">'+side+'<main class="main"><div class="wrap wrap-wide"><div class="stack" style="gap:16px">'+warn+body+'</div></div></main></div>';
@@ -7217,14 +7225,38 @@ var MT_Q = [
   {id:'p19', q:'Какая норма молчания на 2С и что им считается?', o:['Не более 10%, любая пауза','Не более 20%, паузы дольше 10 секунд','Нормы нет','Не более 5% — паузы дольше минуты'], a:3},
   {id:'q17', q:'Какая норма разговоров не по теме?', o:['Не более 5%','Не более 30%','Нормы нет','Потолок 20%, цель 10%'], a:3}
 ];
-function mtQ(id){ return MT_Q.filter(function(q){ return q.id===id; })[0] || null; }
-function mtNum(id){ return MT_Q.indexOf(mtQ(id)) + 1; }
+/* ---------- вопросы теста и методичка в базе (21.12) ----------
+   tmset/mtq   {rev, at, qs:[{id, q, o[], a, x}], arc:[{id, q, v, x, rev, at}]} — вопросы; x — пояснение, показывается после круга с ошибкой.
+   tmset/guide {rev, at, secs:[{id, h, blocks:[{id, t:'p'|'ul'|'tbl', text|items[]|head[]+rows[][], only:'test'}]}]} — методичка.
+   Коллекцию tmset в базе меняет только администратор (sql/09). Документа нет — работают исходные MT_Q и MT_G.
+   Номер версии rev растёт при каждом сохранении и пишется в результат дня вместе с номерами вопросов (first.wn).
+   arc — прежний текст изменённых и удалённых вопросов: по нему результаты прошлых дней показывают вопрос таким, каким он был. */
+function mtDoc(){ return (TM.set||{}).mtq || null; }
+function mtRev(){ return Number((mtDoc()||{}).rev) || 0; }
+function mtAll(){ var d = mtDoc(); return d && Array.isArray(d.qs) ? d.qs : MT_Q; }
+function mtOkQ(q){ return !!(q && q.id && String(q.q||'').trim() && Array.isArray(q.o) && q.o.length>1 && q.o.every(function(x){ return String(x==null ? '' : x).trim(); }) && q.a>=0 && q.a<q.o.length); }
+/* в тест идут только заполненные вопросы; если таких нет, замок не ставится (mtNeed) */
+function mtQs(){ return mtAll().filter(mtOkQ); }
+function mtFind(arr, id){ return arr.filter(function(q){ return q.id===id; })[0] || null; }
+function mtQ(id){ return mtFind(mtQs(), id); }
+/* вопрос внутри попытки: попытка хранит свои вопросы, правки администратора её не меняют. Попытка, начатая до 21.12, — по исходным */
+function mtStQ(st, id){ return st.qs ? st.qs[id] || null : mtFind(MT_Q, id); }
+/* вопрос, каким он был в день результата: rev — версия вопросов, n — номер в тот день */
+function mtHist(id, rev, n){ rev = Number(rev)||0; var hit = null;
+  ((mtDoc()||{}).arc||[]).forEach(function(x){ if(x.id===id && x.rev>=rev && (!hit || x.rev<hit.rev)) hit = x; });
+  var c = hit ? null : mtQ(id); if(!hit && !c) return null;
+  return {id:id, n:n || MT_Q.indexOf(mtFind(MT_Q, id))+1, q:(hit||c).q, v:hit ? hit.v : c.o[c.a], x:(hit||c).x||''}; }
+function mtDayErr(r){ var fr = r && r.first; if(!fr) return []; return (fr.wrong||[]).map(function(id, i){ return mtHist(id, r.rev, (fr.wn||[])[i]); }).filter(Boolean).sort(function(a,b){ return a.n-b.n; }); }
+function mtCntTxt(n){ return n+' '+plural(n,'вопрос','вопроса','вопросов'); }
 function mtShuf(a){ a = a.slice(); for(var i = a.length-1; i > 0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-/* новый порядок вариантов, не совпадающий с прошлым */
-function mtPerm(prev){ var p = mtShuf([0,1,2,3]); for(var k = 0; prev && k < 20 && p.join()===prev.join(); k++) p = mtShuf([0,1,2,3]); return p; }
+/* новый порядок n вариантов, не совпадающий с прошлым */
+function mtPerm(n, prev){ var b = []; for(var i = 0; i < n; i++) b.push(i); var p = mtShuf(b); for(var k = 0; prev && k < 20 && p.join()===prev.join(); k++) p = mtShuf(b); return p; }
 function mtKey(pid, dt){ return 'start-lk-mt-'+pid+'-'+dt; }
-function mtLoc(pid, dt){ try{ return JSON.parse(localStorage.getItem(mtKey(pid, dt)) || 'null'); }catch(e){ return null; } }
-function mtLocSet(pid, dt, st){ try{ localStorage.setItem(mtKey(pid, dt), JSON.stringify(st)); }catch(e){} }
+/* если хранилище браузера недоступно или заполнено, ход теста держится в памяти вкладки */
+var MT_MEM = {};
+function mtLoc(pid, dt){ var k = mtKey(pid, dt); if(MT_MEM[k]) return MT_MEM[k]; try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
+function mtLocSet(pid, dt, st){ var k = mtKey(pid, dt); try{ localStorage.setItem(k, JSON.stringify(st)); delete MT_MEM[k]; }catch(e){ MT_MEM[k] = st; } }
+function mtLocOld(pid, dt){ try{ var p = 'start-lk-mt-'+pid+'-'; Object.keys(localStorage).forEach(function(k){ if(k.indexOf(p)===0 && k!==p+dt) localStorage.removeItem(k); }); }catch(e){} }
 function mtDay(pid, dt){ var r = TM.mt[pid]; return (r && r.days && r.days[dt]) || null; }
 function mtDone(pid, dt){ var d = mtDay(pid, dt); if(d && d.done) return true; var l = mtLoc(pid, dt); return !!(l && l.done); }
 /* кому сейчас нужен тест: ответственный (СВ, рук, тренер), привязанный к своему входу; не администратор и не наблюдатель.
@@ -7234,21 +7266,17 @@ function mtOn(){ var m = (TM.set||{}).main || {}; return m.mtOn !== false; }
 function mtNeed(){ if(S.ro || S.adm || (S.role!=='staff' && S.role!=='trainer')) return null;
   if(S.role==='trainer' && tmMode()!=='team') return null;
   if(!S.loaded.tmset || !S.loaded.tmmt){ if(!S.mtW0) S.mtW0 = Date.now(); if(Date.now()-S.mtW0 < 10000){ setTimeout(function(){ schedule(); }, 1000); return 'wait'; } }
-  if(!S.loaded.tmset || !mtOn()) return null; var me = tmMe(); if(!me) return null; return mtDone(me.id, tmToday()) ? null : me; }
+  if(!S.loaded.tmset || !mtOn() || !mtQs().length) return null; var me = tmMe(); if(!me) return null; return mtDone(me.id, tmToday()) ? null : me; }
 function mtSave(pid, dt, rec){ var cur = clone(TM.mt[pid] || {}); var me = tmPerson(pid); cur.name = me ? me.name : (cur.name||''); cur.days = cur.days || {};
   cur.days[dt] = rec; var lim = tmAdd(dt, -120); Object.keys(cur.days).forEach(function(k){ if(k < lim) delete cur.days[k]; });
   TM.mt[pid] = cur; return tmSave('tmmt/'+pid, cur).catch(function(){}); }
-function mtRec(st){ var r = {start:st.start, rounds:st.round}; if(st.first) r.first = st.first; if(st.done) r.done = st.done; return r; }
-/* материал перед утренним тестом (Claude Doc «Второй стул (2С): подготовка к тесту», 17.12; переписан под новый «План 2С» 17.12 вечером) */
-function mtMatTbl(head, rows){ return '<div class="table-wrap"><table style="min-width:0;font-size:14px"><thead><tr>'+head.map(function(h){ return '<th scope="col">'+esc(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+
-  rows.map(function(r){ return '<tr>'+r.map(function(c, i){ return '<td style="vertical-align:top;line-height:1.45">'+(i===0 ? '<b>'+esc(c)+'</b>' : esc(c))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'; }
-function mtMaterial(ref){ var p = function(t){ return '<p style="margin:0;line-height:1.55">'+t+'</p>'; }, h = function(t){ return '<h2 style="font-size:18px;margin:8px 0 0">'+esc(t)+'</h2>'; },
-    ul = function(a){ return '<ul style="margin:0;padding-left:20px;line-height:1.55">'+a.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>'; };
-  /* 17.12: под новый «План 2С — пройти на записи» (пункты 0–11, * обязательные, оценка LLM) */
-  return '<div class="stack" style="gap:12px">'+
-    p('Второй стул нужен, чтобы улучшить качество работы и показатели менеджера. Каждую 2С записываем, и LLM по записи проверяет, прошли ли план.'+(ref ? '' : ' Здесь всё, что нужно знать перед тестом: план 2С, как его оценивают, домашнее задание, нормы и учёт в Плутосе. В тесте '+MT_Q.length+' вопросов, в каждом один правильный ответ из четырёх.'))+
-    h('План 2С — пройти на записи')+p('Каждый пункт говорим вслух: что не прозвучало на записи, не засчитывается. Порядок любой, пункты можно совмещать. Обязательные пункты отмечены *.')+
-    mtMatTbl(['№','Пункт','Что должно прозвучать'], [
+function mtRec(st){ var r = {start:st.start, rounds:st.round, rev:st.rev||0}; if(st.first) r.first = st.first; if(st.done) r.done = st.done; return r; }
+/* исходная методичка (Claude Doc «Второй стул (2С): подготовка к тесту», 17.12; под новый «План 2С — пройти на записи»: пункты 0–11, * обязательные, оценка LLM) */
+var MT_G = [
+  {id:'g1', h:'', blocks:[{id:'b1', t:'p', text:'Второй стул нужен, чтобы улучшить качество работы и показатели менеджера. Каждую 2С записываем, и LLM по записи проверяет, прошли ли план.'},
+    {id:'b2', t:'p', only:'test', text:'Здесь всё, что нужно знать перед тестом: план 2С, как его оценивают, домашнее задание, нормы и учёт в Плутосе. В тесте {N вопросов}, в каждом один правильный ответ из четырёх.'}]},
+  {id:'g2', h:'План 2С — пройти на записи', blocks:[{id:'b3', t:'p', text:'Каждый пункт говорим вслух: что не прозвучало на записи, не засчитывается. Порядок любой, пункты можно совмещать. Обязательные пункты отмечены *.'},
+    {id:'b4', t:'tbl', head:['№','Пункт','Что должно прозвучать'], rows:[
       ['0','Запись','Включить запись'],
       ['1','Прошлое ДЗ *','Что задавали, сделано или нет, что получилось'],
       ['2','Показатели','План и факт (%) + динамика. Показатель из меты или самооценка менеджера'],
@@ -7260,104 +7288,245 @@ function mtMaterial(ref){ var p = function(t){ return '<p style="margin:0;line-h
       ['8','Мессенджеры','Пишет ли, текст по алгоритму, разбор переписок'],
       ['9','ОС и практика *','Что получилось → что не так → как надо → что изменить. Дать правильную фразу, проверить на следующем звонке'],
       ['10','Итог и ДЗ *','Что проработали, что осталось, какой показатель вырастет. ДЗ: тип диалогов, количество, срок'],
-      ['11','После 2С','За 10 минут внести в Плутос 2С, ДЗ и предыдущее ДЗ. Запись залить в Nextcloud в тот же день']])+
-    p('Обратная связь только из критики или только из похвалы не считается обратной связью. Обязательно звучит, что было не так и как надо было сделать.')+
-    h('Как оценивает LLM')+
-    ul(['Оценка = зачтённые пункты 1–10 / оценённые. «Не применимо» в расчёт не входит.',
+      ['11','После 2С','За 10 минут внести в Плутос 2С, ДЗ и предыдущее ДЗ. Запись залить в Nextcloud в тот же день']]},
+
+    {id:'b5', t:'p', text:'Обратная связь только из критики или только из похвалы не считается обратной связью. Обязательно звучит, что было не так и как надо было сделать.'}]},
+  {id:'g3', h:'Как оценивает LLM', blocks:[{id:'b6', t:'ul', items:['Оценка = зачтённые пункты 1–10 / оценённые. «Не применимо» в расчёт не входит.',
       'Пункты 7 и 8 не оцениваются, если на 2С их не касались. Со стажёром или на ротации достаточно одного из пунктов 6–8.',
       'Нет начала записи — пункты 1–4 не оцениваются, нет конца — пункт 10. Поэтому пишем 2С целиком.',
       'Выполнение плана выше 100% и похвала — показатели засчитаны.',
-      'Юмор и неформальный тон оценку не снижают.'])+
-    h('Домашнее задание')+p('ДЗ обязательно на каждой 2С: в начале проверяем прошлое (пункт 1), в конце задаём новое (пункт 10).')+
-    ul(['ДЗ конкретное и связано с проблемой, которую нашли на этой 2С.','В нём указан тип диалогов, количество и срок. Пример: «10 диалогов с мотивацией до пятницы».',
-      'Общие формулировки вроде «работать лучше» или «следовать алгоритму» домашним заданием не считаются.','Новое ДЗ и результат прошлого фиксируем в журнале 2С на сайте и в Плутосе, не в своих заметках.'])+
-    h('Нормы')+
-    mtMatTbl(['Показатель','Норма'], [['Молчание (паузы дольше минуты)','Не более 5% времени'],['Разговоры не по теме','Потолок 20%, цель 10%']])+
-    p('Молчание — когда молчат все: менеджер не в диалоге и проводящий ничего не говорит. Когда менеджер разговаривает с клиентом, а проводящий слушает, это не молчание. Между звонками проводящий разбирает диалог или даёт рекомендации.')+
-    h('После 2С: Плутос и запись')+p('В течение 10 минут после 2С заносим её в Плутос, в раздел «Тренинги админов». Заполняем саму 2С и оба поля про ДЗ: «Домашнее задание» и «Предыдущее домашнее задание».')+
-    mtMatTbl(['С кем работали','Тип тренинга в Плутосе'], [['Сотрудник штата','Работа 2С'],['Стажёр','Практика стажеров'],['Сотрудник на ротации','Ротация']])+
-    p('Записываем все занятия, кроме практики стажёров в понедельник и вторник. Запись заливаем в Nextcloud в тот же день.')+
-    h('Нестандартные ситуации')+
-    ul(['2С по графику не может состояться (болезнь и т. п.): заранее согласуйте это с руководителем ОО и перенесите 2С на ближайшие дни недели.',
-      'У менеджера во время 2С техническая проблема: передайте её ответственным. Просто отметить проблему недостаточно.'])+
-    '</div>'; }
+      'Юмор и неформальный тон оценку не снижают.']}]},
+  {id:'g4', h:'Домашнее задание', blocks:[{id:'b7', t:'p', text:'ДЗ обязательно на каждой 2С: в начале проверяем прошлое (пункт 1), в конце задаём новое (пункт 10).'},
+    {id:'b8', t:'ul', items:['ДЗ конкретное и связано с проблемой, которую нашли на этой 2С.','В нём указан тип диалогов, количество и срок. Пример: «10 диалогов с мотивацией до пятницы».',
+      'Общие формулировки вроде «работать лучше» или «следовать алгоритму» домашним заданием не считаются.','Новое ДЗ и результат прошлого фиксируем в журнале 2С на сайте и в Плутосе, не в своих заметках.']}]},
+  {id:'g5', h:'Нормы', blocks:[{id:'b9', t:'tbl', head:['Показатель','Норма'], rows:[['Молчание (паузы дольше минуты)','Не более 5% времени'],['Разговоры не по теме','Потолок 20%, цель 10%']]},
+    {id:'b10', t:'p', text:'Молчание — когда молчат все: менеджер не в диалоге и проводящий ничего не говорит. Когда менеджер разговаривает с клиентом, а проводящий слушает, это не молчание. Между звонками проводящий разбирает диалог или даёт рекомендации.'}]},
+  {id:'g6', h:'После 2С: Плутос и запись', blocks:[{id:'b11', t:'p', text:'В течение 10 минут после 2С заносим её в Плутос, в раздел «Тренинги админов». Заполняем саму 2С и оба поля про ДЗ: «Домашнее задание» и «Предыдущее домашнее задание».'},
+    {id:'b12', t:'tbl', head:['С кем работали','Тип тренинга в Плутосе'], rows:[['Сотрудник штата','Работа 2С'],['Стажёр','Практика стажеров'],['Сотрудник на ротации','Ротация']]},
+    {id:'b13', t:'p', text:'Записываем все занятия, кроме практики стажёров в понедельник и вторник. Запись заливаем в Nextcloud в тот же день.'}]},
+  {id:'g7', h:'Нестандартные ситуации', blocks:[{id:'b14', t:'ul', items:['2С по графику не может состояться (болезнь и т. п.): заранее согласуйте это с руководителем ОО и перенесите 2С на ближайшие дни недели.',
+      'У менеджера во время 2С техническая проблема: передайте её ответственным. Просто отметить проблему недостаточно.']}]}
+];
+function mtGuide(){ var d = (TM.set||{}).guide; return d && Array.isArray(d.secs) ? d.secs : MT_G; }
+/* {N вопросов} — число вопросов теста, **слово** — жирный */
+function mtInl(t){ return esc(t).replace(/\{N вопросов\}/g, mtCntTxt(mtQs().length)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
+function mtBlk(b, ref){ if(ref && b.only==='test') return '';
+  if(b.t==='ul'){ var it = (b.items||[]).filter(function(x){ return String(x).trim(); }); return it.length ? '<ul style="margin:0;padding-left:20px;line-height:1.55">'+it.map(function(t){ return '<li>'+mtInl(t)+'</li>'; }).join('')+'</ul>' : ''; }
+  if(b.t==='tbl') return '<div class="table-wrap"><table style="min-width:0;font-size:14px"><thead><tr>'+(b.head||[]).map(function(h){ return '<th scope="col">'+mtInl(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+
+    (b.rows||[]).map(function(r){ return '<tr>'+r.map(function(c, i){ return '<td style="vertical-align:top;line-height:1.45;white-space:pre-line">'+(i===0 ? '<b>'+mtInl(c)+'</b>' : mtInl(c))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
+  return String(b.text||'').trim() ? '<p style="margin:0;line-height:1.55;white-space:pre-line">'+mtInl(b.text)+'</p>' : ''; }
+function mtSec(s, ref){ return (s.h ? '<h2 style="font-size:18px;margin:8px 0 0">'+mtInl(s.h)+'</h2>' : '')+(s.blocks||[]).map(function(b){ return mtBlk(b, ref); }).join(''); }
+/* ref — раздел «Методичка», без абзацев «только перед тестом» */
+function mtMaterial(ref){ return '<div class="stack" style="gap:12px">'+mtGuide().map(function(s){ return mtSec(s, ref); }).join('')+'</div>'; }
 function mtScreen(me){
-  var b = brand(); var dt = tmToday(); var st = mtLoc(me.id, dt); if(st && st.list && !st.done && st.list.some(function(id){ return !mtQ(id); })) st = null; /* 17.12: вопросы поменялись — начатый по старым вопросам тест начинаем заново */
-  var wide = !st || !st.list;
+  var b = brand(); var dt = tmToday(); var st = mtLoc(me.id, dt); if(st && st.list && !st.done && st.list.some(function(id){ return !mtStQ(st, id) || !st.perm[id]; })) st = null; /* попытку нельзя продолжить (вопросов уже нет) — начинаем заново */
+  var wide = !st || !st.list; var cnt = mtQs().length;
   var card = function(inner){ return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-mt"><div class="login-card" style="max-width:'+(wide?'820':'640')+'px;align-items:stretch">'+
     '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>'+esc(me.name)+'</small></div></div>'+inner+
     (S.role==='trainer' ? '<button class="linkbtn small" type="button" data-act="tm-mode" data-m="intern" style="align-self:center">← Вернуться в стажировку</button>' : '')+
     '<button class="linkbtn small" type="button" data-act="logout" style="align-self:center">Выйти из кабинета</button></div></div>'; };
   if(!st || !st.list) return card('<div class="stack" style="gap:8px"><h1 id="h-mt">Доброе утро! Сначала материал и тест по 2С</h1>'+
-    '<p style="margin:0;line-height:1.55">Прочитайте материал, отметьте, что ознакомились, и приступайте к тесту. '+MT_Q.length+' вопросов, в каждом один верный ответ. Все ответы должны быть верными: вопросы с ошибкой повторятся в конце, варианты будут в другом порядке. Кабинет откроется после теста.</p></div>'+
+    '<p style="margin:0;line-height:1.55">Прочитайте материал, отметьте, что ознакомились, и приступайте к тесту. '+mtCntTxt(cnt)+', в каждом один верный ответ. Все ответы должны быть верными: вопросы с ошибкой повторятся в конце, варианты будут в другом порядке. Кабинет откроется после теста.</p></div>'+
     '<section class="card" aria-label="Второй стул (2С): подготовка к тесту" style="padding:20px"><h2 style="font-size:20px;margin:0 0 12px">Второй стул (2С): подготовка к тесту</h2>'+mtMaterial()+'</section>'+
     '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;line-height:1.45"><input type="checkbox" data-act="mt-ack"'+(S.mtAck?' checked':'')+' style="width:20px;height:20px;margin:1px 0 0;flex:none"> <span>Я ознакомился(-ась) с материалом</span></label>'+
     '<button class="btn primary roll-btn" type="button" data-act="mt-start"'+(S.mtAck?'':' disabled')+'>Приступить к тесту</button>');
-  if(st.phase==='res'){ var n = st.wrong.length;
+  if(st.phase==='res'){ var n = st.wrong.length; var xs = st.wrong.map(function(id){ return mtStQ(st, id); }).filter(function(q){ return q.x; });
     return card('<div class="stack" style="gap:8px"><h1 id="h-mt">'+(st.round===1 ? 'Верно '+(st.list.length-n)+' из '+st.list.length : 'Ещё '+n+' '+plural(n,'ошибка','ошибки','ошибок'))+'</h1>'+
       '<p style="margin:0;line-height:1.55">'+n+' '+plural(n,'вопрос','вопроса','вопросов')+' с ошибкой '+plural(n,'повторится','повторятся','повторятся')+' ещё раз, варианты ответов будут в другом порядке. Кабинет откроется, когда все ответы будут верными.</p></div>'+
+      (xs.length ? '<section class="stack" style="gap:8px" aria-label="Пояснения к вопросам с ошибкой"><b>Пояснения к вопросам с ошибкой</b><ul style="margin:0;padding-left:20px;line-height:1.5;display:flex;flex-direction:column;gap:8px">'+xs.map(function(q){ return '<li>'+esc(q.q)+'<br><span class="muted" style="white-space:pre-line">'+esc(q.x)+'</span></li>'; }).join('')+'</ul></section>' : '')+
       '<details><summary class="small" style="cursor:pointer">Перечитать материал</summary><div style="margin-top:12px">'+mtMaterial()+'</div></details>'+
       '<button class="btn primary roll-btn" type="button" data-act="mt-again">Повторить '+plural(n,'вопрос','вопросы','вопросы')+' с ошибкой</button>'); }
-  var qid = st.list[st.i]; var q = mtQ(qid); var perm = st.perm[qid]; var sel = st.sel;
+  var qid = st.list[st.i]; var q = mtStQ(st, qid); var perm = st.perm[qid]; var sel = st.sel;
   var opts = perm.map(function(oi, k){ var on = sel===oi;
-    return '<button type="button" class="btn'+(on?' primary':'')+'" data-act="mt-pick" data-o="'+oi+'" aria-pressed="'+on+'" style="justify-content:flex-start;text-align:left;white-space:normal;min-height:48px;line-height:1.4"><b style="margin-right:8px">'+'АБВГ'[k]+'.</b>'+esc(q.o[oi])+'</button>'; }).join('');
+    return '<button type="button" class="btn'+(on?' primary':'')+'" data-act="mt-pick" data-o="'+oi+'" aria-pressed="'+on+'" style="justify-content:flex-start;text-align:left;white-space:normal;min-height:48px;line-height:1.4"><b style="margin-right:8px">'+MT_LET[k]+'.</b>'+esc(q.o[oi])+'</button>'; }).join('');
   var pct = Math.round(st.i/st.list.length*100);
   return card('<div class="stack" style="gap:6px"><span class="small muted">'+(st.round>1 ? 'Повтор ошибок · ' : '')+'Вопрос '+(st.i+1)+' из '+st.list.length+'</span><div class="progress"><i style="width:'+pct+'%"></i></div></div>'+
     '<h1 id="h-mt" style="font-size:20px;line-height:1.35">'+esc(q.q)+'</h1><div class="stack" style="gap:8px">'+opts+'</div>'+
     '<button class="btn primary roll-btn" type="button" data-act="mt-next"'+(sel==null?' disabled':'')+'>'+(st.i+1<st.list.length ? 'Дальше' : 'Завершить')+'</button>');
 }
+var MT_LET = 'АБВГДЕ', MT_OMAX = 6;
 function mtWaitScreen(){ return '<div class="login"><div class="login-card"><p class="muted" style="margin:0">Загружаем кабинет…</p></div></div>'; }
 var MTA = {
   'mt-ack': function(el){ S.mtAck = !!el.checked; render(); },
   'tm-mt-toggle': function(){ if(!tmAdmin()) return; var on = !mtOn(); tmSaveMain({mtOn:on}).then(function(){ toast(on ? 'Утренний тест включён для всех ответственных' : 'Утренний тест выключен'); render(); }); },
-  'mt-start': function(){ var me = mtNeed(); if(!me || me==='wait' || !S.mtAck) return; var dt = tmToday(); var list = mtShuf(MT_Q.map(function(q){ return q.id; })); var perm = {};
-    list.forEach(function(id){ perm[id] = mtPerm(); }); var st = {list:list, perm:perm, i:0, ans:{}, round:1, start:Date.now(), phase:'q'};
-    mtLocSet(me.id, dt, st); render(); window.scrollTo(0,0); },
+  'mt-start': function(){ var me = mtNeed(); if(!me || me==='wait' || !S.mtAck) return; var dt = tmToday();
+    /* попытка забирает с собой копию вопросов, их номера и версию */
+    var st = {list:[], perm:{}, qs:{}, nn:{}, rev:mtRev(), i:0, ans:{}, round:1, start:Date.now(), phase:'q'};
+    mtQs().forEach(function(q, i){ st.list.push(q.id); st.perm[q.id] = mtPerm(q.o.length); st.qs[q.id] = {q:q.q, o:q.o, a:q.a, x:q.x||''}; st.nn[q.id] = i+1; });
+    st.list = mtShuf(st.list); mtLocOld(me.id, dt); mtLocSet(me.id, dt, st); render(); window.scrollTo(0,0); },
   'mt-pick': function(el){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var st = mtLoc(me.id, dt); if(!st || st.phase!=='q') return;
     st.sel = Number(el.dataset.o); mtLocSet(me.id, dt, st); render(); },
   'mt-next': function(){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var st = mtLoc(me.id, dt); if(!st || st.phase!=='q' || st.sel==null) return;
     st.ans[st.list[st.i]] = st.sel; delete st.sel; st.i++;
     if(st.i >= st.list.length){
-      var wrong = st.list.filter(function(id){ return st.ans[id]!==mtQ(id).a; });
-      if(st.round===1) st.first = {ok:st.list.length-wrong.length, total:st.list.length, wrong:wrong};
+      var wrong = st.list.filter(function(id){ return st.ans[id]!==mtStQ(st, id).a; });
+      if(st.round===1) st.first = {ok:st.list.length-wrong.length, total:st.list.length, wrong:wrong, wn:wrong.map(function(id){ return st.nn ? st.nn[id] : MT_Q.indexOf(mtStQ(st, id))+1; })};
       if(wrong.length){ st.phase = 'res'; st.wrong = wrong; }
-      else { st.done = Date.now(); st.phase = 'done'; }
+      else st = {start:st.start, round:st.round, rev:st.rev||0, first:st.first, done:Date.now(), phase:'done'};
       mtLocSet(me.id, dt, st); mtSave(me.id, dt, mtRec(st));
       if(st.done) toast('Тест пройден'+(st.first ? ': с первого раза верно '+st.first.ok+' из '+st.first.total : '')+'. Хорошего дня!');
     } else mtLocSet(me.id, dt, st);
     render(); window.scrollTo(0,0); },
   'mt-again': function(){ var me = mtNeed(); if(!me || me==='wait') return; var dt = tmToday(); var st = mtLoc(me.id, dt); if(!st || st.phase!=='res') return;
-    st.round++; st.list = mtShuf(st.wrong); st.list.forEach(function(id){ st.perm[id] = mtPerm(st.perm[id]); delete st.ans[id]; }); st.i = 0; st.phase = 'q'; delete st.wrong;
+    st.round++; st.list = mtShuf(st.wrong); st.list.forEach(function(id){ st.perm[id] = mtPerm(mtStQ(st, id).o.length, st.perm[id]); delete st.ans[id]; }); st.i = 0; st.phase = 'q'; delete st.wrong;
     mtLocSet(me.id, dt, st); render(); window.scrollTo(0,0); },
   'tm-mt-day': function(el){ var n = Number(el.dataset.d); S.ui.mtDate = n ? tmAdd(S.ui.mtDate || tmToday(), n) : tmToday(); render(); }
 };
-/* «Методичка 2С» (21.12): тот же материал, что перед утренним тестом, открыт всем в «Сопровождении» в любой момент, в том числе когда тест выключен.
-   Только чтение: просмотр не считается ознакомлением и на тест не влияет. ref — без фраз про сам тест */
-function tmGuideView(){ return tmHead('Методичка 2С', 'Второй стул: план, оценка, домашнее задание, нормы и Плутос. Можно перечитать в любой момент')+'<section class="card" aria-label="Методичка 2С" style="max-width:900px">'+mtMaterial(true)+'</section>'; }
-/* «Тест по 2С» в «Сопровождении»: администратор и наблюдатель видят, кто прошёл утренний тест и где ошибались */
-function tmMtView(){
-  var dt = S.ui.mtDate || tmToday(); var today = dt===tmToday(); var self = tmMe();
+/* ---------- раздел «Методичка и тест 2С» (21.12) ----------
+   Методичка — всем в «Сопровождении»; «Результаты теста» — администратору и наблюдателю; «Редактор» — только администратору.
+   Просмотр методички не считается ознакомлением и на тест не влияет. Прежние разделы tm-guide и tm-mt ведут сюда (tmShell) */
+function tmStudyTab(){ var t = S.ui.tmSub_st; return (t==='res' && tmNavFull()) || (t==='ed' && tmAdmin()) ? t : 'guide'; }
+function tmStudyName(){ return tmNavFull() ? 'Методичка и тест 2С' : 'Методичка 2С'; }
+function tmStudyView(){ var tab = tmStudyTab();
+  var tabs = tmNavFull() ? tmSub('st', [['guide','Методичка'],['res','Результаты теста']].concat(tmAdmin() ? [['ed','Редактор'+(S.dirty.mtq || S.dirty.mtg ? ' •' : '')]] : []), tab) : '';
+  if(tab==='res') return tmMtView(tabs); if(tab==='ed') return mtEdView(tabs);
+  var g = mtMaterial(true);
+  return tmHead(tmStudyName(), 'Второй стул: план, оценка, домашнее задание, нормы и Плутос. Можно перечитать в любой момент')+tabs+'<section class="card" aria-label="Методичка 2С" style="max-width:900px">'+g+'</section>'; }
+/* «Результаты теста»: кто прошёл утренний тест и где ошибались. Вопросы и их номера — какими были в тот день (mtDayErr) */
+function tmMtView(tabs){
+  var dt = S.ui.mtDate || tmToday(); var today = dt===tmToday(); var self = tmMe(); var N = mtQs().length;
   var tm = function(t){ try{ return new Date(t).toLocaleTimeString('ru-RU', {timeZone:TM_TZ, hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; } };
   var ppl = tmPeople().filter(function(p){ return p.active!==false && p.login && !(self && p.id===self.id); })
     .sort(function(a,b){ return String(a.dept).localeCompare(String(b.dept)) || String(a.name).localeCompare(String(b.name), 'ru'); });
   var cnt = {}, nDone = 0, nFirst = 0;
+  var li = function(q, extra){ return '<li value="'+q.n+'">'+esc(q.q)+(extra||'')+'<br><span class="small muted">Верно: '+esc(q.v)+'</span>'+(q.x ? '<br><span class="small muted">Пояснение: '+esc(q.x)+'</span>' : '')+'</li>'; };
   var rows = ppl.map(function(p){ var r = mtDay(p.id, dt);
     var chip = r && r.done ? tmChip('Пройден в '+tm(r.done), 'ok') : r ? tmChip('Проходит', 'warn') : tmChip(today ? 'Ещё не проходил' : 'Не проходил', today ? '' : 'bad');
     if(r && r.done) nDone++;
-    var fr = r && r.first; if(fr){ nFirst++; fr.wrong.filter(mtQ).forEach(function(id){ cnt[id] = (cnt[id]||0)+1; }); }
-    var wr = fr && fr.wrong.filter(mtQ).length ? '<details data-keep-open="mt-'+esc(p.id)+'-'+dt+'"><summary class="small" style="cursor:pointer">Ошибки: '+fr.wrong.filter(mtQ).map(mtNum).sort(function(a,b){ return a-b; }).join(', ')+'</summary><ol class="small" style="margin:6px 0 0;padding-left:20px">'+
-      fr.wrong.filter(mtQ).sort(function(a,b){ return mtNum(a)-mtNum(b); }).map(function(id){ var q = mtQ(id); return q ? '<li value="'+mtNum(id)+'">'+esc(q.q)+'<br><span class="muted">Верно: '+esc(q.o[q.a])+'</span></li>' : ''; }).join('')+'</ol></details>' : '';
+    var fr = r && r.first, er = mtDayErr(r); if(fr) nFirst++;
+    er.forEach(function(q){ var k = q.n+'|'+q.id+'|'+q.q; (cnt[k] = cnt[k] || {q:q, c:0}).c++; });
+    var wr = er.length ? '<details data-keep-open="mt-'+esc(p.id)+'-'+dt+'"><summary class="small" style="cursor:pointer">Ошибки: '+er.map(function(q){ return q.n; }).join(', ')+'</summary><ol class="small" style="margin:6px 0 0;padding-left:20px">'+er.map(function(q){ return li(q); }).join('')+'</ol></details>' : '';
     return '<tr><td><b>'+esc(p.name)+'</b><br><span class="small muted">'+esc(tmDeptName(p.dept))+' · '+esc(TM_ROLES[p.role]||'')+'</span></td><td>'+chip+'</td>'+
       '<td>'+(fr ? '<b>'+fr.ok+' из '+fr.total+'</b>' : '—')+'</td><td>'+(r && r.done && r.rounds>1 ? (r.rounds-1)+' '+plural(r.rounds-1,'повтор','повтора','повторов') : (r && r.done ? 'без ошибок' : '—'))+'</td><td>'+(wr||'<span class="muted">—</span>')+'</td></tr>'; }).join('');
-  var top = Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a] || mtNum(a)-mtNum(b); }).slice(0, 5);
+  var top = Object.keys(cnt).map(function(k){ return cnt[k]; }).sort(function(a,b){ return b.c-a.c || a.q.n-b.q.n; }).slice(0, 5);
   var nav = '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-mt-day" data-d="-1" aria-label="Предыдущий день">←</button><b>'+tmDMY(dt)+'</b><button class="btn sm" type="button" data-act="tm-mt-day" data-d="1" aria-label="Следующий день">→</button>'+(today?'':'<button class="btn sm" type="button" data-act="tm-mt-day" data-d="0">Сегодня</button>')+'</div>';
-  return tmHead('Утренний тест по 2С', 'Каждое утро при первом входе в «Сопровождение» ответственные читают материал и проходят тест из '+MT_Q.length+' вопросов. Кабинет открывается, когда все ответы верные. «С первого раза» — сколько верных в первом круге.', nav)+
+  return tmHead(tmStudyName(), 'Каждое утро при первом входе в «Сопровождение» ответственные читают материал и проходят тест из '+N+' '+plural(N,'вопроса','вопросов','вопросов')+'. Кабинет открывается, когда все ответы верные. «С первого раза» — сколько верных в первом круге.')+tabs+
     (mtOn() ? '' : '<section class="card" role="status"><p style="margin:0"><b>Тест сейчас выключен.</b> Включить его можно в «Настройке» → «Правила и списки».</p></section>')+
-    '<section class="card flat"><div class="row" style="gap:8px;flex-wrap:wrap">'+tmChip('Прошли: '+nDone+' из '+ppl.length, nDone===ppl.length && ppl.length ? 'ok' : '')+'</div>'+
+    '<section class="card flat"><div class="row" style="gap:8px 16px;flex-wrap:wrap;justify-content:space-between">'+nav+tmChip('Прошли: '+nDone+' из '+ppl.length, nDone===ppl.length && ppl.length ? 'ok' : '')+'</div>'+
     (ppl.length ? '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Ответственный</th><th>Статус</th><th>С первого раза</th><th>Повторы</th><th>Ошибки в первом круге</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">Нет ответственных со входом: добавьте логины в «Настройка → Ответственные и входы».</p>')+'</section>'+
-    (top.length ? '<section class="card"><h2 style="margin:0">Чаще всего ошибаются · '+tmDMY(dt)+'</h2><ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">'+top.map(function(id){ var q = mtQ(id); return '<li value="'+mtNum(id)+'">'+esc(q.q)+' — <b>'+cnt[id]+' из '+nFirst+'</b><br><span class="small muted">Верно: '+esc(q.o[q.a])+'</span></li>'; }).join('')+'</ol></section>' : '');
+    (top.length ? '<section class="card"><h2 style="margin:0">Чаще всего ошибаются · '+tmDMY(dt)+'</h2><ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">'+top.map(function(x){ return li(x.q, ' — <b>'+x.c+' из '+nFirst+'</b>'); }).join('')+'</ol></section>' : '');
 }
-Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, NRA, VAA, OPA, PLA, PLA2, PLA3, MTA);
+/* ---------- редактор методички и вопросов (21.12), только администратор ----------
+   Правки копятся в черновике S.draft.mtg / S.draft.mtq и попадают на сайт только по «Сохранить»; перед записью — копия в backup/.
+   base — версия, с которой начали: если за это время сохранили из другой вкладки, просим подтвердить. */
+var MT_PATH = {mtq:'tmset/mtq', mtg:'tmset/guide'};
+function mtEdRev(k){ return Number((CACHE[MT_PATH[k]]||{}).rev) || 0; }
+function mtEdDraft(k){ return k==='mtq' ? {base:mtEdRev(k), qs:clone(mtAll())} : {base:mtEdRev(k), secs:clone(mtGuide())}; }
+/* прежний текст изменённых и удалённых вопросов — для результатов прошлых дней; результаты живут 120 дней, архив — 130 */
+function mtArc(cur, qs, rev){ var now = Date.now(); var arc = ((cur||{}).arc||[]).filter(function(x){ return now-x.at < 130*86400000; });
+  mtAll().forEach(function(q){ if(!mtOkQ(q)) return; var n = mtFind(qs, q.id); if(n && n.q===q.q && n.o[n.a]===q.o[q.a] && (n.x||'')===(q.x||'')) return;
+    var r = {id:q.id, q:q.q, v:q.o[q.a], rev:rev, at:now}; if(q.x) r.x = q.x; arc.push(r); });
+  return arc; }
+function mtTrim(s){ return String(s==null ? '' : s).trim(); }
+/* пустые варианты убираются, верный ответ остаётся на своём варианте */
+function mtqClean(d){ var err = []; var qs = d.qs.map(function(q, i){ var o = [], a = -1;
+    (q.o||[]).forEach(function(x, k){ x = mtTrim(x); if(!x) return; if(k===q.a) a = o.length; o.push(x); });
+    var r = {id:q.id, q:mtTrim(q.q), o:o, a:a}; if(mtTrim(q.x)) r.x = mtTrim(q.x);
+    var e = !r.q ? 'нет текста вопроса' : o.length<2 ? 'нужно хотя бы два варианта ответа' : a<0 ? 'не отмечен верный ответ' : o.some(function(x, k){ return o.indexOf(x)!==k; }) ? 'два одинаковых варианта' : '';
+    if(e) err.push({id:q.id, t:'Вопрос '+(i+1)+': '+e}); return r; });
+  if(!qs.length) err.push({t:'В тесте должен остаться хотя бы один вопрос. Если тест не нужен, выключите его в «Настройке» → «Правила и списки».'});
+  return {qs:qs, err:err}; }
+function mtgClean(d){ var err = []; var secs = d.secs.map(function(s){ return {id:s.id, h:mtTrim(s.h), blocks:(s.blocks||[]).map(function(b){ var r = {id:b.id, t:b.t}; if(b.only) r.only = b.only;
+      if(b.t==='ul'){ r.items = (b.items||[]).map(mtTrim).filter(Boolean); return r.items.length ? r : null; }
+      if(b.t==='tbl'){ r.head = (b.head||[]).map(mtTrim); r.rows = (b.rows||[]).map(function(x){ return r.head.map(function(h, i){ return mtTrim(x[i]); }); }).filter(function(x){ return x.some(Boolean); });
+        return r.rows.length || r.head.some(Boolean) ? r : null; }
+      r.text = mtTrim(b.text); return r.text ? r : null; }).filter(Boolean)}; }).filter(function(s){ return s.h || s.blocks.length; });
+  if(!secs.length) err.push({t:'Методичка пустая: добавьте хотя бы один раздел с текстом.'});
+  return {secs:secs, err:err}; }
+function mtFocus(id){ setTimeout(function(){ var el = document.getElementById(id); if(!el) return; if(el.focus) try{ el.focus({preventScroll:true}); }catch(e){} el.scrollIntoView({block:'center'}); }, 0); }
+function mtSeen(id){ setTimeout(function(){ var el = document.getElementById(id); if(el && el.getBoundingClientRect().top < 70) el.scrollIntoView({block:'start'}); }, 0); }
+function mtIcon(act, attrs, lbl, sign, off, cls){ return '<button class="btn sm mte-ic'+(cls||'')+'" type="button" data-act="'+act+'"'+attrs+' aria-label="'+esc(lbl)+'" title="'+esc(lbl)+'"'+(off?' disabled':'')+'>'+sign+'</button>'; }
+/* «Удалить» с подтверждением на месте */
+function mtDelBtn(act, attrs, key, lbl){ return S.ui.confirm===key ? '<span class="row" style="gap:6px"><button class="btn sm danger" type="button" data-act="'+act+'"'+attrs+'>Да, удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button></span>' : '<button class="btn sm danger" type="button" data-act="confirm" data-c="'+esc(key)+'">'+esc(lbl)+'</button>'; }
+function mtEdView(tabs){
+  var q = S.ui.mtEd==='q', k = q ? 'mtq' : 'mtg'; var doc = CACHE[MT_PATH[k]]; draft(k);
+  var bt = function(v, l, on, dk){ return '<button type="button" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" data-act="mt-ed-tab" data-v="'+v+'">'+l+(S.dirty[dk] ? ' •' : '')+'</button>'; };
+  var er = S.ui.mtErr && S.ui.mtErr.k===k ? S.ui.mtErr.list : [];
+  var orig = !doc && !S.dirty[k] ? '' : S.ui.confirm==='mto:'+k ? '<span class="row" style="gap:6px"><button class="btn sm" type="button" data-act="mt-ed-orig" data-k="'+k+'">Да, подставить исходный</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button></span>' : '<button class="linkbtn small" type="button" data-act="confirm" data-c="mto:'+k+'">Вернуть исходный вариант</button>';
+  return tmHead(tmStudyName(), 'Изменения увидят все после «Сохранить»: и в «Методичке», и перед утренним тестом. Перед сохранением делается копия прежней версии.')+tabs+
+    '<div class="mte">'+
+    '<div class="row" style="gap:10px 16px;justify-content:space-between"><div class="subnav" role="group" aria-label="Что редактировать">'+bt('g', 'Текст методички', !q, 'mtg')+bt('q', 'Вопросы теста', q, 'mtq')+'</div><span class="row small muted" style="gap:4px 14px">'+(doc && doc.at ? 'Сохранено '+esc(tmFT(doc.at)) : 'Сейчас исходный вариант')+orig+'</span></div>'+
+    '<div class="savebar" data-dirtybar="'+k+'"'+(S.dirty[k]?'':' hidden')+'><span>'+(S.ui.mtOver===k ? 'Пока вы правили, здесь сохранили другую версию. Сохранить вашу поверх неё?' : 'Есть несохранённые изменения')+'</span><span class="row" style="gap:8px"><button class="btn sm" type="button" data-act="mt-ed-reset" data-k="'+k+'">Отменить</button><button class="btn sm primary" type="button" data-act="mt-ed-save" data-k="'+k+'"'+(S.ui.mtBusy?' disabled':'')+'>'+(S.ui.mtOver===k ? 'Сохранить поверх' : 'Сохранить')+'</button></span></div>'+
+    (er.length ? '<section class="card tight" role="alert" style="border-color:var(--danger)"><b>Не сохранено, нужно поправить</b><ul style="margin:0;padding-left:20px;line-height:1.6">'+er.map(function(x){ return '<li>'+(x.id ? '<button class="linkbtn" type="button" data-act="mtq-open" data-id="'+esc(x.id)+'" data-on="1">'+esc(x.t)+'</button>' : esc(x.t))+'</li>'; }).join('')+'</ul></section>' : '')+
+    (q ? mtqEd(er) : mtgEd())+'</div>'; }
+/* ---- вопросы ---- */
+function mtqEd(er){ var qs = draft('mtq').qs, op = S.ui.mtQo;
+  var row = function(q, i){ var on = op===q.id, bad = er.some(function(x){ return x.id===q.id; }), id = ' data-id="'+esc(q.id)+'"'; var ok = (q.o||[])[q.a];
+    return '<div class="mte-i'+(on?' open':'')+'" id="mtq-'+esc(q.id)+'"><div class="mte-h"><button class="mte-b" type="button" data-act="mtq-open"'+id+' aria-expanded="'+on+'"><span class="mte-n">'+(i+1)+'</span><span class="mte-t"><b>'+(mtTrim(q.q) ? esc(q.q) : '<span class="muted">Новый вопрос</span>')+'</b>'+(on ? '' : '<small'+(bad?' class="bad-ink"':'')+'>'+(mtTrim(ok) ? 'Верно: '+esc(ok) : 'Верный ответ не отмечен')+'</small>')+'</span></button>'+
+      '<span class="mte-a">'+mtIcon('mtq-mv', id+' data-d="-1"', 'Выше', '↑', !i)+mtIcon('mtq-mv', id+' data-d="1"', 'Ниже', '↓', i===qs.length-1)+'<button class="btn sm" type="button" data-act="mtq-open"'+id+'>'+(on?'Свернуть':'Изменить')+'</button></span></div>'+(on ? form(q, i) : '')+'</div>'; };
+  var form = function(q, i){ var p = 'qs.'+i+'.', id = ' data-id="'+esc(q.id)+'"', o = q.o||[];
+    return '<div class="mte-f"><label class="field">Вопрос'+area('mtq-q-'+q.id, 'mtq', p+'q', '', '', 2)+'</label>'+
+      '<div class="field" role="radiogroup" aria-label="Варианты ответа">Варианты ответа. Точкой отметьте верный'+o.map(function(x, k){ return '<div class="mte-o'+(q.a===k?' on':'')+'"><input type="radio" name="mtq-a-'+esc(q.id)+'" data-act="mtq-a"'+id+' data-o="'+k+'"'+(q.a===k?' checked':'')+' aria-label="Вариант '+MT_LET[k]+' — верный"><b>'+MT_LET[k]+'</b>'+area('mtq-o-'+q.id+'-'+k, 'mtq', p+'o.'+k, '', 'Вариант ответа', 1)+mtIcon('mtq-o-del', id+' data-o="'+k+'"', 'Убрать вариант '+MT_LET[k], '✕', o.length<=2)+'</div>'; }).join('')+
+      (o.length<MT_OMAX ? '<button class="linkbtn" type="button" data-act="mtq-o-add"'+id+' style="align-self:flex-start">+ Вариант</button>' : '')+'</div>'+
+      '<label class="field">Пояснение, необязательно<span class="hint" style="font-weight:400">Увидит тот, кто ошибся, перед повтором вопроса. Правильный ответ прямо лучше не писать.</span>'+area('mtq-x-'+q.id, 'mtq', p+'x', '', '', 2)+'</label>'+
+      '<div class="row">'+mtDelBtn('mtq-del', id, 'mtq:'+q.id, 'Удалить вопрос')+'</div></div>'; };
+  return '<section class="card" style="gap:0" aria-label="Вопросы теста"><div class="row" style="justify-content:space-between;padding-bottom:12px"><h2 style="margin:0">'+mtCntTxt(qs.length)+'</h2><button class="btn sm primary" type="button" data-act="mtq-add">+ Вопрос</button></div>'+qs.map(row).join('')+
+    '<p class="hint" style="padding-top:14px">Во время теста вопросы и варианты перемешиваются. Кто уже начал тест, закончит его по прежним вопросам. Результаты прошлых дней не изменятся.</p></section>'; }
+/* ---- методичка: страница выглядит как сама методичка, выбранный раздел раскрывается в форму с предпросмотром ---- */
+var MT_BT = {p:'Абзац', ul:'Список', tbl:'Таблица'};
+function mtPv(){ var s = mtFind(draft('mtg').secs, S.ui.mtGo); if(!s) return ''; var h = mtSec(s); return h || '<p class="muted" style="margin:0">Раздел пока пустой.</p>'; }
+function mtgEd(){ var secs = draft('mtg').secs, op = S.ui.mtGo;
+  var cell = function(id, p, v, ph){ return area(id, 'mtg', p, '', ph, 1); };
+  var tbl = function(b, p, id){ var hd = b.head||[], rs = b.rows||[];
+    return '<div class="table-wrap"><table class="mte-tb"><thead><tr>'+hd.map(function(h, c){ return '<th>'+cell(id+'-h'+c, p+'head.'+c, h, 'Заголовок')+(hd.length>1 ? '<button class="linkbtn small" type="button" data-act="mtg-col-del" data-b="'+esc(b.id)+'" data-c="'+c+'">Убрать столбец</button>' : '')+'</th>'; }).join('')+'<th class="mte-x"></th></tr></thead><tbody>'+
+      rs.map(function(r, i){ var at = ' data-b="'+esc(b.id)+'" data-r="'+i+'"'; return '<tr>'+hd.map(function(h, c){ return '<td>'+cell(id+'-r'+i+'-'+c, p+'rows.'+i+'.'+c, r[c], '')+'</td>'; }).join('')+'<td class="mte-x"><span class="row" style="gap:4px;flex-wrap:nowrap">'+mtIcon('mtg-row-mv', at+' data-d="-1"', 'Строку выше', '↑', !i)+mtIcon('mtg-row-mv', at+' data-d="1"', 'Строку ниже', '↓', i===rs.length-1)+mtIcon('mtg-row-del', at, 'Убрать строку', '✕')+'</span></td></tr>'; }).join('')+'</tbody></table></div>'+
+      '<div class="row" style="gap:16px"><button class="linkbtn" type="button" data-act="mtg-row-add" data-b="'+esc(b.id)+'">+ Строка</button>'+(hd.length<5 ? '<button class="linkbtn" type="button" data-act="mtg-col-add" data-b="'+esc(b.id)+'">+ Столбец</button>' : '')+'</div>'; };
+  var blk = function(s, si, b, bi){ var p = 'secs.'+si+'.blocks.'+bi+'.', id = 'mtg-'+b.id, at = ' data-b="'+esc(b.id)+'"';
+    return '<div class="mte-bl"><div class="row" style="justify-content:space-between;gap:8px"><b class="small">'+MT_BT[b.t]+'</b><span class="row" style="gap:4px">'+mtIcon('mtg-b-mv', at+' data-d="-1"', 'Выше', '↑', !bi)+mtIcon('mtg-b-mv', at+' data-d="1"', 'Ниже', '↓', bi===s.blocks.length-1)+mtDelBtn('mtg-b-del', at, 'mtgb:'+b.id, 'Удалить')+'</span></div>'+
+      (b.t==='tbl' ? tbl(b, p, id) : b.t==='ul' ? area(id, 'mtg', p+'items', 'lines', 'Каждый пункт с новой строки', 4) : area(id, 'mtg', p+'text', '', 'Текст абзаца', 3))+
+      '<label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" data-act="mtg-only"'+at+(b.only==='test'?' checked':'')+'>Показывать только перед тестом</label></div>'; };
+  var form = function(s, si){ return '<div class="mte-f"><label class="field">Заголовок раздела'+inp('mtg-h-'+s.id, 'mtg', 'secs.'+si+'.h', si ? '' : 'можно оставить пустым')+'</label>'+
+      s.blocks.map(function(b, bi){ return blk(s, si, b, bi); }).join('')+
+      '<div class="row" style="gap:16px"><span class="small muted">Добавить:</span>'+['p','ul','tbl'].map(function(t){ return '<button class="linkbtn" type="button" data-act="mtg-b-add" data-t="'+t+'">+ '+MT_BT[t]+'</button>'; }).join('')+'</div>'+
+      '<p class="hint">Жирный: **слово**. Число вопросов в тесте подставится вместо {N вопросов}.</p>'+
+      '<div class="mte-pv"><span class="small muted">Так увидят сотрудники</span><div class="stack" id="mtg-pv" style="gap:12px">'+mtPv()+'</div></div>'+
+      '<div class="row">'+mtDelBtn('mtg-s-del', ' data-id="'+esc(s.id)+'"', 'mtgs:'+s.id, 'Удалить раздел')+'</div></div>'; };
+  var row = function(s, si){ var on = op===s.id, id = ' data-id="'+esc(s.id)+'"';
+    return '<div class="mte-i'+(on?' open':'')+'" id="mtg-s-'+esc(s.id)+'"><div class="mte-h"><b class="mte-g">'+(mtTrim(s.h) ? mtInl(s.h) : si ? 'Раздел без заголовка' : 'Вступление')+'</b>'+
+      '<span class="mte-a">'+mtIcon('mtg-s-mv', id+' data-d="-1"', 'Раздел выше', '↑', !si)+mtIcon('mtg-s-mv', id+' data-d="1"', 'Раздел ниже', '↓', si===secs.length-1)+'<button class="btn sm" type="button" data-act="mtg-open"'+id+' aria-expanded="'+on+'">'+(on?'Свернуть':'Изменить')+'</button></span></div>'+
+      (on ? form(s, si) : '<div class="stack" style="gap:12px">'+((s.blocks||[]).map(function(b){ var h = mtBlk(b); return h && b.only==='test' ? '<div class="mte-only"><span class="small muted">Только перед тестом</span>'+h+'</div>' : h; }).join('') || '<p class="muted" style="margin:0">Раздел пока пустой.</p>')+'</div>')+'</div>'; };
+  return '<section class="card" style="gap:0;max-width:1000px" aria-label="Текст методички">'+secs.map(row).join('')+'<div class="row" style="padding-top:14px"><button class="btn sm primary" type="button" data-act="mtg-s-add">+ Раздел</button></div></section>'; }
+document.addEventListener('input', function(e){ var d = e.target.dataset; if(!d || d.d!=='mtg') return; var pv = document.getElementById('mtg-pv'); if(pv) pv.innerHTML = mtPv(); });
+/* действие редактора: меняет черновик, отмечает его несохранённым и перерисовывает */
+function mtEdit(k, fn){ return function(el){ if(!tmAdmin()) return; var d = draft(k); if(fn(k==='mtq' ? d.qs : d.secs, el)===false) return; S.ui.confirm = null; S.dirty[k] = true; render(); }; }
+function mtMv(arr, i, d){ var j = i+Number(d); if(i<0 || j<0 || j>=arr.length) return false; var x = arr[i]; arr[i] = arr[j]; arr[j] = x; }
+function mtgB(secs, el, fn){ var s = mtFind(secs, S.ui.mtGo); var b = s && mtFind(s.blocks, el.dataset.b); return b ? fn(b, s) : false; }
+var MTE = {
+  'mt-ed-tab': function(el){ S.ui.mtEd = el.dataset.v; S.ui.confirm = null; render(); },
+  'mtq-open': function(el){ var id = el.dataset.id; S.ui.mtQo = S.ui.mtQo===id && !el.dataset.on ? null : id; S.ui.confirm = null; render(); if(el.dataset.on) mtFocus('mtq-q-'+id); else mtSeen('mtq-'+id); },
+  'mtq-add': mtEdit('mtq', function(qs){ var id = uid('m'); qs.push({id:id, q:'', o:['','','',''], a:-1}); S.ui.mtQo = id; mtFocus('mtq-q-'+id); }),
+  'mtq-del': mtEdit('mtq', function(qs, el){ var i = qs.indexOf(mtFind(qs, el.dataset.id)); if(i<0) return false; qs.splice(i, 1); if(S.ui.mtErr) S.ui.mtErr = null; }),
+  'mtq-mv': mtEdit('mtq', function(qs, el){ return mtMv(qs, qs.indexOf(mtFind(qs, el.dataset.id)), el.dataset.d); }),
+  'mtq-a': mtEdit('mtq', function(qs, el){ var q = mtFind(qs, el.dataset.id); if(!q) return false; q.a = Number(el.dataset.o); }),
+  'mtq-o-add': mtEdit('mtq', function(qs, el){ var q = mtFind(qs, el.dataset.id); if(!q || q.o.length>=MT_OMAX) return false; q.o.push(''); mtFocus('mtq-o-'+q.id+'-'+(q.o.length-1)); }),
+  'mtq-o-del': mtEdit('mtq', function(qs, el){ var q = mtFind(qs, el.dataset.id), k = Number(el.dataset.o); if(!q || q.o.length<=2) return false; q.o.splice(k, 1); q.a = q.a===k ? -1 : q.a>k ? q.a-1 : q.a; }),
+  'mtg-open': function(el){ var id = el.dataset.id; S.ui.mtGo = S.ui.mtGo===id ? null : id; S.ui.confirm = null; render(); mtSeen('mtg-s-'+id); },
+  'mtg-s-add': mtEdit('mtg', function(secs){ var id = uid('g'); secs.push({id:id, h:'', blocks:[{id:uid('b'), t:'p', text:''}]}); S.ui.mtGo = id; mtFocus('mtg-h-'+id); }),
+  'mtg-s-del': mtEdit('mtg', function(secs, el){ var i = secs.indexOf(mtFind(secs, el.dataset.id)); if(i<0) return false; secs.splice(i, 1); }),
+  'mtg-s-mv': mtEdit('mtg', function(secs, el){ return mtMv(secs, secs.indexOf(mtFind(secs, el.dataset.id)), el.dataset.d); }),
+  'mtg-b-add': mtEdit('mtg', function(secs, el){ var s = mtFind(secs, S.ui.mtGo); if(!s) return false; var t = el.dataset.t, b = {id:uid('b'), t:t}; if(t==='ul') b.items = []; else if(t==='tbl'){ b.head = ['','']; b.rows = [['','']]; } else b.text = ''; s.blocks.push(b); mtFocus('mtg-'+b.id+(t==='tbl' ? '-h0' : '')); }),
+  'mtg-b-del': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b, s){ s.blocks.splice(s.blocks.indexOf(b), 1); }); }),
+  'mtg-b-mv': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b, s){ return mtMv(s.blocks, s.blocks.indexOf(b), el.dataset.d); }); }),
+  'mtg-only': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b){ if(el.checked) b.only = 'test'; else delete b.only; }); }),
+  'mtg-row-add': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b){ b.rows.push(b.head.map(function(){ return ''; })); mtFocus('mtg-'+b.id+'-r'+(b.rows.length-1)+'-0'); }); }),
+  'mtg-row-del': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b){ b.rows.splice(Number(el.dataset.r), 1); }); }),
+  'mtg-row-mv': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b){ return mtMv(b.rows, Number(el.dataset.r), el.dataset.d); }); }),
+  'mtg-col-add': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b){ b.head.push(''); b.rows.forEach(function(r){ while(r.length<b.head.length) r.push(''); }); mtFocus('mtg-'+b.id+'-h'+(b.head.length-1)); }); }),
+  'mtg-col-del': mtEdit('mtg', function(secs, el){ return mtgB(secs, el, function(b){ if(b.head.length<2) return false; var c = Number(el.dataset.c); b.head.splice(c, 1); b.rows.forEach(function(r){ r.splice(c, 1); }); }); }),
+  'mt-ed-reset': function(el){ var k = el.dataset.k; S.draft[k] = null; S.dirty[k] = false; S.ui.confirm = S.ui.mtErr = S.ui.mtOver = null; render(); },
+  /* исходный вариант только подставляется в черновик: на сайт он попадёт после «Сохранить» */
+  'mt-ed-orig': function(el){ if(!tmAdmin()) return; var k = el.dataset.k; S.draft[k] = k==='mtq' ? {base:mtEdRev(k), qs:clone(MT_Q)} : {base:mtEdRev(k), secs:clone(MT_G)}; S.dirty[k] = true; S.ui.confirm = S.ui.mtErr = S.ui.mtOver = null; toast('Исходный вариант подставлен. Проверьте и нажмите «Сохранить»'); },
+  'mt-ed-save': function(el){ if(!tmAdmin() || S.ui.mtBusy) return; var k = el.dataset.k, path = MT_PATH[k]; var d = clone(draft(k)), rev = mtEdRev(k); var c = k==='mtq' ? mtqClean(d) : mtgClean(d);
+    if(c.err.length){ S.ui.mtErr = {k:k, list:c.err}; S.ui.mtOver = null; render(); window.scrollTo(0,0); return; }
+    S.ui.mtErr = null; if(d.base!==rev && S.ui.mtOver!==k){ S.ui.mtOver = k; render(); return; }
+    var out = {rev:rev+1, at:Date.now()}; if(k==='mtq'){ out.qs = c.qs; out.arc = mtArc(CACHE[path], c.qs, rev); } else out.secs = c.secs;
+    if(JSON.stringify(out).length > 250000){ toast('Слишком много текста. Сократите содержимое.'); return; }
+    S.ui.mtBusy = true; render();
+    tmBackup(path).then(function(){ return tmSave(path, out); }).then(function(){ S.draft[k] = null; S.dirty[k] = false; S.ui.mtBusy = false; S.ui.mtOver = null; toast(k==='mtq' ? 'Вопросы сохранены: '+mtCntTxt(c.qs.length) : 'Методичка сохранена'); }, function(){ S.ui.mtBusy = false; render(); }); }
+};
+
+
+Object.assign(TMA, TMA2, TMA3, TMA4, TMA5, TMA6, TMA7, TMA8, NRA, VAA, OPA, PLA, PLA2, PLA3, MTA, MTE);
 Object.assign(TMC, TMC2, TMC5, PLC);
 Object.assign(A, TMA); Object.assign(CHANGE, TMC);
 
