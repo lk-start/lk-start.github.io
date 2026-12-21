@@ -639,7 +639,8 @@ main pre{overflow-wrap:anywhere}
 .mp summary{cursor:pointer;list-style:none}.mp summary::-webkit-details-marker{display:none}.mp summary b{color:var(--accent-ink);font-weight:600;white-space:nowrap}.mp .mp-c,.mp[open] .mp-o{display:none}.mp[open] .mp-c{display:inline}.mp>p{margin-top:6px}
 .pl-l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-nm{flex:0 0 150px;font-size:var(--t2)}
 .in-mr td{border-top:0;padding-top:0}
-@media (max-width:820px){.pl-sc{overflow-x:auto}.pl-in{min-width:980px}.pl-nm{flex-basis:118px;position:sticky;left:0;z-index:3;background:var(--surface);align-self:stretch}}
+.pl-sc{overflow-x:auto;scrollbar-width:thin}.pl-nm{position:sticky;left:0;z-index:3;background:var(--surface);align-self:stretch}
+@media (max-width:820px){.pl-nm{flex-basis:118px}}
 @media (max-width:1500px){.tm2c-grid.pm .tm2c-plan{order:-1}}
 /* ---------- поиск по сайту ---------- */
 .sf-b{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border:1px solid var(--side-line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--side-muted);font:inherit;font-size:var(--t3);cursor:pointer;text-align:left;flex-shrink:0}.sf-b:hover{color:var(--side-fg)}.sf-b svg{flex:none}
@@ -1054,7 +1055,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22a8';
+var BUILD = '2026-12-22a9';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7408,7 +7409,7 @@ function plDraftView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekD
       return '<button type="button" data-act="pl-sel" data-id="'+esc(s.id)+'" title="'+esc(tmEName(s.emp)+' '+s.from+'–'+s.to+(isBad?' · '+isBad.join('; '):''))+'" style="position:absolute;left:'+X(a)+';width:'+W(a, a+plLen(s, L))+';top:3px;bottom:3px;border-radius:6px;border:2px solid '+(isBad?'#e5484d':on?'var(--text)':'transparent')+';background:'+(isBad?'rgba(229,72,77,.25)':'var(--amber)')+';color:#1a1a1a;font-size:var(--t1);line-height:1.2;overflow:hidden;padding:2px 4px;text-align:left;cursor:pointer">'+'<b class="pl-l">'+esc(String(tmEName(s.emp)).split(' ')[0])+'</b><span class="pl-l">'+esc(s.from)+(plLen(s, L)>L ? '–'+esc(s.to) : '')+'</span><span class="pl-l">'+[pc!=null&&pc!==''?Math.round(pc)+'%':'', tmBrName(s.emp)].filter(Boolean).join(' · ')+'</span></button>'; }).join('');
     var adTxt = rd && rd.adH ? ' · практика '+tmH(rd.adH) : '';
     return '<div class="row" style="gap:8px;align-items:center;margin:4px 0;flex-wrap:nowrap"><div class="pl-nm"><b>'+esc(p.name)+'</b><br><span class="small muted">'+(rd ? plRTxt([rd.from, rd.to])+' · 2С: '+my.length+adTxt : 'не работает')+'</span></div><div style="position:relative;flex:1;height:58px">'+bg+gone+bl+'</div></div>'; };
-  var grid = '<section class="card"><h2>'+TM_DAYS[tmWd(day)]+' '+tmDMY(day)+' — по ответственным</h2><div class="pl-sc"><div class="pl-in"><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="pl-nm"></div><div style="position:relative;flex:1;height:16px">'+hours.join('')+'</div></div>'+rds.map(function(x){ return lane(x[0], x[1]); }).join('')+'</div></div>'+
+  var grid = '<section class="card"><h2>'+TM_DAYS[tmWd(day)]+' '+tmDMY(day)+' — по ответственным</h2><div class="pl-sc"><div class="pl-in" style="min-width:'+Math.round((t1-t0)/60*80+158)+'px"><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="pl-nm"></div><div style="position:relative;flex:1;height:16px">'+hours.join('')+'</div></div>'+rds.map(function(x){ return lane(x[0], x[1]); }).join('')+'</div></div>'+
     ''+mpT('pl-leg', 'Жёлтое — 2С, красное — с ошибкой. Нажмите на 2С, чтобы изменить её.', 'Наведите на красную 2С, чтобы увидеть ошибку. Штриховка — обед или бриф ответственного, жёлтая полоска сверху — окно обеда.')+'</section>';
   /* правка выбранной 2С или добавление */
   var cur = all.filter(function(s){ return s.id===sel; })[0];
@@ -7495,10 +7496,10 @@ function plApproveCard(d, mon, dr, nbad){ var w = tmWk(d, mon) || {}; var cur = 
   var apOk = dr.approved && !(dr.edited && dr.edited > dr.approved); var btn = S.ui.confirm==='pl-approve' ? '<span>Заменить «План 2С» на неделю ('+cur+' слотов) черновиком ('+all.length+')?'+(nbad ? ' <b class="bad-ink">В черновике 2С с ошибками: '+nbad+'.</b>' : '')+' 2С, добавленные прямо в «Плане 2С», пропадут (копия сохранится).</span><button class="btn sm danger" type="button" data-act="pl-approve">Да, утвердить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' :
     '<button class="btn'+(apOk ? '' : ' primary')+'" type="button" data-act="confirm" data-c="pl-approve">'+(apOk ? 'Утвердить ещё раз' : 'Утвердить в «План 2С»')+'</button>';
   var take = S.ui.confirm==='pl-take' ? '<span>Заменить черновик текущим «Планом 2С» ('+cur+' слотов)? Отметки отсутствий останутся.</span><button class="btn sm danger" type="button" data-act="pl-take">Да</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' :
-    (cur ? '<button class="btn" type="button" data-act="confirm" data-c="pl-take">Взять текущий «План 2С» в черновик</button>' : '');
+    (cur ? '<button class="btn" type="button" data-act="confirm" data-c="pl-take" title="Взять текущий «План 2С» в черновик">Взять план в черновик</button>' : '');
   var cf = S.ui.confirm==='pl-approve' ? btn : S.ui.confirm==='pl-take' ? take : btn+take;
   return '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">'+cf+'<span class="small muted">'+info+' · в «Плане 2С» сейчас: '+cur+'</span></div>'+
-    mpT('pl-ap', 'После утверждения ответственные увидят план у себя.', '2С отсутствующих попадут в план со статусом и не считаются в норме.'+(cur ? ' «Взять текущий „План 2С“ в черновик» — например, чтобы править середину недели от плана, который уже работает.' : '')); }
+    mpT('pl-ap', 'После утверждения ответственные увидят план у себя.', '2С отсутствующих попадут в план со статусом и не считаются в норме.'+(cur ? ' «Взять план в черновик» — заменить черновик текущим «Планом 2С», например, чтобы править середину недели от плана, который уже работает.' : '')); }
 var PLA3 = {
   'pl-abs-add': function(){ var d = tmDept(), mon = tmWeek(); var dr = clone(plDraft(d, mon) || {}); if(!dr.slots){ toast('Сначала соберите черновик'); return; }
     var w = String(f('pab-who', '')).split(':'); if(!w[1]){ toast('Выберите, кто отсутствует'); return; } var wd = tmWeekDays(mon); var kind = f('pab-kind', 'sick'); var from = f('pab-from', S.ui.plDay || wd[0]); var to = kind==='fired' ? '' : f('pab-to', wd[4]);
