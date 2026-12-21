@@ -1003,7 +1003,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21n';
+var BUILD = '2026-12-21o';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4961,7 +4961,7 @@ function tmShView(){ var d = tmDept(); var perS = tmPer(), isM = tmIsM(perS); va
         var h = '', tip = ''; if(x.none) h = '<span class="small muted">'+x.none+'</span>'; else if(x.off) h = '<span class="small muted">выходной</span>';
         else { if(!ab) on[i]++; var R = function(a){ return a.map(plRTxt).join(', '); }; if(x.small.length) tip += 'Перерывы: '+R(x.small)+'. '; if(x.ext.length) tip += 'Доп. время в графике: '+R(x.ext)+'.';
           h = '<b class="sh-t'+(ab?' sh-x':'')+'">'+plRTxt([x.from, x.to])+'</b>'+(x.lunch.length && !ab ? '<span class="small muted">обед '+R(x.lunch)+'</span>' : '')+(x.alt ? '<span class="small bad-ink" title="В таблице обедов КЦ указана другая смена">в обедах КЦ: '+plRTxt(x.alt)+'</span>' : ''); }
-        return '<td class="'+(dt===today?'now':'')+'"'+(tip?' title="'+esc(tip)+'"':'')+'><div class="sh-c">'+(ab ? tmChip(PL_ABS[ab.kind]||'Отсутствует', 'bad') : '')+h+c2.map(function(s){ return '<span class="sh-2c">2С '+esc(s.from)+'–'+tmHm((tmMin(s.from)+plLen(s))%1440)+'<br>'+esc(String(tmPName(s.resp)||'—').split(' ')[0])+'</span>'; }).join('')+'</div></td>'; }).join('')+'</tr>'; }).join('');
+        return '<td class="'+(dt===today?'now':'')+'"'+(tip?' title="'+esc(tip)+'"':'')+'><div class="sh-c">'+(ab ? tmChip(PL_ABS[ab.kind]||'Отсутствует', 'bad') : '')+h+c2.map(function(s){ return '<span class="sh-2c">2С '+esc(s.from)+'–'+tmHm((tmMin(s.from)+plLen(s))%1440)+' <br>'+esc(String(tmPName(s.resp)||'—').split(' ')[0])+'</span>'; }).join('')+'</div></td>'; }).join('')+'</tr>'; }).join('');
   var ats = plEmpDeptDocs(days[0]).concat(plEmpDeptDocs(dZ)).filter(function(x){ return x.dept===d && x.at; }).map(function(x){ return x.at; }); var at = ats.length ? Math.max.apply(null, ats) : 0;
   return tmHead('График '+tmPw(perS, 2)+' · '+tmDeptName(d), list.length+' из '+base.length+' сотрудников'+(at ? ' · график загружен '+esc(tmFT(at)) : ''), tmPerPick())+
     '<section class="card flat"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Поиск', tmInp('tsh-q', '', 'фамилия', ' data-live="tm"'), 200)+tmFld('Ответственный', tmSel('tsh-r', ro, def, 'все', ' data-act-change="tm-rr"'), 200)+(po.length>1 ? tmFld('Проект', tmSel('tsh-p', po, '', 'все', ' data-act-change="tm-rr"'), 120) : '')+'</div>'+
@@ -6137,7 +6137,7 @@ function ttFix(){ var W = Array.prototype.slice.call(app.querySelectorAll('.tt-w
     Array.prototype.forEach.call(t.tBodies[0] ? t.tBodies[0].rows : [], function(q){ if(q.cells.length!==h.length) return; for(var i = 1; i<h.length; i++) if(h[i]) q.cells[i].setAttribute('data-l', h[i]); }); });
   var fit = W.map(function(w){ return !w.clientWidth ? null : w.scrollWidth<=w.clientWidth+1; }); W.forEach(function(w, i){ if(fit[i]!=null) w.classList.add(fit[i] ? 'fit' : 'scr'); }); }
 /* график на месяц открывается сразу на сегодняшнем дне, дальше листает человек */
-var SH_MO = ''; function shToday(){ var t = app.querySelector('.sh-mo'); if(!t){ SH_MO = ''; return; } var k = tmDept()+tmPer(); if(SH_MO===k) return; SH_MO = k; var n = t.querySelector('th.now'), w = t.parentNode; w.scrollLeft = n ? Math.max(0, n.offsetLeft-w.clientWidth/2) : 0; }
+var SH_MO = ''; function shToday(){ var t = app.querySelector('.sh-mo'); if(!t){ SH_MO = ''; return; } var k = tmDept()+tmPer(); if(SH_MO===k) return; SH_MO = k; var n = t.querySelector('th.now'), w = t.parentNode; w.scrollLeft = 0; if(n) w.scrollLeft = Math.max(0, n.getBoundingClientRect().left-w.getBoundingClientRect().left-w.clientWidth/2); }
 /* прокрутка внутри широких таблиц при перерисовке не сбрасывается */
 function ttPos(set){ var n = {}, o = {}; Array.prototype.forEach.call(app.querySelectorAll('.tt-w'), function(w){ var h = w.querySelector('thead'); var k = h ? h.textContent : ''; n[k] = (n[k]||0)+1; k += '|'+n[k]; if(set){ if(set[k]){ w.scrollLeft = set[k][0]; w.scrollTop = set[k][1]; } } else if(w.scrollLeft || w.scrollTop) o[k] = [w.scrollLeft, w.scrollTop]; }); return o; }
 (function(){ var t = 0; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(ttFix, 120); }); document.addEventListener('toggle', function(e){ if(e.target && e.target.querySelector && e.target.querySelector('.tt-w')) ttFix(); }, true); })();
