@@ -620,6 +620,20 @@ main pre{overflow-wrap:anywhere}
 @media (min-width:821px){.grp-w{padding-right:26px}}
 #app:has(.modal-back) .nbell{display:none}
 .xl-m{max-width:560px}.xl-m .sf-r{margin:0 -10px}.xl-h{margin:0 0 2px;font-size:var(--t2);font-weight:600;color:var(--muted)}
+/* ---------- телефон (22.12): шапка в две строки, период и дни — в одну ---------- */
+.per{gap:10px}.per-d{gap:8px;align-items:center}.per-s.input{display:none}.only-m{display:none}
+@media (max-width:820px){
+  .side.fold{padding-block:12px;gap:10px}.side.fold .brand{flex:1 1 auto;width:auto;padding:0;gap:10px;min-width:0}.side.fold .brand .mark{width:34px;height:34px}.side.fold>p{flex:0 0 auto}
+  .side.fold .dirpick{flex:0 1 auto;min-width:92px;font-size:0;gap:0}.side.fold .dirpick select{height:40px;width:100%}.side.fold.bell .brand{flex:0 0 auto}.side.fold.bell .dirpick{flex:1 1 90px;margin-right:52px!important}
+  .side.fold .msw{order:9}.side.fold:not(.open) .msw{display:none}
+  .only-d{display:none}.only-m{display:block}
+  .main .subnav,.main .grp,.main .seg{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;min-width:0;scrollbar-width:none;overscroll-behavior-x:contain}.main .subnav::-webkit-scrollbar,.main .grp::-webkit-scrollbar,.main .seg::-webkit-scrollbar{display:none}
+  .main .subnav button,.main .grp button,.main .seg button{flex:none;white-space:nowrap}.main .subnav button{max-width:270px;overflow:hidden;text-overflow:ellipsis}.main .grp button{margin-bottom:0}
+  .main .sc:not(.end){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+}
+@media (max-width:640px){
+  .per{gap:8px}.per .subnav{display:none!important}.per-s.input{display:block;width:auto;min-height:36px;height:36px;padding-block:0;margin:0;font-weight:600}.per-x{display:none}.per-d{gap:6px}.per-d b{white-space:nowrap}
+}
 /* ---------- поиск по сайту ---------- */
 .sf-b{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border:1px solid var(--side-line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--side-muted);font:inherit;font-size:var(--t3);cursor:pointer;text-align:left;flex-shrink:0}.sf-b:hover{color:var(--side-fg)}.sf-b svg{flex:none}
 .modal-back.sf{z-index:40}.sf .modal{max-width:640px;margin:0;padding:18px 20px;gap:12px;max-height:100%}.sf-top{display:flex;gap:8px}.sf-top .input{flex:1 1 auto;min-width:0;margin:0}.sf-top .btn{flex:none}
@@ -1033,7 +1047,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22a4';
+var BUILD = '2026-12-22a5';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1600,7 +1614,7 @@ function render(){
   var keepDet = {}; Array.prototype.forEach.call(app.querySelectorAll('details[data-keep-open]'), function(el){ if(el.open) keepDet[el.getAttribute('data-keep-open')] = 1; });
   /* меню разделов: прокрутка сохраняется, при смене раздела открытый пункт на телефоне встаёт в середину (19.12) */
   var nvO = app.querySelector('.side .nav'), nvS = nvO ? {v:(nvO.querySelector('.on')||{dataset:{}}).dataset.v, x:nvO.scrollLeft, y:nvO.parentNode.scrollTop} : null;
-  var ttP = ttPos();
+  var ttP = ttPos(), rwP = rowPos();
   app.innerHTML = html;
   var nv = app.querySelector('.side .nav');
   if(nv){ if(nvS) nv.parentNode.scrollTop = nvS.y; var nvA = nv.querySelector('.on');
@@ -1615,7 +1629,7 @@ function render(){
     if(seen) return;
     if(o.top < r.top) el.scrollTop += o.top - r.top - 8; else el.scrollTop += o.bottom - r.bottom + 8;
   });
-  ttFix(); ttPos(ttP); shToday();
+  ttFix(); ttPos(ttP); rowFix(rwP); shToday();
   if(S.ro && S.role) roApply();
   if(S.fs) fsUpdate();
   if(aid){ var n = document.getElementById(aid); if(n && n !== document.body){ try{ n.focus({preventScroll:true}); if(ss!=null && n.setSelectionRange) n.setSelectionRange(ss,se); }catch(e){} } }
@@ -1749,7 +1763,7 @@ function viewShell(){
     var curG = curGid(); var inDir = function(gid){ return !!gid && gid===curG; };
     var anyLive = Object.keys(S.live).some(function(k){ return inDir(k) && S.live[k] && S.live[k].active; });
     var anyDirty = Object.keys(S.dirty).some(function(k){ return S.dirty[k]; });
-    side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы тренера">'+
+    side = '<nav class="side fold bell'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы тренера">'+
       '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Кабинет тренера</small></div></div>'+tmModeSwitch()+sfBtn()+dirPicker()+navTg()+
       '<div class="nav">'+inGrNav(inTags(curG, anyLive, anyDirty))+'</div>'+
       themeSw()+'<div class="me"><div class="ava amber">'+(S.ro?'Н':'Т')+'</div><div class="who"><b>'+(S.ro?'Наблюдатель':'Тренер')+'</b><small>'+(S.ro?'Только просмотр':'Управление стажировкой')+'</small></div><button type="button" data-act="logout">Выйти</button></div>'+
@@ -4750,7 +4764,7 @@ function tmBrTag(id){ var b = tmBrName(id); return b ? '<span class="brtag'+(b==
 function tmEmpLink(id){ return '<span class="el"><button type="button" class="linkbtn" data-act="tm-card" data-id="'+esc(id)+'">'+esc(tmEName(id))+'</button>'+tmBrTag(id)+'</span>'; }
 function tmSub(key, list, cur){ return '<div class="subnav" role="tablist">'+list.map(function(x){ return '<button type="button" role="tab" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'" data-act="tm-sub" data-k="'+key+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'; }
 function tmWeekPick(){ var w = tmWeek(); var days = tmWeekDays(w);
-  return '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-wk" data-d="-7" aria-label="Предыдущая неделя">←</button><b>Неделя '+tmDM(days[0])+'–'+tmDM(days[6])+'.'+days[6].slice(0,4)+'</b><button class="btn sm" type="button" data-act="tm-wk" data-d="7" aria-label="Следующая неделя">→</button>'+(w!==tmCurWeek()?'<button class="btn sm" type="button" data-act="tm-wk" data-d="0">Текущая</button>':'')+'</div>'; }
+  return '<div class="row per-d"><button class="btn sm" type="button" data-act="tm-wk" data-d="-7" aria-label="Предыдущая неделя">←</button><b><span class="per-x">Неделя </span>'+tmDM(days[0])+'–'+tmDM(days[6])+'<span class="per-x">.'+days[6].slice(0,4)+'</span></b><button class="btn sm" type="button" data-act="tm-wk" data-d="7" aria-label="Следующая неделя">→</button>'+(w!==tmCurWeek()?'<button class="btn sm" type="button" data-act="tm-wk" data-d="0">Текущая</button>':'')+'</div>'; }
 /* ---------- период «День / Неделя / Месяц» (день — с 21.12), один на все разделы. Неделя — понедельник «2026-12-14», месяц — «2026-12», строго с 1-го по последнее число,
    день — «2026-12-21d»: буква в конце, чтобы понедельник не путался с неделей ---------- */
 var TM_PMN = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -4775,9 +4789,9 @@ function tmPerShare(w, per){ return tmWeekDays(w).slice(0, 5).filter(function(d)
 function tmPerTxt(per){ return tmIsM(per) ? TM_PMN[+per.slice(5)-1]+' '+per.slice(0, 4) : tmIsD(per) ? tmDayT(tmPerA(per)) : tmDM(per)+'–'+tmDM(tmAdd(per, 6)); }
 function tmPerCut(w, per){ var a = tmPerA(per), b = tmPerB(per), e = tmAdd(w, 6); if(w<a) w = a; if(e>b) e = b; return tmDM(w)+(e===w ? '' : '–'+tmDM(e)); }
 function tmPerPick(){ var per = tmPer(), m = tmIsM(per), dd = tmIsD(per) ? tmPerA(per) : ''; var bt = function(v, l, on){ return '<button type="button" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" data-act="tm-per" data-v="'+v+'">'+l+'</button>'; };
-  return '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><div class="subnav" style="margin:0" role="group" aria-label="Период">'+bt('d', 'День', !!dd)+bt('w', 'Неделя', !m && !dd)+bt('m', 'Месяц', m)+'</div>'+(dd ?
-    '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-pd" data-d="-1" aria-label="Предыдущий день">←</button><b>'+tmDayT(dd)+'.'+dd.slice(0, 4)+'</b><button class="btn sm" type="button" data-act="tm-pd" data-d="1" aria-label="Следующий день">→</button>'+(dd!==tmToday() ? '<button class="btn sm" type="button" data-act="tm-pd" data-d="0">Сегодня</button>' : '')+'</div>' : !m ? tmWeekPick() :
-    '<div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" data-act="tm-pm" data-d="-1" aria-label="Предыдущий месяц">←</button><b>'+tmPerTxt(per)+'</b><button class="btn sm" type="button" data-act="tm-pm" data-d="1" aria-label="Следующий месяц">→</button>'+(per!==tmToday().slice(0, 7) ? '<button class="btn sm" type="button" data-act="tm-pm" data-d="0">Текущий</button>' : '')+'</div>')+'</div>'; }
+  return '<div class="row per" style="align-items:center;flex-wrap:wrap"><select class="input per-s" id="tm-per-s" data-act-change="tm-per-s" aria-label="Период">'+tmOpts([['d','День'],['w','Неделя'],['m','Месяц']], dd ? 'd' : m ? 'm' : 'w')+'</select><div class="subnav" style="margin:0" role="group" aria-label="Период">'+bt('d', 'День', !!dd)+bt('w', 'Неделя', !m && !dd)+bt('m', 'Месяц', m)+'</div>'+(dd ?
+    '<div class="row per-d"><button class="btn sm" type="button" data-act="tm-pd" data-d="-1" aria-label="Предыдущий день">←</button><b>'+tmDayT(dd)+'<span class="per-x">.'+dd.slice(0, 4)+'</span></b><button class="btn sm" type="button" data-act="tm-pd" data-d="1" aria-label="Следующий день">→</button>'+(dd!==tmToday() ? '<button class="btn sm" type="button" data-act="tm-pd" data-d="0">Сегодня</button>' : '')+'</div>' : !m ? tmWeekPick() :
+    '<div class="row per-d"><button class="btn sm" type="button" data-act="tm-pm" data-d="-1" aria-label="Предыдущий месяц">←</button><b>'+tmPerTxt(per)+'</b><button class="btn sm" type="button" data-act="tm-pm" data-d="1" aria-label="Следующий месяц">→</button>'+(per!==tmToday().slice(0, 7) ? '<button class="btn sm" type="button" data-act="tm-pm" data-d="0">Текущий</button>' : '')+'</div>')+'</div>'; }
 function tmHead(title, sub, right){ return '<div class="tmh"><div class="tmh-t"><h1 style="margin:0">'+esc(title)+'</h1>'+(sub?'<p class="muted" style="margin:0">'+sub+'</p>':'')+'</div>'+(right||'')+'</div>'; }
 
 /* ---------- оценка устного теста: 0 / ½ / 1 за вопрос, проходной — tmMain().pass ---------- */
@@ -4888,6 +4902,7 @@ var TMA = {
     tmPatch(col+'/'+id, p); }
 };
 var TMC = {
+  'tm-per-s': function(el){ A['tm-per']({dataset:{v:el.value}}); }, /* телефон: период списком */
   'tm-dept': function(el){ S.ui.tmDept = el.value; S.ui.nrAll = S.ui.vaAll = false; S.ui.vaWho = null; try{ localStorage.setItem('start-lk-tmdept', el.value); }catch(e){} render(); }
 };
 
@@ -6166,14 +6181,14 @@ function nrSettings(){ var s = nrSet(); var P = nrShown(); var inp = function(id
 function nrIsEd(t){ return t==='inp' || t==='set'; }
 function nrUnsaved(){ var K = Object.keys(S.form), has = function(re){ return K.some(function(k){ return re.test(k); }); }; return [String(S.form['nr-paste']||'').trim() || S.ui.nrPrev ? 'строки Плутоса' : '', has(/^nri-/) ? 'цифры недели' : '', has(/^nr[sl]-/) ? 'нормы и состав' : ''].filter(Boolean); }
 function nrEdBtn(ed){ if(!tmAdmin() || S.view!=='tm-norm') return ''; var u = nrUnsaved(); return '<button class="btn'+(ed ? ' primary' : '')+'" type="button" data-act="nr-edit"'+(u.length ? ' title="Не сохранено: '+esc(u.join(', '))+'"' : '')+'>'+(ed ? 'Готово' : 'Изменить')+(u.length ? ' •' : '')+'</button>'; }
-function nrHdR(pick, ed){ var b = nrEdBtn(ed); return b ? '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">'+pick+b+'</div>' : pick; }
+function nrHdR(pick, ed){ var b = nrEdBtn(ed); return b ? '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">'+pick+'<span class="only-d">'+b+'</span></div>' : pick; }
 function nrAskBar(){ var u = nrUnsaved(); return S.ui.nrAsk && u.length ? '<section class="card" role="alert"><p style="margin:0"><b>Не сохранено: '+esc(u.join(', '))+'.</b> Чтобы записать, вернитесь и нажмите «Сохранить» или «Записать».</p><div class="row"><button class="btn primary" type="button" data-act="nr-stay">Вернуться</button><button class="btn" type="button" data-act="nr-drop">Выйти без сохранения</button></div></section>' : ''; }
 /* общий вход раздела: администратор и наблюдатель видят всех, ответственный — только себя */
 function tmNormsView(pre){ var full = tmNavFull(), adm = tmAdmin(); var me = tmMe();
   var tabs = full ? [['fact','Факт'],['dyn','Динамика'],['plan','План']] : [['fact','Факт'],['plan','План']];
   var tab = S.ui.tmSub_nr || 'fact', ed = full && adm && nrIsEd(tab); if(ed) tabs = [['inp','Внести данные'],['set','Нормы и состав']]; if(!tabs.some(function(t){ return t[0]===tab; })) tab = 'fact'; var mon = tab==='inp' ? tmWeek() : tmPer();
   if(!full && !me) return tmHead('Мои нормы', '')+(pre||'')+'<section class="card"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные и входы».</p></section>';
-  var sub = (pre||'')+(full ? '<div class="op-tb">'+tmSub('nr', tabs, tab)+nrSeg()+'</div>'+(ed ? nrAskBar() : '') : tmSub('nr', tabs, tab)); if(tab==='plan') return tmNormView(sub);
+  var sub = (pre||'')+(full ? '<div class="op-tb">'+tmSub('nr', tabs, tab)+nrSeg()+(adm ? '<span class="only-m">'+nrEdBtn(ed)+'</span>' : '')+'</div>'+(ed ? nrAskBar() : '') : tmSub('nr', tabs, tab)); if(tab==='plan') return tmNormView(sub);
   var body = '';
   if(tab==='inp') body = nrInput(mon); else if(tab==='set') body = nrSettings(); else if(tab==='dyn') body = nrDynAll(mon); else if(full) body = nrFact(mon);
   else { var p = nrPeople(mon).filter(function(x){ return x.id===me.id; })[0]; body = p ? '<p class="small muted" style="margin:0">'+esc(nrLastTxt(mon))+'. Эти цифры видите только вы, администратор и наблюдатели.</p>'+nrCard(p, mon)+'<section class="card">'+nrHelp()+'</section>' : '<section class="card"><p style="margin:0">Вас нет в списке действующих ответственных.</p></section>'; }
@@ -6273,6 +6288,14 @@ function vaGroups(list){ var G = {}; list.forEach(function(r){ r.x.m.forEach(fun
   return Object.keys(G).map(function(k){ return G[k]; }).sort(function(a, b){ return b.m.length-a.m.length; }); }
 /* ---------- единый вид таблиц (19.12) ---------- */
 /* после отрисовки: подписи ячеек для телефона и выбор — шапка липнет к странице или таблица прокручивается внутри */
+/* 22.12, телефон: вкладки и дни стоят в одну строку и листаются вбок. Открытая вкладка видна сразу, после перерисовки строка остаётся там, куда её прокрутили. sc — есть куда листать (справа затухание) */
+function rowAll(){ return Array.prototype.slice.call(app.querySelectorAll('.main .subnav,.main .grp,.main .seg')); }
+function rowKey(el){ return el.className.replace(/ sc\b| end\b/g, '')+'|'+(el.getAttribute('aria-label')||'')+'|'+el.children.length+'|'+((el.querySelector('.on')||{}).textContent||''); }
+function rowPos(){ var o = {}; rowAll().forEach(function(el){ if(el.scrollLeft) o[rowKey(el)] = el.scrollLeft; }); return o; }
+function rowEnd(el){ el.classList.toggle('end', el.scrollLeft+el.clientWidth >= el.scrollWidth-4); }
+function rowFix(P){ rowAll().forEach(function(el){ var sc = el.clientWidth>0 && el.scrollWidth>el.clientWidth+1 && getComputedStyle(el).overflowX==='auto'; el.classList.toggle('sc', sc); if(!sc) return;
+  var k = rowKey(el), on = el.querySelector('.on'); if(P && P[k]!=null) el.scrollLeft = P[k]; else if(on){ var a = el.getBoundingClientRect(), b = on.getBoundingClientRect(); if(b.right>a.right-24 || b.left<a.left) el.scrollLeft += b.left-a.left-(a.width-b.width)/2; }
+  rowEnd(el); el.onscroll = function(){ rowEnd(el); }; }); }
 function ttFix(){ var W = Array.prototype.slice.call(app.querySelectorAll('.tt-w')); if(!W.length) return;
   W.forEach(function(w){ w.classList.remove('fit', 'scr'); var t = w.querySelector('table'); if(!t || !t.classList.contains('tt-m') || !t.tHead) return; var r = t.tHead.rows[t.tHead.rows.length-1], h = Array.prototype.map.call(r.cells, function(c){ return String(c.getAttribute('data-l') || c.textContent || '').replace(/\u00ad/g, '').replace(/ ↑$/, '').trim(); });
     Array.prototype.forEach.call(t.tBodies[0] ? t.tBodies[0].rows : [], function(q){ if(q.cells.length!==h.length) return; for(var i = 1; i<h.length; i++) if(h[i]) q.cells[i].setAttribute('data-l', h[i]); }); });
@@ -6281,7 +6304,7 @@ function ttFix(){ var W = Array.prototype.slice.call(app.querySelectorAll('.tt-w
 var SH_MO = ''; function shToday(){ var t = app.querySelector('.sh-mo'); if(!t){ SH_MO = ''; return; } var k = tmDept()+tmPer(); if(SH_MO===k) return; SH_MO = k; var n = t.querySelector('th.now'), w = t.parentNode; w.scrollLeft = 0; if(n) w.scrollLeft = Math.max(0, n.getBoundingClientRect().left-w.getBoundingClientRect().left-w.clientWidth/2); }
 /* прокрутка внутри широких таблиц при перерисовке не сбрасывается */
 function ttPos(set){ var n = {}, o = {}; Array.prototype.forEach.call(app.querySelectorAll('.tt-w'), function(w){ var h = w.querySelector('thead'); var k = h ? h.textContent : ''; n[k] = (n[k]||0)+1; k += '|'+n[k]; if(set){ if(set[k]){ w.scrollLeft = set[k][0]; w.scrollTop = set[k][1]; } } else if(w.scrollLeft || w.scrollTop) o[k] = [w.scrollLeft, w.scrollTop]; }); return o; }
-(function(){ var t = 0; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(ttFix, 120); }); document.addEventListener('toggle', function(e){ if(e.target && e.target.querySelector && e.target.querySelector('.tt-w')) ttFix(); }, true); })();
+(function(){ var t = 0; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(function(){ ttFix(); rowFix(rowPos()); }, 120); }); document.addEventListener('toggle', function(e){ if(e.target && e.target.querySelector && e.target.querySelector('.tt-w')) ttFix(); }, true); })();
 /* столбцы: [ключ сортировки или null, название, подсказка] */
 function ttHd(k, cols){ var c = (S.ui.ttS||{})[k]||''; return '<thead><tr>'+cols.map(function(x){ var on = x[0]===c; return '<th'+(x[3] ? ' class="'+x[3]+'"' : '')+(x[0]!=null ? ' data-l="'+esc(x[1])+'"' : '')+'>'+(x[0]==null ? x[1] : '<button type="button" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" data-act="tt-s" data-k="'+k+'" data-v="'+x[0]+'" title="'+esc(x[2]||'')+'">'+esc(x[1])+(on && !x[4] ? '\u00a0↑' : '')+'</button>')+'</th>'; }).join('')+'</tr></thead>'; }
 /* low: сверху самые маленькие; без данных — всегда внизу */
@@ -7087,12 +7110,12 @@ function plXLunch(wb, aoa, X, opt){ var parts = [];
 var PL_NAV = [['pl-week','Неделя: источники'],['pl-draft','Черновик'],['pl-resp','Смены и правила']];
 function plShell(){ var b = brand(); var d = tmDept();
   if(!/^pl-/.test(S.view||'') || !PL_NAV.some(function(n){ return n[0]===S.view; })) S.view = 'pl-week';
-  var side = '<nav class="side" aria-label="Разделы сбора 2С"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сбор 2С</small></div></div>'+tmModeSwitch()+sfBtn()+
-    '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>'+
+  var side = '<nav class="side fold'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы сбора 2С"><div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>Сбор 2С</small></div></div>'+tmModeSwitch()+sfBtn()+
+    '<label class="dirpick">Отдел<select id="tm-dept" data-act-change="tm-dept">'+tmOpts([['vz','ВЗ'],['kc','КЦ']], d)+'</select></label>'+navTg()+
     '<div class="nav">'+PL_NAV.map(function(n){ return navItem(n[0], n[1]); }).join('')+'</div>'+
     themeSw()+'<div class="me"><div class="ava amber">А</div><div class="who"><b>Администратор</b><small>Полные права</small></div><button type="button" data-act="logout">Выйти</button></div></nav>';
   var body; try{ body = ({'pl-week':plWeekView, 'pl-draft':plDraftView, 'pl-resp':plRespView}[S.view] || plWeekView)(); }catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
-  return '<div class="shell">'+side+'<main class="main"><div class="wrap wrap-wide"><div class="stack" style="gap:16px">'+body+'</div></div></main></div>'; }
+  return '<div class="shell">'+navTgFill(side)+'<main class="main"><div class="wrap wrap-wide"><div class="stack" style="gap:16px">'+body+'</div></div></main></div>'; }
 /* ---------- неделя: что загружено ---------- */
 /* занятость ответственных практикой по дням (как в «Контроле норм»: пн–вт полный день на группу, ср–пт по 1 ч на стажёра) */
 /* кто у ответственного на практике и ротации по дням недели. Ротация: из «Сопровождение → Ротации» (trainer, start–end), а пока имён нет — число из «Смены и правила» (rotN на неделю) */
@@ -8034,7 +8057,7 @@ var RO_ACT = {};
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
  'tm-sub tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-pl-wk tm-wk tm-per tm-pm tm-pd tm-2c-day tm-2c-prob tm-2c-fold tm-2c-fall tm-2c-x tm-2c-who tm-hm op-x op-xa op-f op-sort op-more te-cat va-who va-m va-go va-retry tt-s on-fold nr-all').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
-('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
+('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr tm-per-s').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
 var RO_READ_RPC =/^(is_trainer|is_admin|is_staff|is_viewer|is_intern|team_role|progress_history_list)$/;
 function roOk(el){ var a = el.dataset.act; return !!RO_ACT[a] && !(a==='nav' && el.dataset.v==='t-morning'); }
