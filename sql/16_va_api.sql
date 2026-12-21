@@ -27,3 +27,8 @@ select cron.schedule('va-prev', '16 6,10,14 * * 1', $c$select public.va_call('{"
 -- 23:20 по Казахстану: три недели назад целиком — тренеры проверяют и старые звонки
 select cron.schedule('va-night', '20-41 18 * * *', $c$select public.va_call(jsonb_build_object('action','day','back',extract(minute from now())::int-20))$c$);
 select cron.schedule('va-night-week', '43 18 * * *', $c$select public.va_call('{"action":"week","wk":0,"write":true}')$c$);
+-- «Месяц» в «Оценке звонков»: текущий — после каждой загрузки и ночью, прошлый — до 14-го числа (криты ещё проверяют)
+select cron.schedule('va-month', '18 6,10,14 * * *', $c$select public.va_call('{"action":"month","mo":0,"write":true}')$c$);
+select cron.schedule('va-month-prev', '19 6,10,14 1-14 * *', $c$select public.va_call('{"action":"month","mo":-1,"write":true}')$c$);
+select cron.schedule('va-night-month', '45 18 * * *', $c$select public.va_call('{"action":"month","mo":0,"write":true}')$c$);
+select cron.schedule('va-night-month-prev', '46 18 1-14 * *', $c$select public.va_call('{"action":"month","mo":-1,"write":true}')$c$);
