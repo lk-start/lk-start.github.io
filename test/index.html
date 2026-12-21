@@ -616,6 +616,9 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
 /* ---------- «Стажировка»: группы меню, выгрузка, выбывшие ---------- */
 .grp-w{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap}.grp-w .grp{flex:1 1 320px;margin:0}.grp-w>.btn{flex:none}
 .out-b{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0;background:none;border:0;font:inherit;font-size:var(--t3);color:var(--muted);cursor:pointer}.out-b:hover{color:var(--fg)}
+main pre{overflow-wrap:anywhere}
+@media (min-width:821px){.grp-w{padding-right:26px}}
+#app:has(.modal-back) .nbell{display:none}
 .xl-m{max-width:560px}.xl-m .sf-r{margin:0 -10px}.xl-h{margin:0 0 2px;font-size:var(--t2);font-weight:600;color:var(--muted)}
 /* ---------- поиск по сайту ---------- */
 .sf-b{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border:1px solid var(--side-line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--side-muted);font:inherit;font-size:var(--t3);cursor:pointer;text-align:left;flex-shrink:0}.sf-b:hover{color:var(--side-fg)}.sf-b svg{flex:none}
@@ -1030,7 +1033,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22a1';
+var BUILD = '2026-12-22a2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -3223,13 +3226,13 @@ function sheetTests(list){
 function sheetAnswers(list){
   var rows = [['ФИО','Тест','№','Вопрос','Ответ стажёра','Правильный ответ','Верно']];
   list.forEach(function(i){ testItems(i.id).forEach(function(t){ var tt = test(t.test); var r = testRec(i.id, t.test); if(!r || !r.ans) return;
-    tt.questions.forEach(function(q, qi){ var a = r.ans[qi]; rows.push([i.name, t.title, qi+1, q.q, a==null?'нет ответа':(q.options[a]||''), q.options[q.correct]||'', yesNo(a===q.correct)]); }); }); });
+    tt.questions.forEach(function(q, qi){ var a = r.ans[qi]; rows.push([i.name, t.title, qi+1, q.q, a==null?'нет ответа':((q.options||[])[a]||''), (q.options||[])[q.correct]||'', yesNo(a===q.correct)]); }); }); });
   return {name:'Ответы на тесты', rows:rows, filter:1, cols:[24,30,5,60,40,40,8]};
 }
 function sheetQuestions(list){
   var ids = list.map(function(i){ return i.id; });
   var rows = [['Тест','№','Вопрос','Правильный ответ','Ответили','Верно','Ошибок, %']];
-  testItems().forEach(function(t){ questionStats(t.test, ids).forEach(function(x){ rows.push([t.title, x.qi+1, x.q.q, x.q.options[x.q.correct]||'', x.n, x.ok, x.err==null?'':x.err]); }); });
+  testItems().forEach(function(t){ questionStats(t.test, ids).forEach(function(x){ if(!x.q.options) return; /* устный тест: вариантов ответа нет, раньше выгрузка на нём падала */ rows.push([t.title, x.qi+1, x.q.q, x.q.options[x.q.correct]||'', x.n, x.ok, x.err==null?'':x.err]); }); });
   return {name:'Вопросы тестов', rows:rows, filter:1, cols:[30,5,60,40,10,8,10]};
 }
 function sheetTopics(list){
