@@ -122,7 +122,7 @@ button.rtd:hover{border-color:var(--accent)}
 
 .twr .nm{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left}
 @media (max-width:820px){.twr{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 32px;row-gap:6px}.twr .nm{grid-column:1/-1}.tt.tt-m.tw-t>tbody>tr>td.tw-n{flex:1 1 100%;width:auto}}
-.twh{width:100%;background:none;border:0;padding:0 0 10px;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+
 .twd{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
 .twd.up{color:var(--ok-ink)}.twd.down{color:var(--danger)}
 .adg.twres{background:transparent;border-style:dashed}
@@ -1008,7 +1008,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-21r';
+var BUILD = '2026-12-21s';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5056,8 +5056,8 @@ function tmWeekView(pre){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, 
   /* прошли по плану, а записи нет — тем же счётом, что в «Журнале 2С» */
   var miss = {}; tm2cGap(d, mon).miss.forEach(function(s){ miss[s.emp] = (miss[s.emp]||0)+1; });
   var sum = function(L){ var o = {p:0, j:0, x:0, g:null}, ds = []; L.forEach(function(id){ var st = stat[id]||{}; o.p += st.plan||0; o.j += st.jr||0; o.x += miss[id]||0; var v = tmGrow(rows[id]); if(v!=null) ds.push(v); }); if(ds.length) o.g = Math.round(ds.reduce(function(a, b){ return a+b; }, 0)/ds.length*10)/10; return o; };
-  var no = '<span class="muted">—</span>', gr = function(v){ return v==null ? no : (v>0 ? '+' : '')+String(v).replace('-', '−').replace('.', ',')+' п.п.'; };
-  var c2 = function(o){ return (!o.p && !o.j ? no : o.p ? o.j+' из '+o.p : o.j+' вне плана')+(o.x ? '<span class="tt-u bad-ink">'+(o.x===1 ? '1 не записана' : o.x+' не записано')+'</span>' : ''); };
+  var no = '<span class="muted">—</span>', gr = function(v){ return v==null ? no : !v ? '<span class="muted">0 п.п.</span>' : (v>0 ? '+' : '')+String(v).replace('-', '−').replace('.', ',')+' п.п.'; };
+  var c2 = function(o){ return (!o.p && !o.j ? no : o.p ? o.j+' из '+o.p : o.j+' вне плана')+(o.x ? '<span class="tt-u"><span class="bad-ink">'+(o.x===1 ? '1 не записана' : o.x+' не записано')+'</span></span>' : ''); };
   var pct = function(r){ return r.start==null && r.cur==null ? no : r.start==null || r.cur==null || r.start===r.cur ? tmPct(r.cur!=null ? r.cur : r.start) : '<span class="muted">'+tmPct(r.start)+' →</span> '+tmPct(r.cur); };
   var tbl = function(L, res){ return '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Сотрудник</th><th>Тип</th><th>% плана</th><th>Рост</th><th>2С записано</th></tr></thead><tbody>'+L.map(function(id){ var r = rows[id], e = tmEmp(id)||{}, st = stat[id]||{};
       return '<tr><td>'+tmEmpLink(id)+'<div class="small muted">'+esc([e.project, res && r.resp ? 'закреплён: '+tmPName(r.resp) : ''].filter(Boolean).join(' · '))+'</div></td><td>'+esc(r.cat||e.cat||'—')+'</td><td>'+pct(r)+'</td><td>'+gr(tmGrow(r))+'</td><td>'+c2({p:st.plan||0, j:st.jr||0, x:miss[id]||0})+(st.fact!=null ? '<span class="tt-u">факт '+st.fact+'</span>' : '')+'</td></tr>'; }).join('')+'</tbody></table></div>'; };
@@ -7703,7 +7703,7 @@ Object.assign(A, TMA); Object.assign(CHANGE, TMC);
    2) Поля ввода выключены, кроме фильтров и переключателей из RO_CHG.
    3) Любая запись в базу (docs, rpc, картинки) останавливается ещё на сайте; база её тоже не примет (нет политик записи). */
 var RO_ACT = {};
-('nav nav-tg theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode tw-grp '+
+('nav nav-tg theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
  'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
