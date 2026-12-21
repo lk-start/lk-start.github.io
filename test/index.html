@@ -643,6 +643,16 @@ main pre{overflow-wrap:anywhere}
 .pl-sc{overflow-x:auto;scrollbar-width:thin}.pl-nm{position:sticky;left:0;z-index:3;background:var(--surface);align-self:stretch}
 @media (max-width:820px){.pl-nm{flex-basis:118px}}
 @media (max-width:1500px){.tm2c-grid.pm .tm2c-plan{order:-1}}
+.tsw-1{display:none}
+.kpis.sl{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.kpis.sl .kpi{padding:10px 14px;gap:2px}.kpis.sl .kpi .v{font-size:var(--t4)}
+@media (max-width:820px){
+  .side:not(.fold) .brand{flex:1 1 auto;width:auto;padding:0;min-width:0}
+  .side:not(.fold) .theme-sw{flex:0 0 auto;padding:0;background:none}.side:not(.fold) .theme-sw button{display:none}
+  .side:not(.fold) .theme-sw .tsw-1{display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;min-height:40px;border:1px solid var(--side-line);border-radius:10px;color:var(--side-fg);font-size:var(--t4)}
+  .side:not(.fold) .me{margin-right:50px}
+  .li .ttl{flex:1 1 100%;order:-1}.li>.btn,.li>.small.muted:last-child{margin-left:auto}
+  .pg-st{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.pg-st:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.pg-st .stat{padding:12px}.pg-st .stat .v{font-size:var(--t5)}
+}
 /* ---------- поиск по сайту ---------- */
 .sf-b{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border:1px solid var(--side-line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--side-muted);font:inherit;font-size:var(--t3);cursor:pointer;text-align:left;flex-shrink:0}.sf-b:hover{color:var(--side-fg)}.sf-b svg{flex:none}
 .modal-back.sf{z-index:40}.sf .modal{max-width:640px;margin:0;padding:18px 20px;gap:12px;max-height:100%}.sf-top{display:flex;gap:8px}.sf-top .input{flex:1 1 auto;min-width:0;margin:0}.sf-top .btn{flex:none}
@@ -1056,7 +1066,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22b2';
+var BUILD = '2026-12-22b3';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1271,8 +1281,8 @@ function tPoints(){
         '<td class="num">'+x.p.trainer+'</td><td class="num">'+x.p.sims+'</td><td class="num">'+(x.p.plan||'—')+'</td><td class="num">'+(x.p.honor||'—')+'</td><td class="num"><b style="font-size:var(--t4)">'+x.p.total+'</b></td>'+
         '<td>'+(x.out ? '' : '<button class="btn sm primary" type="button" data-act="pts-add" data-id="'+esc(x.i.id)+'" aria-label="+1 балл: '+esc(x.i.name)+'">+1</button>')+'</td></tr>'; }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">В группе пока нет стажёров.</p>';
   return head('Баллы', esc(g.name)+' · тренер, тренажёры и Доска почёта', groupPicker(false))+
-    '<section class="card" aria-labelledby="h-pts"><div class="stack" style="gap:4px"><h2 id="h-pts">Начислить балл</h2><span class="small muted">Напишите, за что (можно пусто), и нажмите «+1» у стажёра. Список — по алфавиту. Ошибочный балл удаляется в карточке стажёра — нажмите на имя.</span></div><div class="row">'+why+'</div>'+tbl+rOutBtn(gid)+
-    '<span class="small muted">Итого = баллы от тренера + 1 за каждый выполненный тренажёр + 1 за 100% плана (пройдены все темы и тесты, устный финал не в счёт) + Доска почёта (1 место +'+PTS_HONOR[0]+', 2 место +'+PTS_HONOR[1]+'). Стажёр видит свои баллы и комментарии к ним в «Мой прогресс», чужие — нет. По сумме баллов считаются места в финальном отчёте.</span></section>'+honorPtsCard(gid);
+    '<section class="card" aria-labelledby="h-pts"><div class="stack" style="gap:4px"><h2 id="h-pts">Начислить балл</h2>'+mpT('pts', 'Напишите, за что (можно пусто), и нажмите «+1» у стажёра.', 'Список — по алфавиту. Ошибочный балл удаляется в карточке стажёра — нажмите на имя.')+'</div><div class="row">'+why+'</div>'+tbl+rOutBtn(gid)+
+    mpT('pts-sum', 'Итого — сумма всех баллов, по ней места в финальном отчёте.', 'Итого = баллы от тренера + 1 за каждый выполненный тренажёр + 1 за 100% плана (пройдены все темы и тесты, устный финал не в счёт) + Доска почёта (1 место +'+PTS_HONOR[0]+', 2 место +'+PTS_HONOR[1]+'). Стажёр видит свои баллы и комментарии к ним в «Мой прогресс», чужие — нет. По сумме баллов считаются места в финальном отчёте.')+'</section>'+honorPtsCard(gid);
 }
 /* Тренер: быстрый доступ к тренажёрам — открыть тренажёр и сводка по выбранной группе (кто выполнил цель, где ошибаются) */
 function tSims(){
@@ -1283,9 +1293,9 @@ function tSims(){
   var cards = items.map(function(it){
     var sm = S.sims[it.sim]; var ready = simReady(it.sim);
     var mine = !it.track || !gt || it.track===gt;
-    var btn = ready ? '<button class="btn primary" type="button" data-act="open-item" data-id="'+esc(it.id)+'">Открыть тренажёр</button>' : '<button class="btn" type="button" disabled>Тренажёр не загружен</button>';
+    var btn = ready ? '<button class="btn" type="button" data-act="open-item" data-id="'+esc(it.id)+'">Открыть тренажёр</button>' : '<button class="btn" type="button" disabled>Тренажёр не загружен</button>';
     var top = '<div class="row between" style="gap:10px"><div class="stack" style="gap:2px;min-width:0"><b style="font-size:var(--t4)">'+esc(it.title)+'</b><span class="small muted">День '+(it.dayIdx+1)+(it.track?' · '+esc(trackName(it.track)):'')+' · цель: '+esc(simGoalLine(it))+' (+1 балл)</span></div>'+btn+'</div>'+
-      ((sm && sm.desc) ? '<p class="small muted" style="margin:0">'+esc(sm.desc)+'</p>' : '');
+      ((sm && sm.desc) ? '<details class="mp" data-keep-open="mp-sd-'+esc(it.id)+'"><summary class="hint"><b class="mp-o">Описание</b><b class="mp-c">Свернуть описание</b></summary><p class="hint">'+esc(sm.desc)+'</p></details>' : '');
     if(!g) return '<section class="card">'+top+'</section>';
     if(!mine) return '<section class="card">'+top+'<p class="small muted" style="margin:0">Тренажёр для подгруппы '+esc(trackName(it.track))+'. Чтобы увидеть результаты, выберите её группу вверху.</p></section>';
     var done = 0, cats = {};
@@ -1302,7 +1312,7 @@ function tSims(){
       (ins.length ? '<div class="table-wrap"><table><thead><tr><th>Стажёр</th><th>Статус</th><th>Примеров</th><th>Верно</th><th>Последний пример</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">В группе пока нет стажёров.</p>')+
       '</section>'; }).join('');
   return head('Тренажёры', (g ? esc(g.name)+' · ' : '')+'открыть тренажёр и посмотреть результаты группы', g ? groupPicker(false) : '')+
-    '<p class="small muted" style="margin:0 0 4px">Когда тренажёр открывает тренер, его ответы нигде не сохраняются. Нажмите на имя стажёра — откроется его карточка с разбором ошибок.</p>'+
+    '<div style="margin:0 0 4px">'+mpT('sims', 'Ваши ответы в тренажёре не сохраняются.', 'Нажмите на имя стажёра — откроется его карточка с разбором ошибок.')+'</div>'+
     '<div class="stack" style="gap:16px">'+cards+'</div>';
 }
 /* Блок баллов в карточке стажёра (Результаты → Стажёр) */
@@ -1479,10 +1489,7 @@ function tRisk(){
   var cur = grpCurIdx(gid), d = days()[Math.min(cur, days().length-1)];
   var praise = list.filter(function(x){ var t = P(x.i.id).tests||{}; return x.r.lvl===0 && Object.keys(t).some(function(k){ return t[k] && t[k].best===100 && t[k].attempts===1; }); }).slice(0,3).map(function(x){ return x.i.name; });
   return head('Светофор', esc(g.name)+(d?' · день '+(cur+1)+' из '+days().length:''), '<div class="row" style="align-items:flex-end">'+groupPicker(false)+'</div>')+
-    '<section class="card" style="margin-bottom:16px;background:var(--side);color:#fff;border-color:var(--side)"><span class="lbl" style="color:var(--side-muted)">Сводка на сегодня</span>'+
-      (d?'<b style="font-size:var(--t4)">День '+(cur+1)+' — «'+esc(d.title||'')+'»</b>':'')+
-      '<span>В красной зоне: '+cnt[2]+'. Требуют внимания: '+cnt[1]+'.</span>'+
-      (praise.length?'<span>Похвалить: '+esc(praise.join(', '))+' — тест на 100% с первой попытки.</span>':'')+'</section>'+
+    ((d||praise.length)?'<p class="small muted" style="margin:0 0 12px">'+(d?'<b style="color:var(--fg)">День '+(cur+1)+' — «'+esc(d.title||'')+'»</b>':'')+(praise.length?(d?' · ':'')+'похвалить: '+esc(praise.join(', '))+' — тест на 100% с первой попытки':'')+'</p>':'')+
     '<div class="rkc" style="margin-bottom:16px"><div class="card"><span class="rk g"><i aria-hidden="true"></i>В норме</span><b class="n">'+cnt[0]+'</b></div><div class="card"><span class="rk y"><i aria-hidden="true"></i>Внимание</span><b class="n">'+cnt[1]+'</b><span class="small muted">один тревожный признак</span></div><div class="card r"><span class="rk r"><i aria-hidden="true"></i>Риск отвала</span><b class="n">'+cnt[2]+'</b><span class="small muted">два и больше признаков</span></div></div>'+
     '<section class="card" style="padding:0;overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th scope="col" style="text-align:left;padding:12px 18px">Стажёр</th><th scope="col" style="text-align:left;padding:12px">Почему</th><th scope="col" style="text-align:left;padding:12px">Явка</th><th scope="col" style="text-align:left;padding:12px">Ср. балл</th><th scope="col" style="text-align:left;padding:12px">Был в кабинете</th><th scope="col" style="padding:12px 18px"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действие</span></th></tr></thead><tbody>'+
     list.filter(function(x){ return x.r.lvl>=0 || rOutOn(gid); }).map(function(x){ var r = x.r; return '<tr class="'+(r.lvl===2?'rk-r':'')+'" style="border-top:1px solid var(--line2)"><td style="padding:12px 18px"><div class="stack" style="gap:2px"><b>'+esc(x.i.name)+'</b>'+rkChip(r.lvl)+'</div></td><td style="padding:12px" class="small">'+(r.reasons.length?esc(r.reasons.join(' · ')):'<span style="color:var(--ok-ink)">всё в порядке</span>')+'</td><td style="padding:12px" class="num">'+(r.held!=null?(r.held-r.missed)+' / '+r.held:'—')+'</td><td style="padding:12px" class="num">'+(r.avg!=null?r.avg+'%':'—')+'</td><td style="padding:12px" class="small">'+esc(seenTxt(P(x.i.id).seen))+'</td><td style="padding:12px 18px"><button class="btn sm" type="button" data-act="card-open" data-id="'+esc(x.i.id)+'">Карточка</button></td></tr>'; }).join('')+
@@ -1556,7 +1563,8 @@ function themeApply(){ var t = themeGet(), dark = t==='dark';
 try{ if(window.matchMedia){ var mqT = window.matchMedia('(prefers-color-scheme: dark)'); if(mqT && mqT.addEventListener) mqT.addEventListener('change', themeApply); } }catch(e){}
 themeApply();
 function themeSw(){ var t = themeGet(); var b = function(k, l){ return '<button type="button" data-act="theme" data-t="'+k+'" aria-pressed="'+(t===k)+'">'+l+'</button>'; };
-  return '<div class="theme-sw" role="group" aria-label="Тема оформления">'+b('light','Светлая')+b('dark','Тёмная')+b('system','Авто')+'</div>'; }
+  var nx = {light:'dark', dark:'system', system:'light'}[t]||'light', ic = {light:'☀', dark:'☾', system:'◐'}[t]||'◐', nm = {light:'Светлая', dark:'Тёмная', system:'Авто'};
+  return '<div class="theme-sw" role="group" aria-label="Тема оформления">'+b('light','Светлая')+b('dark','Тёмная')+b('system','Авто')+'<button type="button" class="tsw-1" data-act="theme" data-t="'+nx+'" aria-label="Тема: '+nm[t]+'. Сменить на «'+nm[nx]+'»" title="Тема: '+nm[t]+'">'+ic+'</button></div>'; }
 
 /* ---------- перерыв ---------- */
 function brkOf(gid){ var b = gid && liveOf(gid).brk; return (b && b.until && b.until > Date.now()) ? b : null; }
@@ -1783,7 +1791,7 @@ function viewShell(){
   side = navTgFill(side);
   if(S.role==='intern' && S.view==='tests' && S.ui.rev) body = revView();
   else if(S.role==='intern' && S.view==='tests' && !S.ui.test) body = revCard()+body;
-  if(S.role==='intern' && (S.view==='home' || S.view==='plan' || !S.view)) body = (S.view!=='plan'?wrBanner():'')+mandBanner()+(S.view!=='plan'?revCard():'')+body+(S.view!=='plan'?'<div style="margin-top:16px">'+achCard(S.iid)+'</div>':'');
+  if(S.role==='intern' && (S.view==='home' || S.view==='plan' || !S.view)) body = (S.view!=='plan'?wrBanner():'')+mandBanner()+body+(S.view!=='plan'?'<div style="margin-top:16px">'+revCard()+'</div>':'')+(S.view!=='plan'?'<div style="margin-top:16px">'+achCard(S.iid)+'</div>':'');
   return '<div class="shell">'+side+'<main class="main"><div class="wrap has-bell">'+body+'</div></main></div>'+(S.role==='intern' ? contactFab() : '')+bellHtml();
 }
 
@@ -1848,12 +1856,9 @@ function vHome(){
     (next ? '<div class="next"><span class="small sub">Следующий шаг · '+esc(TYPE[next.type]||'')+'</span><b style="font-size:var(--t4);line-height:1.35">'+esc(next.title)+'</b><button class="btn amber" style="align-self:flex-start" type="button" data-act="open-item" data-id="'+esc(next.id)+'">Продолжить</button></div>'
           : '<div class="next"><b style="font-size:var(--t4)">Все открытые темы пройдены</b><span class="small sub">Новые темы откроет тренер.</span></div>')+
     '</section>'+
-    '<div class="cols"><section class="card wide" aria-labelledby="h-today"><div class="row between"><h2 id="h-today">День '+(di+1)+': темы</h2><span class="small muted num">Открыто '+openToday.length+' из '+(d.items||[]).length+'</span>'+(tabHidden('plan')?'':'<button class="linkbtn" data-act="nav" data-v="plan">Весь план</button>')+'</div><div class="list">'+(d.items||[]).map(itemRow).join('')+'</div></section>'+
-    '<div class="narrow">'+
-      '<section class="card" aria-labelledby="h-res"><h2 id="h-res">Результаты тестов</h2>'+(res.length? res.map(function(i){ var r=P().tests[i.test]; return '<div class="row between"><span>'+esc(i.title)+'</span><b class="num" style="font-family:var(--f-display);font-weight:500;color:'+(r.passed?'var(--accent-ink)':'var(--danger)')+'">'+r.best+'%</b></div>'; }).join('') : '<p class="muted" style="margin:0">Пока нет пройденных тестов.</p>')+'</section>'+
-      (lastFb ? '<section class="card" style="background:var(--amber-soft);border-color:transparent" aria-labelledby="h-fb"><h2 id="h-fb">Комментарий тренера</h2><p style="margin:0;line-height:1.55">'+esc(lastFb.text)+'</p><span class="small" style="color:var(--amber-ink)">'+fmtTime(lastFb.at)+'</span></section>' : '')+
-      (ppl.length ? '<section class="card" aria-labelledby="h-ppl"><div class="row between"><h2 id="h-ppl">Мои люди</h2>'+(tabHidden('org')?'':'<button class="linkbtn" data-act="nav" data-v="org">Структура</button>')+'</div>'+ppl.map(personMini).join('')+'</section>' : '')+
-    '</div></div>';
+    (function(){ var nar = (lastFb ? '<section class="card" style="background:var(--amber-soft);border-color:transparent" aria-labelledby="h-fb"><h2 id="h-fb">Комментарий тренера</h2><p style="margin:0;line-height:1.55">'+esc(lastFb.text)+'</p><span class="small" style="color:var(--amber-ink)">'+fmtTime(lastFb.at)+'</span></section>' : '')+
+      (ppl.length ? '<section class="card" aria-labelledby="h-ppl"><div class="row between"><h2 id="h-ppl">Мои люди</h2>'+(tabHidden('org')?'':'<button class="linkbtn" data-act="nav" data-v="org">Структура</button>')+'</div>'+ppl.map(personMini).join('')+'</section>' : '');
+    return '<div class="cols"><section class="card wide" aria-labelledby="h-today"><div class="row between"><h2 id="h-today">День '+(di+1)+': темы</h2><span class="small muted num">Открыто '+openToday.length+' из '+(d.items||[]).length+'</span>'+(tabHidden('plan')?'':'<button class="linkbtn" data-act="nav" data-v="plan">Весь план</button>')+'</div><div class="list">'+(d.items||[]).map(itemRow).join('')+'</div></section>'+(nar ? '<div class="narrow">'+nar+'</div>' : '')+'</div>'; })();
 }
 
 function vPlan(){
@@ -1905,7 +1910,7 @@ function vTests(){
       return '<div class="li tone-'+toneOf(it)+(o?'':' locked')+'"><span class="ttl"><b>'+esc(it.title)+'</b><span class="small muted">День '+(it.dayIdx+1)+' · '+esc(meta)+'</span></span>'+statusChip(it)+
         (o && tt ? '<button class="btn sm" type="button" data-act="open-item" data-id="'+esc(it.id)+'">'+(isDone(it)?'Открыть':'Начать')+'</button>' : '')+'</div>';
     }).join('') : '<p class="muted">Тестов пока нет.</p>')+'</div></section>';
-  var right = t ? testPanel(t) : '<section class="card" style="flex:999 1 440px;min-width:0"><div class="empty" style="border:0"><h2>Выберите тест</h2><p style="margin:0">Тест открывается после того, как тренер откроет его в плане. Проходной балл и число попыток указаны в тесте.</p></div></section>';
+  var right = t ? testPanel(t) : '';
   return head(tabTitle('tests'),'Опросники по итогам дней и финальный тест — с проходным баллом')+'<div class="cols">'+left+right+'</div>';
 }
 /* Разбор ответов для стажёра: где ошибся и (когда тест сдан или попытки кончились) какой ответ правильный. */
@@ -2205,7 +2210,7 @@ function vProgress(){
   var notes = P().notes || {}; var noteKeys = Object.keys(notes).filter(function(k){ return notes[k] && String(notes[k]).trim(); });
   var allDone = days().every(function(d){ return dayState(d)==='done'; });
   return head(tabTitle('progress'),'Вся стажировка в одном месте','<span class="chip '+(allDone?'ok':'warn')+'" style="padding:8px 14px">'+(allDone?'Стажировка пройдена':'Стажировка идёт')+'</span>')+
-    '<div class="grid" style="--min:220px">'+
+    '<div class="grid pg-st" style="--min:220px">'+
       '<div class="card tight stat"><span class="small muted">Программа пройдена</span><span class="v num">'+st.pct+'%</span><div class="meter"><i style="width:'+st.pct+'%"></i></div><span class="small muted num">'+st.done+' из '+st.total+' тем</span></div>'+
       '<div class="card tight stat"><span class="small muted">Средний балл тестов</span><span class="v num" style="color:var(--accent-ink)">'+(st.avg==null?'—':st.avg+'%')+'</span><span class="small muted">'+st.testsDone+' из '+st.testsTotal+' тестов</span></div>'+
       (simsShown(st) ? '<div class="card tight stat"><span class="small muted">Тренажёры</span><span class="v num">'+st.simsDone+' / '+st.simsTotal+'</span><span class="small muted">пройдено</span></div>' : '')+
@@ -2682,11 +2687,11 @@ function tEvening(g, gid, n, kseg, dayPick, xlBtn){
   var box2 = parts.length ? parts.map(function(p, k){ return rcBox('h-evs'+k, 'Сообщение 2'+(parts.length>1?' · часть '+(k+1)+' из '+parts.length:'')+' · анкета обратной связи', p,
       k===parts.length-1 ? 'Ответы этой группы за '+n+'-й день, по стажёрам; пустые ответы не показываются. Кто ответил анонимно — без имени.'+(parts.length>1?' Анкета не влезла в одно сообщение Rocket.Chat, поэтому разбита на части — отправьте их по очереди.':'') : ''); }).join('')
     : '<section class="card" aria-labelledby="h-evs"><h2 id="h-evs">Сообщение 2 · анкета обратной связи</h2><p class="muted" style="margin:0">'+(st.hasSv ? 'Ответов на анкету этого дня пока нет — сообщение появится, когда стажёры её заполнят.' : 'В плане этого дня нет анкеты обратной связи.')+'</p></section>';
-  var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
+  var kpi = '<div class="kpis sl"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Закончили день</span><span class="v num">'+st.fin+' / '+st.created+'</span><span class="small muted">'+(st.rollAt?'перекличка '+hhmm(st.rollAt):'перекличек не было')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Тем разобрали</span><span class="v num">'+st.topics.length+'</span></div>'+
     '<div class="kpi"><span class="small muted">Ответов в анкете ОС</span><span class="v num">'+answered+'</span></div></div>';
-  return head('Отчёты и доступы', esc(g.name)+' · итоги '+n+'-го дня · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+box1+box2;
+  return head('Отчёты и доступы', esc(g.name)+' · итоги '+n+'-го дня · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+box1+kpi+box2;
 }
 /* ---------- Финальный отчёт: итоги дня + результаты финала + места за стажировку; второе сообщение — анкета ОС этого дня ---------- */
 function finResults(gid){ return internsOf(gid).filter(function(i){ return !isRefused(i.id) && finPct(i.id)!=null; }).map(function(i){ return {id:i.id, name:i.name, pct:finPct(i.id)}; })
@@ -2715,12 +2720,12 @@ function tFinal(g, gid, n, kseg, dayPick, xlBtn){
   var box2 = parts.length ? parts.map(function(p, k){ return rcBox('h-fns'+k, 'Сообщение 2'+(parts.length>1?' · часть '+(k+1)+' из '+parts.length:'')+' · анкета обратной связи', p,
       k===parts.length-1 ? 'Ответы этой группы за '+n+'-й день, по стажёрам. Кто ответил анонимно — без имени.'+(parts.length>1?' Отправьте части по очереди.':'') : ''); }).join('')
     : '<section class="card" aria-labelledby="h-fns"><h2 id="h-fns">Сообщение 2 · анкета обратной связи</h2><p class="muted" style="margin:0">'+(st.hasSv ? 'Ответов на анкету этого дня пока нет.' : 'В плане этого дня нет анкеты обратной связи — проверьте, что выбран последний день стажировки.')+'</p></section>';
-  var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
+  var kpi = '<div class="kpis sl"><div class="kpi"><span class="small muted">День стажировки</span><span class="v num">'+n+'</span><span class="small muted">'+esc(st.dayTitle||'')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Закончили день</span><span class="v num">'+st.fin+' / '+st.created+'</span></div>'+
     '<div class="kpi"><span class="small muted">Финал сдавали</span><span class="v num">'+res.length+'</span><span class="small muted">'+(res.length?'средний '+Math.round(res.reduce(function(a,x){ return a+x.pct; },0)/res.length)+'%':'результатов нет')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Места по баллам</span><span class="v" style="font-size:var(--t3);line-height:1.4">'+(pl.length ? pl.map(function(x, k){ return (k+1)+'. '+esc(x.name)+' · '+x.pts; }).join('<br>') : '—')+'</span></div></div>';
   var warnBox = warn.length ? '<section class="card tight" style="border-color:var(--amber)">'+warn.map(function(w){ return '<span class="small" style="color:var(--amber-ink)">'+w+'</span>'; }).join('')+'</section>' : '';
-  return head('Отчёты и доступы', esc(g.name)+' · финальный отчёт · '+n+'-й день · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+warnBox+honorPtsCard(gid)+box1+box2;
+  return head('Отчёты и доступы', esc(g.name)+' · финальный отчёт · '+n+'-й день · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+warnBox+box1+kpi+honorPtsCard(gid)+box2;
 }
 function xlReports(gid){
   var rows = [['Поток','Тренер','Старт','День','Дата','Создано учёток','Явились на перекличку','Отсутствуют','Явка, %','Опросник дня','Средний результат, %']];
@@ -2754,7 +2759,7 @@ function tMorning(){
   var msgBox = '<section class="card" data-copybox aria-labelledby="h-mrm"><div class="row between"><h2 id="h-mrm">Готовое сообщение</h2><span class="row"><button class="btn primary" type="button" data-act="copy" data-text="'+esc(msg)+'">Скопировать</button></span></div>'+
     '<pre style="margin:0;white-space:pre-wrap;font:15px/1.55 var(--f-body,system-ui);background:var(--line2);border-radius:12px;padding:14px 16px;user-select:all">'+esc(msg)+'</pre>'+
     (st.live?'<span class="small" style="color:var(--amber-ink)">Перекличка ещё идёт — цифры обновятся, когда стажёры отметятся.</span>':'<span class="small muted">Вставьте сообщение в чат Rocket.Chat. Отсутствующие видны в таблице ниже, в сообщение они не попадают.</span>')+'</section>';
-  var kpi = '<div class="kpis"><div class="kpi"><span class="small muted">Дата потока</span><span class="v num">'+esc(ddmm(g.start)||'—')+'</span><span class="small muted">'+(g.trainer?'тренер '+esc(g.trainer):'тренер не указан')+'</span></div>'+
+  var kpi = '<div class="kpis sl"><div class="kpi"><span class="small muted">Дата потока</span><span class="v num">'+esc(ddmm(g.start)||'—')+'</span><span class="small muted">'+(g.trainer?'тренер '+esc(g.trainer):'тренер не указан')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Создано учётных записей</span><span class="v num">'+st.created+'</span></div>'+
     '<div class="kpi"><span class="small muted">Явились на перекличку</span><span class="v num" style="color:var(--accent-ink)">'+st.present+'</span><span class="small muted">'+(st.att==null?'':st.att+'% от учётных записей')+'</span></div>'+
     '<div class="kpi"><span class="small muted">Отсутствуют</span><span class="v num"'+(st.absent.length?' style="color:var(--danger)"':'')+'>'+st.absent.length+'</span></div>'+
@@ -2785,7 +2790,7 @@ function tMorning(){
         (st.quizDay ? row('Средний результат опросника '+st.quizDay+'-го дня', st.avg, ps.avg, '%', true) : '')+
         '</tbody></table></div>' : '<p class="muted" style="margin:0">У потока «'+esc(pg?pg.name:'')+'» нет переклички в '+n+'-й день — сравнивать не с чем.</p>')+'</section>';
   }
-  return head('Отчёты и доступы', esc(g.name)+' · '+n+'-й день · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+kpi+msgBox+cmp+table;
+  return head('Отчёты и доступы', esc(g.name)+' · '+n+'-й день · '+esc(ddmm(st.date)), '<div class="row" style="align-items:flex-end">'+kseg+groupPicker(false)+dayPick+xlBtn+'</div>')+msgBox+kpi+cmp+table;
 }
 /* ---------- Запрос доступов (каждый четверг после утренней переклички) ---------- */
 var ACC_TPL = {
@@ -2846,7 +2851,7 @@ function tPres(){
     '<div class="cols"><div class="wide stack" style="gap:14px">'+
       slideHtml(s, cur, total)+controls+
     '</div><div class="narrow">'+
-      '<section class="card" style="background:var(--amber-soft);border-color:transparent" aria-labelledby="h-tn"><h2 id="h-tn" style="font-size:var(--t4)">Заметки тренера · видите только вы</h2><p style="margin:0;line-height:1.55;white-space:pre-line">'+esc(s.note||'Заметок к этому слайду нет. Добавьте их в «Настройка → Презентации».')+'</p></section>'+
+      (s.note ? '<section class="card" style="background:var(--amber-soft);border-color:transparent" aria-labelledby="h-tn"><h2 id="h-tn" style="font-size:var(--t4)">Заметки тренера · видите только вы</h2><p style="margin:0;line-height:1.55;white-space:pre-line">'+esc(s.note)+'</p></section>' : '')+
       (function(){ var all = allItems().filter(function(i){ return i.deck===deckId && i.slide; }); if(!all.length) return '';
         var isOn = function(i){ return cur>=i.slide && cur<=Math.max(i.slide, i.slideTo||i.slide); };
         var dIdx = []; all.forEach(function(i){ if(dIdx.indexOf(i.dayIdx)<0) dIdx.push(i.dayIdx); });
@@ -3032,7 +3037,7 @@ function rIntern(gid){
   var sel = S.ui.rsel && S.interns[S.ui.rsel] && S.interns[S.ui.rsel].groupId===gid ? S.ui.rsel : list[0].id;
   var it = S.interns[sel]; var st = internStats(sel); var ti = testItems(); var g = S.groups[gid];
   var pick = '<div class="row" style="align-items:flex-end"><label class="field" style="min-width:260px">Стажёр<select id="r-int" data-act-change="r-int">'+list.map(function(i){ return '<option value="'+i.id+'"'+(i.id===sel?' selected':'')+'>'+esc(i.name)+(rankOut(i)?' · '+(i.suspended?'приостановлен':OC[prof(i.id).outcome]):'')+'</option>'; }).join('')+'</select></label>'+
-    '<label class="field" style="min-width:240px">Поиск по имени или фамилии<input id="r-find" data-keep list="r-find-list" data-act-change="r-find" placeholder="Начните вводить…" autocomplete="off" value="'+esc(f('r-find'))+'"></label><datalist id="r-find-list">'+list.map(function(i){ return '<option value="'+esc(i.name)+'">'; }).join('')+'</datalist><button class="btn primary" type="button" data-act="xl-intern" data-id="'+sel+'">Карта стажёра в Excel</button></div>';
+    '<label class="field" style="min-width:240px">Поиск по имени или фамилии<input id="r-find" data-keep list="r-find-list" data-act-change="r-find" placeholder="Начните вводить…" autocomplete="off" value="'+esc(f('r-find'))+'"></label><datalist id="r-find-list">'+list.map(function(i){ return '<option value="'+esc(i.name)+'">'; }).join('')+'</datalist><button class="btn" type="button" data-act="xl-intern" data-id="'+sel+'">Карта стажёра в Excel</button></div>';
   var stt = internStatus(sel);
   var rlist = rollsOf(gid); var ryes = rlist.filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===sel && x.at; }); }).length; var rtot = rlist.filter(function(r){ return (r.list||[]).some(function(x){ return x.iid===sel; }); }).length;
   var info = '<section class="card"><div class="row between" style="align-items:flex-start"><div class="row" style="flex-wrap:nowrap;gap:14px"><div class="ava">'+esc(initials(it.name))+'</div><div class="stack" style="gap:2px"><h2 style="font-size:var(--t5)">'+esc(it.name)+'</h2><span class="small muted">Логин '+esc(it.login)+(it.contact?' · '+esc(it.contact):'')+' · группа «'+esc(g.name)+'» · в кабинете с '+esc(fmtDay(it.createdAt||Date.now()))+'</span>'+(function(){ var pf = prof(sel); var fx = []; if(pf.tg) fx.push('<span>Telegram <b>'+esc(pf.tg)+'</b></span>'); if(pf.geo) fx.push('<span>Гео <b>'+esc(pf.geo)+'</b></span>'); if(pf.age) fx.push('<span>Возраст <b>'+esc(pf.age)+'</b></span>'); return fx.length ? '<div class="pfacts" style="margin-top:4px">'+fx.join('')+'</div>' : ''; })()+'</div></div><div class="stack" style="align-items:flex-end;gap:6px">'+statusChipR(stt)+'<span class="small muted">Был в ЛК: '+ago(P(sel).seen)+'</span></div></div>'+
