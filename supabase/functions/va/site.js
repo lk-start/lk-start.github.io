@@ -7,6 +7,8 @@ const S = {adm:true, ui:{}, form:{}, db:{doc:function(p){ return {set:async func
 const render = function(){}, toast = function(){}, writeErr = function(){}, esc = function(x){ return String(x==null ? '' : x); };
 const PRE = {tmset:'set', tmemp:'emp', tmwk:'wk', tmnr:'nr', tmop:'op'};
 docs.forEach(function(d){ const i = d.path.indexOf('/'), k = PRE[d.path.slice(0, i)], id = d.path.slice(i+1); if(!k || /~va$/.test(id)) return; TM[k][id] = d.data; CACHE[d.path] = d.data; });
+function f(id, def){ return (S.form[id] != null) ? S.form[id] : (def == null ? '' : def); }
+
 var TR = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 
 function tr(s){ return String(s).toLowerCase().split('').map(function(c){ return TR[c] != null ? TR[c] : c; }).join('').replace(/[^a-z0-9]/g,''); }
@@ -206,11 +208,11 @@ window.tmOpsImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Pr
   var who = function(op, o){ var k = op+'|'+kd(o); if(!hit[k]) hit[k] = opWho(op, kd(o), base.nm, x.mon); return hit[k]; };
   var E = function(id){ var e = base.e[id] = base.e[id] || {}; e.w = e.w||{}; e.d = e.d||{}; e.cr = e.cr||[]; return e; };
   var bi = function(b){ var i = base.bn.indexOf(b); return i<0 ? base.bn.push(b)-1 : i; };
-  Object.keys(x.w).forEach(function(w){ var W = x.w[w], dep = {}; base.wk[w] = Object.assign({}, base.wk[w], {from:W.from||w, to:W.to||tmAdd(w, 6), at:at}, w===x.mon ? (x.tot||{}) : {}); Object.keys(base.e).forEach(function(id){ if(base.e[id].w) delete base.e[id].w[w]; });
+  Object.keys(x.w).forEach(function(w){ var W = x.w[w], dep = {}; base.wk[w] = Object.assign({}, base.wk[w], {from:W.from||w, to:W.to||tmAdd(w, 6), at:at, f:W.f||0}, w===x.mon ? (x.tot||{}) : {}); Object.keys(base.e).forEach(function(id){ if(base.e[id].w) delete base.e[id].w[w]; });
     W.rows.forEach(function(r){ if(r[5]==null) return; var k = r[1]+'|'+r[2]+'|'+r[3]; var g = dep[k] = dep[k]||[0, 0]; g[0] += r[4]; g[1] += r[4]*r[5]; }); var un = {};
-    W.rows.forEach(function(r){ var h = who(r[0], r[2]); if(!h.id){ var u = un[r[0]] = un[r[0]] || {op:r[0], d:kd(r[2]), n:0, q:0, m:0, y:h.y||''}; u.n += r[4]; if(r[5]!=null){ u.q += r[4]*r[5]; u.m += r[4]; } return; }
-      var g = dep[r[1]+'|'+r[2]+'|'+r[3]]; var e = E(h.id); (e.w[w] = e.w[w]||[]).push({op:r[0], b:/24/.test(r[1]) ? 'К24' : 'А', c:r[3], n:r[4], s:r[5], o:g ? Math.round(g[1]/g[0]*10)/10 : null, x:(r[6]||[]).map(function(b){ return [bi(b[0]), b[1], b[2]]; })}); });
-    base.unk[w] = Object.keys(un).map(function(k){ var u = un[k]; return {op:u.op, d:u.d, n:u.n, s:u.m ? Math.round(u.q/u.m*10)/10 : null, y:u.y}; }); if(w===x.mon) unk = un; });
+    W.rows.forEach(function(r){ var h = who(r[0], r[2]); if(!h.id){ var u = un[r[0]] = un[r[0]] || {op:r[0], d:kd(r[2]), n:0, a:0, q:0, m:0, y:h.y||''}; u.n += r[4]; u.a += r[7] ? r[7].a : r[4]; if(r[5]!=null){ u.q += r[4]*r[5]; u.m += r[4]; } return; }
+      var g = dep[r[1]+'|'+r[2]+'|'+r[3]]; var e = E(h.id); (e.w[w] = e.w[w]||[]).push({op:r[0], b:/24/.test(r[1]) ? 'К24' : 'А', c:r[3], n:r[4], a:r[7] ? r[7].a : undefined, u:r[7] ? r[7].u : undefined, s:r[5], o:g ? Math.round(g[1]/g[0]*10)/10 : null, x:(r[6]||[]).map(function(b){ return [bi(b[0]), b[1], b[2]]; })}); });
+    base.unk[w] = Object.keys(un).map(function(k){ var u = un[k]; return {op:u.op, d:u.d, n:u.n, a:u.a, s:u.m ? Math.round(u.q/u.m*10)/10 : null, y:u.y}; }); if(w===x.mon) unk = un; });
   Object.keys(x.d||{}).forEach(function(dt){ var o = {}; x.d[dt].forEach(function(r){ var h = who(r[0], r[1]); if(!h.id || r[3]==null) return; var g = o[h.id] = o[h.id]||[0, 0]; g[0] += r[2]; g[1] += r[2]*r[3]; }); Object.keys(base.e).forEach(function(id){ if(base.e[id].d) delete base.e[id].d[dt]; }); Object.keys(o).forEach(function(id){ E(id).d[dt] = [o[id][0], Math.round(o[id][1]/o[id][0]*10)/10]; }); });
   if(x.kr){ Object.keys(base.e).forEach(function(id){ var e = base.e[id]; if(e.cr) e.cr = e.cr.filter(function(c){ return c.m!==x.mon; }); }); base.ucr[x.mon] = []; x.kr.forEach(function(c){ var h = who(c.op, c.o); var z = {i:c.i, t:c.t, m:x.mon, b:/24/.test(c.b) ? 'К24' : 'А', c:c.c, k:c.k, ok:c.ok?1:0}; if(h.id) E(h.id).cr.push(z); else base.ucr[x.mon].push(Object.assign(z, {op:c.op, d:kd(c.o)})); }); }
   var ck = {}, P = nrPeople(x.mon); if(x.ck){ x.ck.forEach(function(c){ var r = nrWho(c.nm, P) || nrWho(c.nm.split(' ').reverse().join(' '), P); var pid = r ? r.id : 'n:'+c.nm; if(r) ck[r.id] = {n:c.n, tm:c.tm, ed:c.ed, hs:c.hs, ls:c.ls, lc:c.lc, cc:c.cc}; else rep.push('НЕ НАШЁЛ проверяющего «'+c.nm+'»'); (c.m||[]).forEach(function(m){ var h = who(m[0], m[1]); if(!h.id) return; lis[h.id] = lis[h.id]||{}; lis[h.id][pid] = (lis[h.id][pid]||0)+m[2]; }); }); }
