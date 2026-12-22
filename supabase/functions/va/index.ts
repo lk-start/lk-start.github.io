@@ -112,12 +112,12 @@ function buildOps(R: Obj[], mon: string, last: string, kn: Obj, tm: (nm: string)
   const wk = R.filter((r) => r.day >= mon && r.day <= last && r.data.n), dx: Obj = {};
   const pc = (z: number[] | undefined) => (z && z[1] ? r1(z[0] / z[1] * 100) : null);
   // строки «сотрудник — чек-лист»: балл и блоки рядом со средним по отделу за тот же период
-  // wt — вес для «Своего периода»: сколько звонков с баллом и сколько баллов стояло за процентом каждого блока, у сотрудника и по отделу
+  // wt — вес для «Своего периода»: сколько звонков с баллом и сколько баллов стояло за процентом каждого блока
   const mk = (A: Obj, D: Obj, wt = false) => Object.values(A).map((o: Obj) => {
     const g = D[`${o.br}|${o.kd}|${o.c}`];
     const x = Object.keys(o.b).map((t) => [t, pc(o.b[t]), pc(g.b[t])]).filter((z) => z[1] != null).sort((a: any, b: any) => a[1] - b[1]);
     const row: any[] = [o.op, o.br, o.kd, o.c, o.n, o.m ? r1(o.s / o.m) : null, x];
-    if (wt) row.push({ m: o.m, w: Object.fromEntries(x.map((z) => [z[0], [r1(o.b[z[0] as string][1]), r1(g.b[z[0] as string][1])]])) });
+    if (wt) row.push({ m: o.m, w: Object.fromEntries(x.map((z) => [z[0], r1(o.b[z[0] as string][1])])) });
     return row;
   });
   for (const r of wk) {
@@ -128,7 +128,7 @@ function buildOps(R: Obj[], mon: string, last: string, kn: Obj, tm: (nm: string)
       if (q.op) { put(W, `${q.op}|${g}`, q, e); put(T, `${q.op}|${g}`, q, e); }
     }
     days[r.day] = Object.values(T).map((o: Obj) => [o.op, o.kd, o.n, o.m ? r1(o.s / o.m) : null]);
-    dx[r.day] = mk(T, Gd, true);
+    dx[r.day] = { rows: mk(T, Gd, true), g: Object.values(Gd).map((o: Obj) => [o.br, o.kd, o.c, Object.keys(o.b).filter((t) => o.b[t][1]).map((t) => [t, pc(o.b[t]), r1(o.b[t][1])])]) };
   }
   const rows = mk(W, G);
   const inW = (t: string | null) => !!t && t.slice(0, 10) >= mon && t.slice(0, 10) <= last;
@@ -196,18 +196,19 @@ async function pushDays(db: any, site: Obj, dx: Obj, mon: string, write: boolean
   const kd = (o: string) => (/колл/i.test(o) ? "kc" : "vz");
   const who = (op: string, o: string) => { const k = op + "|" + kd(o); return hit[k] = hit[k] || site.who(op, kd(o), nm, mon); };
   let n = 0;
-  for (const [day, rows] of Object.entries(dx) as [string, any[]][]) {
+  for (const [day, { rows, g: gd }] of Object.entries(dx) as [string, Obj][]) {
     const dep: Obj = {};
     for (const p of ["vz", "kc"]) od[`tmod/${p}~${day}`] = { at, bn: [], e: {}, g: {} };
-    // g: {«бренд|направление»: [звонков с баллом, {блок: баллов по отделу}]} — чтобы за несколько дней среднее по отделу складывалось точно
-    const dm1: Obj = {}; for (const r of rows) { const k = r.slice(1, 4).join("|"); dm1[k] = (dm1[k] || 0) + r[7].m; }
+    const br = (b: string) => (/24/.test(b) ? "К24" : "А"), sm: Obj = {};
+    for (const r of rows) { if (!r[7].m) continue; const z = sm[r.slice(1, 4).join("|")] ||= [0, 0]; z[0] += r[7].m; z[1] += r[7].m * r[5]; }
+    // g: {«бренд|направление»: [звонков с баллом, средний балл отдела, [[блок, процент, вес]]]} — все направления дня, чтобы среднее по отделу за несколько дней складывалось точно
+    for (const p of ["vz", "kc"]) { const D = od[`tmod/${p}~${day}`]; for (const [b, k, c, x] of gd) { const z = sm[[b, k, c].join("|")]; D.g[br(b) + "|" + c] = [z ? z[0] : 0, z ? Math.round(z[1] / z[0] * 100) / 100 : null, x.map((y: any) => { let i = D.bn.indexOf(y[0]); if (i < 0) i = D.bn.push(y[0]) - 1; return [i, y[1], y[2]]; })]; } }
     for (const r of rows) { if (r[5] == null) continue; const g = dep[r.slice(1, 4).join("|")] ||= [0, 0]; g[0] += r[4]; g[1] += r[4] * r[5]; }
     for (const r of rows) {
       const h = who(r[0], r[2]); if (!h.id) continue;
       const D = od[`tmod/${(T.emp[h.id] || {}).dept === "kc" ? "kc" : "vz"}~${day}`], g = dep[r.slice(1, 4).join("|")];
       const bi = (b: string) => { const i = D.bn.indexOf(b); return i < 0 ? D.bn.push(b) - 1 : i; };
-      const br = /24/.test(r[1]) ? "К24" : "А", q = D.g[br + "|" + r[3]] ||= [dm1[r.slice(1, 4).join("|")], {}];
-      (D.e[h.id] ||= []).push({ op: r[0], b: br, c: r[3], n: r[4], ...(r[7].m !== r[4] ? { m: r[7].m } : {}), s: r[5], o: g ? r1(g[1] / g[0]) : null, x: r[6].map((b: any) => { const i = bi(b[0]), w = r[7].w[b[0]]; q[1][i] = w[1]; return [i, b[1], b[2], w[0]]; }) });
+      (D.e[h.id] ||= []).push({ op: r[0], b: br(r[1]), c: r[3], n: r[4], ...(r[7].m !== r[4] ? { m: r[7].m } : {}), s: r[5], o: g ? r1(g[1] / g[0]) : null, x: r[6].map((b: any) => [bi(b[0]), b[1], b[2], r[7].w[b[0]]]) });
       n += r[4];
     }
   }

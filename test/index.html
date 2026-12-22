@@ -1070,7 +1070,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22c2';
+var BUILD = '2026-12-22c3';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6472,7 +6472,7 @@ var OD = {}, OD_T = {}, OD_BUSY = {};
 function opDayDoc(d, D){ var k = d+'~'+D; if(!sb || OD_BUSY[k] || (OD[k] && OD_T[k]>=(S.lastLoad||0))) return OD[k]; OD_BUSY[k] = 1;
   var end = function(v){ delete OD_BUSY[k]; OD_T[k] = Date.now(); if(v) OD[k] = v; else if(!OD[k]) OD[k] = {err:1}; schedule(); };
   sb.from('docs').select('data').eq('path', 'tmod/'+k).maybeSingle().then(function(r){ end(r.error ? null : (r.data && r.data.data) || {no:1}); }, function(){ end(null); }); return OD[k]; }
-/* Свой период (22.12): складывается на сайте из документов дней — вид тот же, что у месяца, поэтому дальше работают те же таблицы. Проценты складываем по весам (m — звонков с баллом, вес блока — 4-е число в x, по отделу — g), а не усредняем: иначе редкие блоки уезжали бы на десятки пунктов.
+/* Свой период (22.12): складывается на сайте из документов дней — вид тот же, что у месяца, поэтому дальше работают те же таблицы. Проценты складываем по весам (m — звонков с баллом, вес блока — 4-е число в x, по отделу — g дня: [звонков, балл, [[блок, процент, вес]]]), а не усредняем: иначе редкие блоки уезжали бы на десятки пунктов.
    Дни старше недели из памяти не перечитываем. null — ещё грузится */
 var OR = {}, OR_N = 0;
 function opDaysGet(d, L){ if(!sb) return; var lim = tmAdd(tmToday(), -7), T = S.lastLoad||0; L = L.filter(function(D){ var k = d+'~'+D; return D<=tmToday() && !OD_BUSY[k] && !(OD[k] && (OD_T[k]>=T || (D<lim && OD_T[k] && !OD[k].err))); });
@@ -6482,10 +6482,11 @@ function opDaysGet(d, L){ if(!sb) return; var lim = tmAdd(tmToday(), -7), T = S.
 function opRng(d, per){ var days = tmPerDays(per).filter(function(D){ return D<=tmToday(); }); opDaysGet(d, days); if(days.some(function(D){ return !OD[d+'~'+D]; })) return null;
   var src = opDocs(), k = d+'|'+per, sig = OR_N+'|'+src.map(function(x){ return x.at; }).join(',')+'|'+days.length+'|'+days.map(function(D){ return OD_T[d+'~'+D]; }).pop(); if(OR[k] && OR[k].sig===sig) return OR[k].doc;
   var R = {at:0, u:'', bn:[], kn:{}, e:{}, wk:{}, unk:{}, ucr:{}, bad:0}, A = {}, G = {}, a = '', b = ''; var sum = function(o, i, w, v){ if(v==null || !w) return; var y = o[i] = o[i]||[0, 0]; y[0] += w; y[1] += w*v; }, avg = function(y){ return y && y[0] ? vaR(y[1]/y[0]) : null; };
-  days.forEach(function(D){ var q = OD[d+'~'+D], bi = {}, seen = {}; if(q.err) R.bad++; var ids = Object.keys(q.e||{}); if(!ids.length) return; a = a||D; b = D; R.at = Math.max(R.at, q.at||0); (q.bn||[]).forEach(function(t, i){ var j = R.bn.indexOf(t); bi[i] = j<0 ? R.bn.push(t)-1 : j; });
-    ids.forEach(function(id){ q.e[id].forEach(function(r){ var dk = r.b+'|'+r.c, ek = id+'|'+r.op+'|'+dk, m = r.m!=null ? r.m : r.s==null ? 0 : r.n, w = (q.g||{})[dk]; var g = G[dk] = G[dk]||{s:{}, x:{}}, o = A[ek] = A[ek]||{id:id, op:r.op, b:r.b, c:r.c, n:0, s:{}, x:{}};
-      o.n += r.n; sum(o.s, 0, m, r.s); if(w ? !seen[dk] : m){ sum(g.s, 0, w ? w[0] : m, r.o); seen[dk] = 1; }
-      (r.x||[]).forEach(function(z){ var i = bi[z[0]], sk = dk+'|'+i; sum(o.x, i, z[3]!=null ? z[3] : r.n, z[1]); if(w ? !seen[sk] : r.n){ sum(g.x, i, w ? w[1][z[0]] : r.n, z[2]); seen[sk] = 1; } }); }); }); });
+  days.forEach(function(D){ var q = OD[d+'~'+D], bi = {}; if(q.err) R.bad++; var ids = Object.keys(q.e||{}); if(!ids.length) return; a = a||D; b = D; R.at = Math.max(R.at, q.at||0); (q.bn||[]).forEach(function(t, i){ var j = R.bn.indexOf(t); bi[i] = j<0 ? R.bn.push(t)-1 : j; });
+    Object.keys(q.g||{}).forEach(function(dk){ var w = q.g[dk], g = G[dk] = G[dk]||{s:{}, x:{}}; sum(g.s, 0, w[0], w[1]); w[2].forEach(function(z){ sum(g.x, bi[z[0]], z[2], z[1]); }); });
+    ids.forEach(function(id){ q.e[id].forEach(function(r){ var dk = r.b+'|'+r.c, ek = id+'|'+r.op+'|'+dk, m = r.m!=null ? r.m : r.s==null ? 0 : r.n; var g = q.g ? null : G[dk] = G[dk]||{s:{}, x:{}}, o = A[ek] = A[ek]||{id:id, op:r.op, b:r.b, c:r.c, n:0, s:{}, x:{}};
+      o.n += r.n; sum(o.s, 0, m, r.s); if(g) sum(g.s, 0, m, r.o);
+      (r.x||[]).forEach(function(z){ var i = bi[z[0]]; sum(o.x, i, z[3]!=null ? z[3] : r.n, z[1]); if(g) sum(g.x, i, r.n, z[2]); }); }); }); });
   Object.keys(A).forEach(function(ek){ var o = A[ek], g = G[o.b+'|'+o.c], e = R.e[o.id] = R.e[o.id]||{w:{}, d:{}, cr:[]}; (e.w[per] = e.w[per]||[]).push({op:o.op, b:o.b, c:o.c, n:o.n, s:avg(o.s[0]), o:avg(g.s[0]), x:Object.keys(o.x).map(function(i){ return [+i, avg(o.x[i]), avg(g.x[i])]; })}); });
   /* криты — по дате звонка, как в «Дне»; подтверждённый позже лежит и в неделе проверки, поэтому повторы убираем, подтверждённый важнее */
   var on = {}; days.forEach(function(D){ on[tmDM(D)] = 1; }); var w0 = tmAdd(tmPerA(per), -7); var crs = function(L){ var s = {}; return L.filter(function(c){ return on[String(c.t).slice(0, 5)] && c.m>=w0; }).sort(function(p, q){ return (q.ok||0)-(p.ok||0); }).filter(function(c){ var k = c.i+'|'+c.k; return s[k] ? false : (s[k] = 1); }).map(function(c){ return Object.assign({}, c, {m:per}); }); }; var uc = [];
