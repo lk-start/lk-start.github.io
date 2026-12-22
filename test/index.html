@@ -1070,7 +1070,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22d1';
+var BUILD = '2026-12-22d2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4714,6 +4714,12 @@ function tmPeople(){ return (tmMain().people||[]).filter(function(p){ return p &
 function tmPerson(id){ return tmPeople().filter(function(p){ return p.id===id; })[0] || null; }
 function tmPName(id){ var p = tmPerson(id); return p ? p.name : (id ? '—' : ''); }
 function tmEmp(id){ return TM.emp[id] || null; }
+/* категория «Ротация» действует только в неделю ротации (решение 22.12): ротация закончилась — человек снова «Штат», на новую неделю метка не переезжает */
+var TM_EMP0 = null;
+function tmRotWk(id, mon, to){ return Object.keys(TM.rot).some(function(k){ var r = TM.rot[k]; return r.emp===id && r.start && (r.end||r.start)>=mon && (!to || r.start<=to); }); }
+function tmRotCats(){ if(!TM_EMP0 || !S.loaded.tmrot) return; var mon = tmMon(tmToday()), o = {}; Object.keys(TM_EMP0).forEach(function(id){ var e = TM_EMP0[id]; o[id] = e.cat==='Ротация' && !tmRotWk(id, mon) ? Object.assign({}, e, {cat:'Штат'}) : e; }); TM.emp = o; }
+/* категория для строки новой недели */
+function tmCatWk(id, c, mon){ return c==='Ротация' && !tmRotWk(id, mon, tmAdd(mon, 6)) ? 'Штат' : c||''; }
 function tmEName(id){ var e = tmEmp(id); return e ? e.name : '—'; }
 function tmNorm(s){ return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
 function tmAdmin(){ return !!S.adm; }
@@ -5325,7 +5331,7 @@ var TMA2 = {
     if(id==='new' && tmFindEmp(e.name, e.dept)){ toast('Такой сотрудник уже есть'); return; }
     var nid = id==='new' ? uid('e') : id; tmSave('tmemp/'+nid, e).then(function(){ S.ui.tmEEd = null; tmClr(k); toast('Сохранено'); render(); }); },
   'tm-e-del': function(el){ S.ui.confirm = null; tmDel('tmemp/'+el.dataset.id).then(function(){ S.ui.tmEEd = null; render(); }); },
-  'tm-w-add': function(){ var id = f('tw-add'); if(!id) return; var p = {rows:{}}; p.rows[id] = {resp:f('tw-resp')||'', cat:(tmEmp(id)||{}).cat||''}; tmWkPatch(p).then(function(){ delete S.form['tw-add']; render(); }); },
+  'tm-w-add': function(){ var id = f('tw-add'); if(!id) return; var p = {rows:{}}; p.rows[id] = {resp:f('tw-resp')||'', cat:tmCatWk(id, (tmEmp(id)||{}).cat, tmWeek())}; tmWkPatch(p).then(function(){ delete S.form['tw-add']; render(); }); },
   'tm-w-rm': function(el){ var w = clone(tmWk()||{}); if(!w.rows) return; delete w.rows[el.dataset.id]; tmSave('tmwk/'+tmWkId(), tmWkBase(w)); },
 
   'tw-edit': function(){ var k = tmWkId(); S.ui.twEdit = S.ui.twEdit===k ? null : k; S.ui.twAuto = null; render(); window.scrollTo(0,0); },
@@ -5334,8 +5340,8 @@ var TMA2 = {
   'tw-auto-ok': function(){ var A = S.ui.twAuto; var d = tmDept(), mon = tmWeek(); if(!A || A.mon!==mon || A.d!==d) return; var path = 'tmwk/'+tmWkId(d, mon);
     tmBackup(path).then(function(){ var w = clone(tmWk(d, mon)); Object.keys(A.assign).forEach(function(id){ if(w.rows[id]) w.rows[id].resp = A.assign[id]; }); return tmSave(path, w); })
       .then(function(){ S.ui.twAuto = null; toast('Розданы. Теперь пересоберите план в «План 2С»'); render(); }); },
-  'tm-w-copy': function(){ var prev = tmWk(tmDept(), tmAdd(tmWeek(), -7)); if(!prev || !prev.rows){ toast('Прошлая неделя пустая'); return; } var rows = {}; Object.keys(prev.rows).forEach(function(k){ var e = tmEmp(k); if(e && (e.status||'Работает')==='Работает') rows[k] = {resp:prev.rows[k].resp||'', cat:prev.rows[k].cat||e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Скопировано: '+Object.keys(rows).length); }); },
-  'tm-w-all': function(){ var rows = {}; tmEmpsOf().forEach(function(e){ if((e.status||'Работает')==='Работает') rows[e.id] = {resp:'', cat:e.cat||''}; }); tmWkPatch({rows:rows}).then(function(){ toast('Добавлено: '+Object.keys(rows).length); }); }
+  'tm-w-copy': function(){ var prev = tmWk(tmDept(), tmAdd(tmWeek(), -7)); if(!prev || !prev.rows){ toast('Прошлая неделя пустая'); return; } var rows = {}; Object.keys(prev.rows).forEach(function(k){ var e = tmEmp(k); if(e && (e.status||'Работает')==='Работает') rows[k] = {resp:prev.rows[k].resp||'', cat:tmCatWk(k, prev.rows[k].cat||e.cat, tmWeek())}; }); tmWkPatch({rows:rows}).then(function(){ toast('Скопировано: '+Object.keys(rows).length); }); },
+  'tm-w-all': function(){ var rows = {}; tmEmpsOf().forEach(function(e){ if((e.status||'Работает')==='Работает') rows[e.id] = {resp:'', cat:tmCatWk(e.id, e.cat, tmWeek())}; }); tmWkPatch({rows:rows}).then(function(){ toast('Добавлено: '+Object.keys(rows).length); }); }
 };
 function tmApplyQ(t, k){ (t.questions||[]).forEach(function(q){ var kk = k+q.id+'-'; ['topic','type','src','q','a'].forEach(function(x){ if(S.form[kk+x]!=null) q[x] = String(S.form[kk+x]).trim(); }); }); if(S.form[k+'title']!=null) t.title = String(S.form[k+'title']).trim() || t.title; }
 function tmRotDoc(){ var doc = clone(tmTestsDoc()); doc.dirs = (doc.dirs && doc.dirs.length) ? doc.dirs : clone(tmDirs()); doc.programs = doc.programs || {};
@@ -8200,7 +8206,7 @@ if(!window.supabase || !CFG.url || !CFG.anonKey || /ВСТАВЬТЕ|XXXX/.test(
     S.db.collection(c[0]).onSnapshot(function(snap){ var o={}; snap.docs.forEach(function(d){ o[d.id]=d.data(); }); S[c[1]]=o; S.loaded[c[0]]=true; if(c[0]==='interns'){ checkApproved(); checkSuspended(); if(S.role==='intern' && me() && me().groupId!==S.rtGid) startRealtime(); } if((c[0]==='groups' || c[0]==='interns') && S.role==='intern') applyDir(); if(c[0]==='live') followLive(); schedule(); });
   });
   S.db.collection('surveys').onSnapshot(function(snap){ S.surveys = snap.docs.map(function(d){ return d.data(); }); schedule(); });
-  TM_COLS.forEach(function(c){ S.db.collection(c[0]).onSnapshot(function(snap){ var o = {}; snap.docs.forEach(function(d){ o[d.id] = d.data(); }); TM[c[1]] = o; S.loaded[c[0]] = true; schedule(); }); });
+  TM_COLS.forEach(function(c){ S.db.collection(c[0]).onSnapshot(function(snap){ var o = {}; snap.docs.forEach(function(d){ o[d.id] = d.data(); }); TM[c[1]] = o; S.loaded[c[0]] = true; if(c[1]==='emp') TM_EMP0 = o; if(c[1]==='emp' || c[1]==='rot') tmRotCats(); schedule(); }); });
   startRealtime();
   sb.auth.onAuthStateChange(function(ev){ if(ev==='SIGNED_IN' || ev==='TOKEN_REFRESHED') startRealtime(); else if(ev==='SIGNED_OUT') setTimeout(sessionEnded, 0); });
   setInterval(pollLive, 3000);
