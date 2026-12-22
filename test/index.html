@@ -1070,7 +1070,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22c9';
+var BUILD = '2026-12-22d1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5134,7 +5134,7 @@ function tmEmpView(){ var d = tmDept(); var m = tmMain(); var adm = tmAdmin() &&
   /* неделя: ответственный, % плана, 2С (решение 14.12); бренд — меткой, ID и Telegram — только в карточке */
   var wmon = tmMon(tmToday()); var wr = tmWeekRows(d, wmon); var wst = tmWeekStats(d, wmon); var adNow = {}; tmAdList(d, wmon).forEach(function(a){ adNow[a.emp] = 1; });
   L = L.map(function(e){ var r = wr[e.id], x = r||{}; var o = {e:e, r:x, gr:tmGrow(x), s:wst[e.id]||{plan:0, jr:0}}; o.pc = x.cur!=null ? x.cur : x.start!=null ? x.start : null; if(o.pc==null && !r && e.mbPct && e.mbPct.mon===wmon) o.pc = e.mbPct.v;
-    var res = r && ((r.cat||e.cat)==='Резерв' || (r.start!=null && r.start>=100)); o.rn = r && !res && r.resp ? tmPName(r.resp) : ''; o.resp = !r ? '<span class="muted">'+(adNow[e.id] ? 'практика' : 'не в неделе')+'</span>' : res ? '<span class="muted">'+((r.cat||e.cat)==='Резерв' ? '—' : 'резерв')+'</span>' : r.resp ? esc(o.rn) : '<span class="bad-ink">без ответственного</span>'; return o; });
+    var res = r && ((r.cat||e.cat)==='Резерв' || (r.start!=null && r.start>=100)); o.rn = r && !res && r.resp ? tmPName(r.resp) : ''; o.resp = !r ? '<span class="muted">'+(adNow[e.id] ? 'практика' : 'не в неделе')+'</span>' : res ? '<span class="muted">резерв</span>' : r.resp ? esc(o.rn) : '<span class="bad-ink">без ответственного</span>'; return o; });
   var so = (S.ui.ttS||{}).te||''; if(so==='resp') L.sort(function(a, b){ return (a.rn ? 0 : 1)-(b.rn ? 0 : 1) || a.rn.localeCompare(b.rn, 'ru'); }); else if(so) L = ttSort(L, function(o){ return so==='pct' ? o.pc : so==='gr' ? o.gr : o.s.plan ? o.s.plan-o.s.jr : null; }, so!=='c2');
   var no = '<span class="muted">—</span>'; var gT = function(o){ return o.gr ? '<span class="twd'+(o.gr>0 ? ' up' : ' down')+'" title="На старте недели '+tmPct(o.r.start)+', сейчас '+tmPct(o.r.cur)+'">'+(o.gr>0 ? '+' : '')+String(o.gr).replace('-','−').replace('.',',')+'</span>' : ''; };
   var pen = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.8l2.4 2.4L5.6 12.8l-3 .6.6-3z"/></svg>';
