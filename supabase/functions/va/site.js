@@ -161,6 +161,8 @@ window.tmNrDays = function(x, opt){ if(!tmAdmin()) return Promise.resolve('ну�
 
 function vaNew(cl){ return !!cl && (cl.b||[]).length<=12; }
 
+function vaOffs(){ return ((TM.set||{}).vaoff||{}).off || {}; }
+
 function vaR(v){ return v==null ? null : Math.round(v*10)/10; }
 
 function vaAvg(L){ return L.length ? vaR(L.reduce(function(s, m){ return s+m.s; }, 0)/L.length) : null; }
@@ -175,9 +177,9 @@ window.tmVaImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Pro
   var id = function(n, w){ if(hit[n]===undefined){ var r = nm[n] ? {id:nm[n]} : nrWho(n, P); hit[n] = r && out[r.id] ? r.id : null; } if(!hit[n]) (unk[n] = unk[n] || []).push(w); return hit[n]; };
   P.forEach(function(p){ out[p.id] = {at:Date.now(), from:x.from||x.mon, to:x.to||end, u:x.u||'', rn:0, rd:{}, cl:[], m:[], no:[], ex:[]}; txt[p.id] = {}; });
   out.none = {at:Date.now(), from:x.from||x.mon, to:x.to||end, u:x.u||'', rn:0, rd:{}, cl:[], m:[], ns:[], no:[], ex:[]}; txt.none = {};
-  try{ x.list.forEach(function(e){ if(e.d<x.mon || e.d>end){ skip++; return; } var k = id(e.nm, e.i) || 'none'; var o = out[k], c = -1; var tr = e.nm==='Тренер не назван' ? '' : e.nm||''; o.rn++; o.rd[e.d] = (o.rd[e.d]||0)+1; if(!vaNew({b:e.r})){ if(k==='none') o.ns.push({i:e.i, d:e.d, w:e.w||'', du:e.du, tr:tr}); return; } o.cl.forEach(function(q, i){ if(q.t===e.t) c = i; }); if(c<0) c = o.cl.push({t:e.t, b:e.r.map(function(r){ return [r[0], r[1]?1:0]; })})-1;
+  try{ x.list.forEach(function(e){ if(e.d<x.mon || e.d>end){ skip++; return; } var to = (vaOffs()[e.i]||{}).to, fr = '', k; if(to && out[to]){ var r0 = nm[e.nm] ? {id:nm[e.nm]} : nrWho(e.nm, P); fr = r0 ? r0.id : 'none'; if(fr===to) fr = ''; k = to; } else k = id(e.nm, e.i) || 'none'; var o = out[k], c = -1; var tr = e.nm==='Тренер не назван' ? '' : e.nm||''; o.rn++; o.rd[e.d] = (o.rd[e.d]||0)+1; if(!vaNew({b:e.r})){ if(k==='none') o.ns.push({i:e.i, d:e.d, w:e.w||'', du:e.du, tr:tr}); return; } o.cl.forEach(function(q, i){ if(q.t===e.t) c = i; }); if(c<0) c = o.cl.push({t:e.t, b:e.r.map(function(r){ return [r[0], r[1]?1:0]; })})-1;
     if(o.cl[c].b.length!==e.r.length) throw new Error('разный состав чек-листа: '+e.i);
-    var m = {i:e.i, d:e.d, c:c, s:e.s, n:e.n, of:e.of, du:e.du, w:e.w, cr:(e.c||[]).length, b:e.r.map(function(r){ return r[2]; })}; if(e.si!=null){ m.si = e.si; m.oi = e.oi||0; } if(k==='none') m.tr = tr; o.m.push(m);
+    var m = {i:e.i, d:e.d, c:c, s:e.s, n:e.n, of:e.of, du:e.du, w:e.w, cr:(e.c||[]).length, b:e.r.map(function(r){ return r[2]; })}; if(e.si!=null){ m.si = e.si; m.oi = e.oi||0; } if(k==='none') m.tr = tr; if(fr) m.fr = fr; o.m.push(m);
     txt[k][e.i] = {q:e.q||[], r:e.r.map(function(r){ return [r[3], r[4]]; }), g:e.g||[], z:e.z||[], k:e.k||[], c:e.c||[], l:e.l||[]}; }); }catch(err){ return Promise.resolve('ошибка: '+err.message); }
   (x.time||[]).forEach(function(e){ var k = id(e.nm, 'сводка'); if(k) out[k].t = {reg:e.reg, rec:e.rec, w:e.w}; });
   (x.no||[]).forEach(function(e){ var k = id(e.nm, 'без записи'); if(k) out[k].no.push({d:e.d, h:e.h, w:e.w, k:e.k, l:e.l}); });
