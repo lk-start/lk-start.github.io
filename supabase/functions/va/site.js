@@ -92,15 +92,17 @@ function tmBackup(path){ var cur = CACHE[path]; if(cur===undefined) return Promi
 
 function tmIsM(per){ return String(per).length===7; }
 
+function tmIsD(per){ return String(per).length===11; }
+
 function tmMAdd(m, n){ var d = tmD(m+'-01'); d.setUTCMonth(d.getUTCMonth()+n); return tmS(d).slice(0, 7); }
 
-function tmPerA(per){ return tmIsM(per) ? per+'-01' : per; }
+function tmPerA(per){ return tmIsM(per) ? per+'-01' : String(per).slice(0, 10); }
 
-function tmPerB(per){ return tmIsM(per) ? tmAdd(tmMAdd(per, 1)+'-01', -1) : tmAdd(per, 6); }
+function tmPerB(per){ return tmIsM(per) ? tmAdd(tmMAdd(per, 1)+'-01', -1) : tmIsD(per) ? per.slice(0, 10) : tmAdd(per, 6); }
 
 function tmPerIn(per, d){ return d>=tmPerA(per) && d<=tmPerB(per); }
 
-function tmPerWeeks(per){ if(!tmIsM(per)) return [per]; var o = [], b = tmPerB(per); for(var w = tmMon(tmPerA(per)); w<=b; w = tmAdd(w, 7)) o.push(w); return o; }
+function tmPerWeeks(per){ if(tmIsD(per)) return [tmMon(tmPerA(per))]; if(!tmIsM(per)) return [per]; var o = [], b = tmPerB(per); for(var w = tmMon(tmPerA(per)); w<=b; w = tmAdd(w, 7)) o.push(w); return o; }
 
 function tmFmtSum(x){ return String(x).replace('.', ','); }
 
@@ -148,7 +150,7 @@ function nrDaysToWeek(od, nd, inp){ NR_DAYK.forEach(function(x){ var a = nrDaySu
 window.tmNrDays = function(x, opt){ if(!tmAdmin()) return Promise.resolve('нужны права администратора'); if(!x || !x.mon || tmMon(x.mon)!==x.mon || !x.days) return Promise.resolve('нет данных: нужны mon (понедельник) и days');
   var P = nrPeople(x.mon), wd = tmWeekDays(x.mon), ch = {}, rep = []; Object.keys(x.days).forEach(function(nm){ var r = nrWho(nm, P); if(!r){ rep.push('НЕ НАШЁЛ «'+nm+'»'); return; } var k = x.mon+'~'+r.id; var doc = ch[k] || (TM.nr[k] ? clone(TM.nr[k]) : {mon:x.mon, pid:r.id}); var od = doc.days || {}, nd = clone(od);
     Object.keys(x.days[nm]).forEach(function(dt){ if(wd.indexOf(dt)<0){ rep.push(nm+': '+dt+' не из этой недели'); return; } nd[dt] = nd[dt] || {}; NR_DAYK.forEach(function(q){ var v = x.days[nm][dt][q]; if(v!=null && Number(v)>=0) nd[dt][q] = Number(v); }); });
-    doc.inp = doc.inp || {}; nrDaysToWeek(od, nd, doc.inp); doc.days = nd; ch[k] = doc; rep.push(tmPName(r.id)+': '+NR_DAYK.map(function(q){ return q+' '+nrN(nrDaySum(nd, q))+'/'+nrN(doc.inp[q]==null ? null : doc.inp[q]); }).join(', ')); });
+    doc.inp = doc.inp || {}; nrDaysToWeek(od, nd, doc.inp); doc.days = nd; if(Object.keys(x.days[nm]).some(function(dt){ return x.days[nm][dt].chat!=null; })) doc.chAt = Date.now(); ch[k] = doc; rep.push(tmPName(r.id)+': '+NR_DAYK.map(function(q){ return q+' '+nrN(nrDaySum(nd, q))+'/'+nrN(doc.inp[q]==null ? null : doc.inp[q]); }).join(', ')); });
   if(!(opt||{}).write) return Promise.resolve(rep.join('\n')); return nrSaveDocs(ch).then(function(n){ render(); return 'записано, человек: '+n+'\n'+rep.join('\n'); }); };
 
 function vaNew(cl){ return !!cl && (cl.b||[]).length<=12; }

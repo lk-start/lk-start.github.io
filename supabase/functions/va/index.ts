@@ -4,6 +4,7 @@
 // В анализаторе ничего не меняет. На сайт пишет те же документы и тем же кодом, что и загрузка через Chrome (site.js).
 //   {action:"day", day}          — забрать один день звонков, свернуть и положить в va_raw
 //   {action:"week", mon, write}  — собрать неделю из va_raw, добавить вторые стулья и записать на сайт
+//   {action:"days", mon, write}  — только разбор по дням этой недели (tmod/<отдел>~<дата>), неделю не трогает
 //   {action:"month", m, write}   — собрать месяц «ГГГГ-ММ» по дням из va_raw: баллы, криты, прослушка (tmom/<отдел>~<месяц>)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { makeSite } from "./site.js";
@@ -108,22 +109,25 @@ function buildOps(R: Obj[], mon: string, last: string, kn: Obj, tm: (nm: string)
     o.n += q.n; o.m += q.m; o.s += q.s;
     Object.entries(q.b as Obj).forEach(([b, z]) => { const t = ti[b] || b, y = o.b[t] = o.b[t] || [0, 0]; y[0] += z[0]; y[1] += z[1] * (mx[`${q.de}|${b}`] || 0); });
   };
-  const wk = R.filter((r) => r.day >= mon && r.day <= last && r.data.n);
-  for (const r of wk) {
-    const T: Obj = {};
-    for (const q of r.data.rows) {
-      const c = DIR[q.de] || q.de, g = `${brand(q.co)}|${kind(q.de)}|${c}`, e = { op: q.op, br: brand(q.co), kd: kind(q.de), c };
-      put(G, g, q, e); // в среднее по отделу анализатор берёт и звонки без имени сотрудника
-      if (q.op) { put(W, `${q.op}|${g}`, q, e); put(T, `${q.op}|${g}`, q, e); }
-    }
-    days[r.day] = Object.values(T).map((o: Obj) => [o.op, o.kd, o.n, o.m ? r1(o.s / o.m) : null]);
-  }
+  const wk = R.filter((r) => r.day >= mon && r.day <= last && r.data.n), dx: Obj = {};
   const pc = (z: number[] | undefined) => (z && z[1] ? r1(z[0] / z[1] * 100) : null);
-  const rows = Object.values(W).map((o: Obj) => {
-    const g = G[`${o.br}|${o.kd}|${o.c}`];
+  // строки «сотрудник — чек-лист»: балл и блоки рядом со средним по отделу за тот же период
+  const mk = (A: Obj, D: Obj) => Object.values(A).map((o: Obj) => {
+    const g = D[`${o.br}|${o.kd}|${o.c}`];
     const x = Object.keys(o.b).map((t) => [t, pc(o.b[t]), pc(g.b[t])]).filter((z) => z[1] != null).sort((a: any, b: any) => a[1] - b[1]);
     return [o.op, o.br, o.kd, o.c, o.n, o.m ? r1(o.s / o.m) : null, x];
   });
+  for (const r of wk) {
+    const T: Obj = {}, Gd: Obj = {};
+    for (const q of r.data.rows) {
+      const c = DIR[q.de] || q.de, g = `${brand(q.co)}|${kind(q.de)}|${c}`, e = { op: q.op, br: brand(q.co), kd: kind(q.de), c };
+      put(G, g, q, e); put(Gd, g, q, e); // в среднее по отделу анализатор берёт и звонки без имени сотрудника
+      if (q.op) { put(W, `${q.op}|${g}`, q, e); put(T, `${q.op}|${g}`, q, e); }
+    }
+    days[r.day] = Object.values(T).map((o: Obj) => [o.op, o.kd, o.n, o.m ? r1(o.s / o.m) : null]);
+    dx[r.day] = mk(T, Gd);
+  }
+  const rows = mk(W, G);
   const inW = (t: string | null) => !!t && t.slice(0, 10) >= mon && t.slice(0, 10) <= last;
   const kr: Obj[] = [], rv: Obj[] = [];
   for (const r of R) {
@@ -143,7 +147,7 @@ function buildOps(R: Obj[], mon: string, last: string, kn: Obj, tm: (nm: string)
     return { nm, n: l.length, tm: tm(nm), ed: Math.round(l.filter((c) => c.e).length / l.length * 100), ...sum(l), m: Object.values(m) };
   });
   const u = (Deno.env.get("VA_BASE") || "").replace(/\/api\/data\/*\s*$/, "");
-  return { ops: { mon, u, kn, w: { [key]: { from: mon, to: last, rows } }, d: days, kr, ck, tot: rv.length ? sum(rv) : {} }, dlg };
+  return { ops: { mon, u, kn, w: { [key]: { from: mon, to: last, rows } }, d: days, kr, ck, tot: rv.length ? sum(rv) : {} }, dlg, dx };
 }
 
 const MK: Record<string, number | null> = { "Зачтено": 1, "Да": 1, "Выполнено": 1, "Частично": 0.5, "Не зачтено": 0, "Нет": 0, "Не выполнено": 0, "Н/П": null, "Не применимо": null };
@@ -182,7 +186,37 @@ function count(T: Obj, mon: string) {
   return { n, kr, rn: nr.reduce((s, d) => s + ((d.va || {}).rn || 0), 0), dl: nr.reduce((s, d) => s + ((d.inp || {}).dlg || 0), 0) };
 }
 
-async function pushWeek(db: any, mon: string, write: boolean) {
+// Разбор по чек-листам за каждый день: tmod/<отдел>~<дата>, сайт читает документ только при открытии «Дня». Без изменений не перезаписываем.
+const stable = (x: any): string => JSON.stringify(x, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+async function pushDays(db: any, site: Obj, dx: Obj, mon: string, write: boolean) {
+  const T = site.TM, nm = Object.assign({}, ...Object.values(T.op).map((d: any) => d.nm || {})), at = Date.now(), hit: Obj = {}, od: Obj = {};
+  const kd = (o: string) => (/колл/i.test(o) ? "kc" : "vz");
+  const who = (op: string, o: string) => { const k = op + "|" + kd(o); return hit[k] = hit[k] || site.who(op, kd(o), nm, mon); };
+  let n = 0;
+  for (const [day, rows] of Object.entries(dx) as [string, any[]][]) {
+    const dep: Obj = {};
+    for (const p of ["vz", "kc"]) od[`tmod/${p}~${day}`] = { at, bn: [], e: {} };
+    for (const r of rows) { if (r[5] == null) continue; const g = dep[r.slice(1, 4).join("|")] ||= [0, 0]; g[0] += r[4]; g[1] += r[4] * r[5]; }
+    for (const r of rows) {
+      const h = who(r[0], r[2]); if (!h.id) continue;
+      const D = od[`tmod/${(T.emp[h.id] || {}).dept === "kc" ? "kc" : "vz"}~${day}`], g = dep[r.slice(1, 4).join("|")];
+      const bi = (b: string) => { const i = D.bn.indexOf(b); return i < 0 ? D.bn.push(b) - 1 : i; };
+      (D.e[h.id] ||= []).push({ op: r[0], b: /24/.test(r[1]) ? "К24" : "А", c: r[3], n: r[4], s: r[5], o: g ? r1(g[1] / g[0]) : null, x: r[6].map((b: any) => [bi(b[0]), b[1], b[2]]) });
+      n += r[4];
+    }
+  }
+  const paths = Object.keys(od), { data: old, error } = await db.from("docs").select("path,data").in("path", paths);
+  if (error) throw new ApiError("Не прочитал разбор по дням: " + error.message);
+  const was: Obj = {}; old.forEach((d: Obj) => was[d.path] = stable([d.data.bn, d.data.e]));
+  const ch = paths.filter((p) => (was[p] || Object.keys(od[p].e).length) && was[p] !== stable([od[p].bn, od[p].e]));
+  if (write && ch.length) {
+    const { error: e1 } = await db.from("docs").upsert(ch.map((path) => ({ path, data: od[path], updated_at: new Date().toISOString() })));
+    if (e1) throw new ApiError("Не записал разбор по дням: " + e1.message);
+  }
+  return { days: Object.keys(dx).length, n, changed: ch.length, wrote: write, kb: Math.round(JSON.stringify(od).length / 1024) };
+}
+
+async function pushWeek(db: any, mon: string, write: boolean, daysOnly = false) {
   const log: string[] = [], end = add(mon, 6) < kzToday() ? add(mon, 6) : kzToday();
   const { data: R, error } = await db.from("va_raw").select("day,data").gte("day", add(mon, -BACK)).lte("day", end).order("day");
   if (error) throw new ApiError("Не прочитал дни: " + error.message);
@@ -195,23 +229,33 @@ async function pushWeek(db: any, mon: string, write: boolean) {
   // Среднее время на звонок и данные CRM («Большой отчёт») API не отдаёт — оставляем то, что уже загружено
   const tm = (nm: string) => { const r = site.nrWho(nm, P) || site.nrWho(nm.split(" ").reverse().join(" "), P); return (((T.nr["ops~" + (r || {}).id] || {}).ck || {})[mon] || {}).tm ?? null; };
   const kn = Object.assign({}, ...Object.values(T.op).map((d: any) => d.kn || {}));
-  const { ops, dlg } = buildOps(R, mon, last, kn, tm);
+  const { ops, dlg, dx } = buildOps(R, mon, last, kn, tm);
+  if (daysOnly) return { mon, last, days: await pushDays(db, site, dx, mon, write) };
   const list = await buildVa(mon, last, log), nw = ops.w[mon].rows.reduce((s: number, r: any) => s + r[4], 0), rep: string[] = [];
-  const time: Obj[] = [], no: Obj[] = [], ex: Obj[] = [];
+  const time: Obj[] = [], no: Obj[] = [], ex: Obj[] = []; let days: Obj | null = null;
   P.forEach((p: Obj) => { const v = (T.nr[`${mon}~${p.id}`] || {}).va; if (!v) return; if (v.t) time.push({ nm: p.name, ...v.t }); (v.no || []).forEach((x: Obj) => no.push({ nm: p.name, ...x })); (v.ex || []).forEach((x: Obj) => ex.push({ nm: p.name, ...x })); });
   if (nw < b0.n * 0.97) log.push(`НЕ ЗАПИСАНЫ звонки: собрано ${nw}, на сайте уже ${b0.n}`);
-  else { rot("so"); rep.push(await site.ops(ops, { write })); }
+  else {
+    try { days = await pushDays(db, site, dx, mon, write); } catch (e) { log.push("ВНИМАНИЕ: " + (e instanceof ApiError ? e.message : "разбор по дням не записан")); }
+    rot("so"); rep.push(await site.ops(ops, { write }));
+  }
   if (list) {
     if (list.length < b0.rn * 0.9) log.push(`НЕ ЗАПИСАНЫ вторые стулья: собрано ${list.length}, на сайте уже ${b0.rn}`);
     else { rot("sv"); rep.push(await site.va({ mon, from: mon, to: last, u: ops.u + "/chairs/", list, time, no, ex }, { write })); }
   }
   // старые свёртки дней больше не нужны
-  if (write) await db.from("va_raw").delete().lt("day", add(kzToday(), -KEEP));
+  if (write) {
+    const lim = add(kzToday(), -KEEP);
+    await db.from("va_raw").delete().lt("day", lim);
+    const { data: od } = await db.from("docs").select("path").like("path", "tmod/%");
+    const del = (od || []).map((d: Obj) => d.path).filter((p: string) => p.split("~")[1] < lim);
+    if (del.length) await db.from("docs").delete().in("path", del);
+  }
   rot("sd"); rep.push(await site.days({ mon, days: dlg }, { write })); rot("");
   if (write) rep.filter((s) => !/^записано/.test(s)).forEach((s) => log.push("ВНИМАНИЕ: " + s.split("\n")[0]));
   const lost = [...new Set(rep.join("\n").split("\n").filter((s) => /^не нашёл за|НЕ НАШЁЛ/.test(s)))];
   const a = write ? count(makeSite(db, await readDocs(db, mon)).TM as Obj, mon) : null;
-  return { mon, last, log, lost, was: b0, now: a, got: { n: nw, kr: ops.kr.length, rn: list?.length ?? 0, dl: Object.values(dlg).reduce((s: number, d: any) => s + Object.values(d).reduce((q: number, z: any) => q + z.dlg, 0), 0) } };
+  return { mon, last, log, lost, days, was: b0, now: a, got: { n: nw, kr: ops.kr.length, rn: list?.length ?? 0, dl: Object.values(dlg).reduce((s: number, d: any) => s + Object.values(d).reduce((q: number, z: any) => q + z.dlg, 0), 0) } };
 }
 
 // Месяц: те же правила, что у недели (tmOpsImport), только период — с 1-го числа. Время на звонок API не отдаёт.
@@ -309,6 +353,7 @@ Deno.serve(async (req: Request) => {
     let out: Obj;
     if (q.action === "day" && DAY.test(day)) out = await pullDay(db, day);
     else if (q.action === "week" && DAY.test(mon) && new Date(mon + "T00:00:00Z").getUTCDay() === 1) out = await pushWeek(db, mon, q.write === true);
+    else if (q.action === "days" && DAY.test(mon) && new Date(mon + "T00:00:00Z").getUTCDay() === 1) out = await pushWeek(db, mon, q.write === true, true);
     else if (q.action === "month" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) out = await pushMonth(db, m, q.write === true);
     else return json({ error: "Нужны action и дата" }, 400);
     await db.from("va_log").insert({ req: q, res: out });
