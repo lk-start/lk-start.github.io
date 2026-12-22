@@ -94,15 +94,19 @@ function tmIsM(per){ return String(per).length===7; }
 
 function tmIsD(per){ return String(per).length===11; }
 
+function tmIsR(per){ return String(per).length===21; }
+
+function tmIsP(per){ return tmIsM(per) || tmIsR(per); }
+
 function tmMAdd(m, n){ var d = tmD(m+'-01'); d.setUTCMonth(d.getUTCMonth()+n); return tmS(d).slice(0, 7); }
 
 function tmPerA(per){ return tmIsM(per) ? per+'-01' : String(per).slice(0, 10); }
 
-function tmPerB(per){ return tmIsM(per) ? tmAdd(tmMAdd(per, 1)+'-01', -1) : tmIsD(per) ? per.slice(0, 10) : tmAdd(per, 6); }
+function tmPerB(per){ return tmIsM(per) ? tmAdd(tmMAdd(per, 1)+'-01', -1) : tmIsD(per) ? per.slice(0, 10) : tmIsR(per) ? per.slice(11) : tmAdd(per, 6); }
 
 function tmPerIn(per, d){ return d>=tmPerA(per) && d<=tmPerB(per); }
 
-function tmPerWeeks(per){ if(tmIsD(per)) return [tmMon(tmPerA(per))]; if(!tmIsM(per)) return [per]; var o = [], b = tmPerB(per); for(var w = tmMon(tmPerA(per)); w<=b; w = tmAdd(w, 7)) o.push(w); return o; }
+function tmPerWeeks(per){ if(tmIsD(per)) return [tmMon(tmPerA(per))]; if(!tmIsP(per)) return [per]; var o = [], b = tmPerB(per); for(var w = tmMon(tmPerA(per)); w<=b; w = tmAdd(w, 7)) o.push(w); return o; }
 
 function tmFmtSum(x){ return String(x).replace('.', ','); }
 
@@ -185,7 +189,7 @@ window.tmVaImport = function(x, opt){ opt = opt || {}; if(!tmAdmin()) return Pro
     .then(function(){ var ch = {}; Q.forEach(function(p){ var k = x.mon+'~'+p.id; ch[k] = TM.nr[k] ? clone(TM.nr[k]) : {mon:x.mon, pid:p.id}; ch[k].va = out[p.id]; }); return nrSaveDocs(ch); })
     .then(function(n){ S.ui.tmWeek = x.mon; S.ui.tmPer = null; render(); return 'записано, человек: '+P.length+(out.none.rn ? ', без тренера записей: '+out.none.rn : '')+'\n'+rep.join('\n'); }); };
 
-function opDocs(per){ if(per && tmIsM(per)) return Object.keys(TM.om).filter(function(k){ return k.split('~')[1]===per; }).map(function(k){ return TM.om[k]; }); return Object.keys(TM.op).map(function(k){ return TM.op[k]; }); }
+function opDocs(per){ if(per && tmIsR(per)){ var rg = opRng(tmDept(), per); return rg ? [rg] : []; } if(per && tmIsM(per)) return Object.keys(TM.om).filter(function(k){ return k.split('~')[1]===per; }).map(function(k){ return TM.om[k]; }); return Object.keys(TM.op).map(function(k){ return TM.op[k]; }); }
 
 function opWho(op, dept, nm, mon){ if(nm && nm[op]) return {id:nm[op]}; var cut = {'софт':1,'плюс':1,'хард':1,'бп':1,'ру':1,'кз':1,'стажер':1}; var t = tmNorm(op).split(' '); while(t.length>2 && cut[t[t.length-1]]) t.pop(); var a = t.join(' '), b = t.slice().sort().join(' ');
   var L = Object.keys(TM.emp).map(function(k){ var n = tmNorm(TM.emp[k].name); return {id:k, n:n, q:n.split(' ').sort().join(' '), d:TM.emp[k].dept||'vz', w:(TM.emp[k].status||'Работает')!=='Уволен'}; }).filter(function(e){ return e.q===b; });
