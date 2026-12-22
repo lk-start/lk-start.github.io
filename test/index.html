@@ -1070,7 +1070,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22b7';
+var BUILD = '2026-12-22b8';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6508,7 +6508,7 @@ function opOwn(d, mon){ var me = tmMe(), o = {}; if(!me) return o; if(!tmIsW(mon
 function opFind(nm){ var t = tmNorm(nm); return tmNorm(f('op-q')).split(' ').every(function(w){ return t.indexOf(w)>=0; }); }
 function opBar(sw, d, mon){ return '<div class="op-tb"><div class="op-sr"><input id="op-q" class="input" data-keep type="search" data-live="tm" aria-label="Поиск сотрудника" placeholder="Поиск по фамилии" value="'+esc(f('op-q', ''))+'">'+sw+'</div>'+opFltBar(d, mon)+'</div>'; }
 /* фильтр по отделам (19.12): можно выбрать несколько; в КЦ проект один, поэтому там делим по бренду */
-function opFltAll(d, mon){ var pr = {}, br = {}; opIds(d, mon).forEach(function(id){ var h = opHit(id, mon); if(!(tmIsD(mon) ? (h.e.d||{})[tmPerA(mon)] : opRows(h, mon).length) && !opCrs(h.e.cr, mon).length) return; var e = tmEmp(id)||{}; pr[e.project||''] = 1; br[tmBrName(id)||''] = 1; });
+function opFltAll(d, mon){ var pr = {}, br = {}; opIds(d, mon).forEach(function(id){ var h = opHit(id, mon); if(!(tmIsD(mon) ? (h.e.d||{})[tmPerA(mon)] || ((OD[d+'~'+tmPerA(mon)]||{}).e||{})[id] : opRows(h, mon).length) && !opCrs(h.e.cr, mon).length) return; var e = tmEmp(id)||{}; pr[e.project||''] = 1; br[tmBrName(id)||''] = 1; });
   var ord = function(o, pat){ return Object.keys(o).sort(function(a, b){ var q = function(v){ var i = pat.indexOf(v); return v==='' ? 999 : i<0 ? 99 : i; }; return q(a)-q(b) || (a<b ? -1 : 1); }); };
   var P = Object.keys(pr).filter(Boolean).length>1; return {by:P ? 'p' : 'b', k:P ? ord(pr, tmProjects(d)) : ord(br, ['Алем','К24'])}; }
 function opFltOn(d, mon){ var F = opFltAll(d, mon), o = (S.ui.opF||{})[d]||{}, on = F.k.filter(function(k){ return o[k]; }); return {by:F.by, k:F.k, on:on, hit:function(id){ return !on.length || on.indexOf(F.by==='p' ? ((tmEmp(id)||{}).project||'') : (tmBrName(id)||''))>=0; }}; }
@@ -6528,7 +6528,7 @@ function opView(){ var full = tmNavFull(), d = tmDept(), mon = tmPer(), isM = tm
   if(!wk) return head+'<section class="card"><p class="muted" style="margin:0">За '+(isM ? 'этот месяц' : 'эту неделю')+' оценки звонков не загружены.</p></section>';
   return head+(tab==='crit' ? opCritView(d, mon, full) : tab==='chk' ? opChkView(d, mon, full) : opEmpView(d, mon, full)); }
 /* день: с 22.12 «Сотрудники» — та же таблица, что у недели (opEmpView), сравнение — со своей неделей */
-function opDayView(d, per, full, tabs, tab){ var D = tmPerA(per), w = tmMon(D), any = opDocs().some(function(x){ return Object.keys(x.e||{}).some(function(id){ return (x.e[id].d||{})[D]; }); }), at = (opWks()[w]||{}).at;
+function opDayView(d, per, full, tabs, tab){ var D = tmPerA(per), w = tmMon(D), od = opDayDoc(d, D)||{}, any = Object.keys(od.e||{}).length || opDocs().some(function(x){ return Object.keys(x.e||{}).some(function(id){ return (x.e[id].d||{})[D]; }); }), at = (opWks()[w]||{}).at || od.at;
   var head = tmHead('Оценка звонков · '+tmDeptName(d), 'Звонки за '+tmDayT(D)+(any && at ? ' · обновлено '+tmFT(at) : ''), tmPerPick())+tmSub('ops', tabs, tab);
   if(tab==='chk') return head+opDayChk(d, per, full); if(!any) return head+'<section class="card"><p class="muted" style="margin:0">'+(D>tmToday() ? 'День ещё не наступил.' : 'За этот день звонков в анализаторе нет или они ещё не загружены.')+'</p></section>';
   return head+(tab==='crit' ? opCritView(d, per, full) : opEmpView(d, per, full)); }
