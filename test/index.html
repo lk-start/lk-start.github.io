@@ -1070,7 +1070,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-22c4';
+var BUILD = '2026-12-22c5';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5045,6 +5045,8 @@ function tmSetRot(){ var dirs = tmDirs(); var ts = tmTests(); var topts = Object
 /* ---------- Сотрудники ---------- */
 /* «Требует внимания»: сверка списка с графиком (970/1007) и выгрузкой 145 (решение 14.12) */
 function tmGraphProj(dep){ var s = tmNorm(dep); return /hard|хард/.test(s) ? 'Hard' : /(^| )бп( |$)/.test(s) ? 'БП' : /софт ?\+|софт плюс|софт  ?плюс/.test(String(dep||'').toLowerCase()) ? 'Софт+' : /софт/.test(s) ? 'Софт' : ''; }
+/* «Работает» (22.12): в мете «Уволен» и у тех, кого перевели на новую учётку, кто болеет или в отпуске. Отметка живёт 14 дней и только для этой учётки: сменится ID — проверяем заново */
+function tmMbOk(e){ var o = e.mbOk; return !!o && o.mid===String(e.mid||'') && tmToday()<tmAdd(o.d, 14); }
 function tmEmpIssues(d){ var all = tmEmpsOf(d); var work = all.filter(function(e){ return (e.status||'Работает')==='Работает'; }); var out = [];
   var nk = function(n){ return tmNorm(n).split(' ').slice(0, 2).sort().join(' '); };
   var g = {}; all.forEach(function(e){ var k = nk(e.name); (g[k] = g[k] || []).push(e); }); Object.keys(g).forEach(function(k){ if(g[k].length > 1) out.push({kind:'dup', s:'записан дважды', ids:g[k].map(function(e){ return e.id; }), txt:'Записан дважды: '+g[k].map(function(e){ return e.name+' ('+[e.project||'без проекта', e.cat||'без категории', e.status||'Работает'].join(', ')+')'; }).join(' и ')}); });
@@ -5053,14 +5055,14 @@ function tmEmpIssues(d){ var all = tmEmpsOf(d); var work = all.filter(function(e
     work.forEach(function(e){ var rr = byK[nk(e.name)]; if(!rr || !e.project) return; var gp = rr.map(function(r){ return tmGraphProj(r.dept); }).filter(Boolean); if(!gp.length || gp.indexOf(e.project)>=0) return; var pk = rr.map(function(r){ return r.dept; }).join(' / ')+'|'+e.project; if(e.projOk===pk) return; /* «На сайте верно» (решение 14.12): график устарел — скрываем, пока не поменяется график или проект */ out.push({kind:'proj', s:'на сайте '+e.project+', в графике '+rr.map(function(r){ return r.dept; }).join(' / '), ids:[e.id], v:gp[0], key:pk, txt:e.name+': на сайте '+e.project+', в графике '+rr.map(function(r){ return r.dept; }).join(' / ')}); }); }
   var ad = {}; tmAdList(d, mon).forEach(function(a){ ad[a.emp] = 1; }); var wd = tmWeekDays(mon).slice(0, 5);
   if(sch) work.forEach(function(e){ if(ad[e.id] || /стаж/i.test(e.cat||'') || e.cat==='Резерв') return; var on = wd.some(function(dt){ var s = plEmpShift(e.id, dt); return s && !s.off; }); if(!on) out.push({kind:'noshift', s:'нет смен в графике на '+tmDM(wd[0])+'–'+tmDM(wd[4]), ids:[e.id], txt:e.name+' ('+(e.cat||'—')+'): нет смен в графике на неделю '+tmDM(wd[0])+'–'+tmDM(wd[4])}); });
-  var st = TM.imp['mbstat-'+d]; if(st && st.fired) st.fired.forEach(function(id){ var e = TM.emp[id]; if(e && (e.status||'Работает')==='Работает') out.push({kind:'fired', s:'в мете статус «Уволен» — уволен, на больничном или в отпуске, уточните', ids:[id], txt:e.name+': в выгрузке «Выполнение плана» ('+tmDMY(new Date(st.at).toISOString().slice(0,10))+') статус «Уволен» — уволен, на больничном или в отпуске, уточните'}); });
+  var st = TM.imp['mbstat-'+d]; if(st && st.fired) st.fired.forEach(function(id){ var e = TM.emp[id]; if(e && (e.status||'Работает')==='Работает' && !tmMbOk(e)) out.push({kind:'fired', s:'в мете статус «Уволен» — уволен, переведён, на больничном или в отпуске, уточните', ids:[id], txt:e.name+': в выгрузке «Выполнение плана» ('+tmDMY(new Date(st.at).toISOString().slice(0,10))+') статус «Уволен» — уволен, переведён, на больничном или в отпуске, уточните'}); });
   return out; }
 /* по человеку одна строка, даже если замечаний несколько (21.12); так же считает «Сводка» */
 function tmEmpIssP(L){ var ord = ['fired','dup','proj','empty','noshift'], by = {}, out = []; L.slice().sort(function(a,b){ return ord.indexOf(a.kind) - ord.indexOf(b.kind); }).forEach(function(x, i){ var k = x.kind==='dup' ? 'dup'+i : x.ids[0]; if(!by[k]){ by[k] = {ids:x.ids, L:[]}; out.push(by[k]); } by[k].L.push(x); }); return out; }
 function tmEmpIssuesCard(d, can){ var P = tmEmpIssP(tmEmpIssues(d)); if(!P.length) return '';
   var lb = function(act, id, t, ex){ return '<button type="button" class="linkbtn" data-act="'+act+'" data-id="'+esc(id)+'"'+(ex||'')+'>'+esc(t)+'</button>'; };
   var btn = function(p){ if(!can) return ''; var id = p.ids[0]; if(S.ui.tmFire===id && p.L.some(function(x){ return x.kind==='fired'; })) return /* подтверждение (решение 18.12) */ '<span class="small"><b>Точно уволен?</b> Уйдёт из группы недели.</span><button class="btn sm danger" type="button" data-act="tm-e-fire" data-yes="1" data-id="'+esc(id)+'">Да, уволен</button><button class="btn sm" type="button" data-act="tm-e-fire-no">Отмена</button>';
-    return p.L.map(function(x){ return x.kind==='fired' ? lb('tm-e-fire', id, 'Пометить уволенным') : x.kind==='proj' ? lb('tm-e-projok', id, 'На сайте верно', ' data-v="'+esc(x.key)+'" title="Проект на сайте правильный, устарел график — убрать из списка"')+lb('tm-e-proj', id, 'Поставить '+x.v, ' data-v="'+esc(x.v)+'"') : ''; }).join('')+p.ids.map(function(i){ return lb('tm-e-ed', i, p.ids.length>1 ? 'Изменить: '+[(tmEmp(i)||{}).project, (tmEmp(i)||{}).cat].filter(Boolean).join(', ') : 'Изменить'); }).join(''); };
+    return p.L.map(function(x){ return x.kind==='fired' ? lb('tm-e-mbok', id, 'Работает', ' title="Человек работает: перевели, болеет или в отпуске. Уберём из списка на 2 недели"')+lb('tm-e-fire', id, 'Пометить уволенным') : x.kind==='proj' ? lb('tm-e-projok', id, 'На сайте верно', ' data-v="'+esc(x.key)+'" title="Проект на сайте правильный, устарел график — убрать из списка"')+lb('tm-e-proj', id, 'Поставить '+x.v, ' data-v="'+esc(x.v)+'"') : ''; }).join('')+p.ids.map(function(i){ return lb('tm-e-ed', i, p.ids.length>1 ? 'Изменить: '+[(tmEmp(i)||{}).project, (tmEmp(i)||{}).cat].filter(Boolean).join(', ') : 'Изменить'); }).join(''); };
   return '<section class="card ep-q"><details data-keep-open="emp-issues"'+(P.length<=8?' open':'')+'><summary><b>Требует внимания · '+P.length+'</b></summary>'+
     P.map(function(p){ return '<div class="ep-i"><div><b>'+esc(tmEName(p.ids[0]))+'</b><span class="small muted">'+p.L.map(function(x){ return esc(x.s); }).join('; ')+'</span></div><div class="ep-b">'+btn(p)+'</div></div>'; }).join('')+'</details></section>'; }
 /* рост за неделю: % на старте и сейчас, дельта в п.п. */
@@ -5309,6 +5311,7 @@ var TMA2 = {
   'tm-e-ed': function(el){ S.ui.tmEEd = el.dataset.id; tmClr('te-'+el.dataset.id+'-'); render(); var x = document.getElementById('te-form'); if(x) x.scrollIntoView({block:'nearest'}); },
   'te-cat': function(el){ S.form['te-fc'] = el.dataset.v||''; render(); },
   'tm-e-cancel': function(){ S.ui.tmEEd = null; render(); },
+  'tm-e-mbok': function(el){ var id = el.dataset.id, e = TM.emp[id]; if(!e) return; tmPatch('tmemp/'+id, {mbOk:{mid:String(e.mid||''), d:tmToday()}}).then(function(){ toast('Отмечено: работает. Если статус в мете не сменится, напомним '+tmDM(tmAdd(tmToday(), 14))); render(); }); },
   'tm-e-projok': function(el){ var id = el.dataset.id; if(!TM.emp[id]) return; tmPatch('tmemp/'+id, {projOk:el.dataset.v}).then(function(){ toast('Отмечено: на сайте верно'); render(); }); },
   'tm-e-proj': function(el){ var id = el.dataset.id, v = el.dataset.v; if(!TM.emp[id] || !v) return; tmBackup('tmemp/'+id).then(function(){ return tmPatch('tmemp/'+id, {project:v}); }).then(function(){ toast('Проект: '+v); render(); }); },
   'tm-e-fire-no': function(){ S.ui.tmFire = null; render(); },
