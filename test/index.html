@@ -1109,7 +1109,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-23k2';
+var BUILD = '2026-12-23k3';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6490,8 +6490,8 @@ function dbNotes(r, T, full){ var o = [], add = function(w, t){ o.push({w:w, t:t
 /* часы для дашборда: неделя, где у человека не было ни группы, ни 2С, ни записей, в норму не идёт (он тогда не был ответственным); у тех, кто уже не ответственный и в Плутосе не считается, часов не показываем */
 function dbCalc(p, per){ var c = nrCalc(p, per), cut = 0, rec = false; if(c.need==null) return c; tmPerWeeks(per).forEach(function(w){ var doc = TM.nr[w+'~'+p.id]; if(!doc || !doc.pl) return; var v = doc.va && (doc.va.m||[]).length; if(v) rec = true; if(nrAct(p, w)) return; var x = nrCalc(p, w); cut += (x.need||0)*(tmIsW(per) ? 1 : tmPerShare(w, per)); });
   var o = Object.assign({}, c, {need:Math.max(0, c.need-cut)}); if(p.end!=null && !c.c2){ o.c2 = null; o.need = 0; } o.noPl = rec && !c.c2; return o; }
-/* записи сегодняшних встреч анализатор ещё разбирает, поэтому «с записью» считаем по вчерашний день */
-function dbRec(p, per, a){ if(!dbGoing(per)) return a; var t = tmToday(), A = tmPerA(per); if(tmIsD(per) || A>=t) return Object.assign({}, a, {k:0, rn:0}); var c = nrCalc(p, tmPerKey(A, tmAdd(t, -1))), k = c.recK||0; return Object.assign({}, a, {k:k, rn:k ? Math.min(c.recN||0, k) : 0}); }
+/* записи сегодняшних встреч анализатор ещё разбирает, поэтому «с записью» и часы записей считаем по вчерашний день */
+function dbRec(p, per, a){ if(!dbGoing(per)) return a; var t = tmToday(), A = tmPerA(per); if(tmIsD(per) || A>=t) return Object.assign({}, a, {k:0, rn:0, rm:0, lm:0}); var q = tmPerKey(A, tmAdd(t, -1)), c = nrCalc(p, q), k = c.recK||0, h = rzHr(vaPer(q, p.id), c, q, p.id); return Object.assign({}, a, {k:k, rn:k ? Math.min(c.recN||0, k) : 0, rm:h.rm, lm:h.lm}); }
 function dbRows(per){ var was = rzPrev(per), T = dbTempo(per), X = dbCross(per); var L = nrShown(per, 'vaAll').filter(function(p){ return p.h!=null; }).map(function(p){ var a = dbRec(p, per, rzOne(p, per)); return {p:p, a:a, b:rzOne(p, was), c:dbCalc(p, per), g:X ? [] : a.g}; }).filter(function(r){ return r.a.k || r.a.s.n || r.g.length || r.c.need>0 || r.c.c2>0; });
   L.forEach(function(r){ r.n = dbNotes(r, T); r.w = r.n.reduce(function(s, x){ return s+x.w; }, 0); r.nm = r.p.name.split(' ')[0]; }); return L.sort(function(x, y){ return (y.w-x.w) || (x.p.name<y.p.name ? -1 : 1); }); }
 function dbUc(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
