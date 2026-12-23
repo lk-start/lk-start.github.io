@@ -1071,7 +1071,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-23b1';
+var BUILD = '2026-12-23c1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7554,6 +7554,41 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
       res.forEach(function(x){ var s = x.en.s; s.from = tmHm(x.t); s.to = tmHm(x.b % 1440);
         if(x.en.n > 1){ s.rep = false; s.blk = x.en.n; s.note = (s.note ? s.note+'; ' : '')+'повтор — одним блоком '+x.en.n+' ч'; x.en.extra.forEach(function(o){ o.drop = true; }); } }); });
     slots = slots.filter(function(s){ return !s.drop; }); })();
+  /* 4б) решение 23.12: норму делим ровно по дням (25 ч → 5 в день). Раскладка по часу с перерывами теряет место, поэтому день, где меньше нормы/5,
+     раскладываем заново блоками с ещё одним часом: сначала переносим час из дня, где больше нормы/5, иначе добавляем, если недельная норма не закрыта.
+     Только свои люди ниже 100%; дни с практикой/ротацией не трогаем (их время не закреплено). Недельные часы сверх нормы не растут */
+  (function(){ var act = function(pid, dt){ return slots.filter(function(s){ return !s.cancel && s.resp===pid && (!dt || s.date===dt); }); };
+    var hOf = function(list){ return list.reduce(function(a, s){ return a + plLen(s, L) / 60; }, 0); }; var one = L / 60;
+    var lay = function(pid, dt, ents){ var r = RD[pid][dt]; var win = null; var prep = ents.map(function(en){ return {en:en, e:ED[en.emp] && ED[en.emp][dt], oth:slots.filter(function(o){ return !o.cancel && o.emp===en.emp && o.date===dt && o.resp!==pid; }).map(function(o){ var a = tmMin(o.from); return [a, a + plLen(o, L)]; })}; });
+      if(prep.some(function(x){ return !x.e; })) return null;
+      var rec = function(left, put, res){ if(win) return; if(!left.length){ win = res; return; }
+        left.forEach(function(x, i){ if(win) return; var len = x.en.n * L;
+          for(var t = Math.max(r.start, x.e.from); t + len <= Math.min(r.to, x.e.to); t += 5){ var b = t + len;
+            if(r.busy.concat(x.e.busy).some(function(q){ return plOver(t, b, q[0], q[1]); })) continue;
+            if(put.concat(x.oth).some(function(q){ return plOver(t - PL_GAP, b + PL_GAP, q[0], q[1]); })) continue; if(!plWinOk(r.win, put.concat([[t, b]]))) continue;
+            rec(left.slice(0, i).concat(left.slice(i+1)), put.concat([[t, b]]), res.concat([{en:x.en, t:t, b:b}])); break; } }); };
+      rec(prep, [], []); return win; };
+    Object.keys(people).forEach(function(pid){ var p = people[pid]; if(p.dept!==d || p.active===false) return; var norm = tmNormOf(p, wk), adW = adSum(pid), minH = norm / 5; if(!norm || adW >= norm) return;
+      var pool = cand.filter(function(c){ return c.resp===pid; }); var wkH = function(c){ return hOf(slots.filter(function(s){ return !s.cancel && s.emp===c.emp; })); }; var dayH = function(dt){ return hOf(act(pid, dt)) + adDay(pid, dt); };
+      for(var g = 0; g < 25; g++){ var done = false;
+        var low = days.filter(function(dt){ var r = RD[pid][dt]; return r && !r.full && !r.adH && dayH(dt) + one <= minH + 0.01; }).sort(function(a, b){ return dayH(a) - dayH(b); });
+        for(var i = 0; i < low.length && !done; i++){ var dt = low[i]; var don = null;
+          if(hOf(act(pid)) + adW + one > norm + 0.01){ /* недельная норма закрыта — нужен день-донор */
+            days.filter(function(x){ return x!==dt && dayH(x) - one >= minH - 0.01; }).sort(function(a, b){ return dayH(b) - dayH(a); }).some(function(x){
+              var l = act(pid, x).filter(function(s){ if(s.keep) return false; var c = pool.filter(function(q){ return q.emp===s.emp; })[0]; if(!c) return false; if(plLen(s, L) > L) return true;
+                var n = slots.filter(function(o){ return !o.cancel && o.emp===s.emp; }).length; return n > Math.min(c.need, c.morning ? 3 : 1); }).sort(function(a, b){ return plLen(b, L) - plLen(a, L); });
+              don = l[0] || null; return !!don; }); if(!don) continue; }
+          var cur = {}; act(pid, dt).forEach(function(s){ cur[s.emp] = (cur[s.emp]||0) + Math.round(plLen(s, L) / L); });
+          var opts = pool.filter(function(c){ return ED[c.emp] && ED[c.emp][dt] && (cur[c.emp]||0) < 3; }).sort(function(a, b){ return (wkH(a) - wkH(b)) || (a.pct - b.pct); });
+          for(var j = 0; j < opts.length && !done; j++){ var c = opts[j]; var ents = Object.keys(cur).map(function(e){ return {emp:e, n:cur[e] + (e===c.emp ? 1 : 0)}; }); if(!cur[c.emp]) ents.push({emp:c.emp, n:1});
+            var res = lay(pid, dt, ents); if(!res) continue; var old = act(pid, dt); slots = slots.filter(function(s){ return old.indexOf(s)<0; });
+            res.forEach(function(x){ var s = old.filter(function(o){ return o.emp===x.en.emp; })[0] || {id:uid('d'), date:dt, resp:pid, emp:x.en.emp, auto:true, fill:true}; s.from = tmHm(x.t); s.to = tmHm(x.b % 1440); delete s.rep; delete s.blk; s.note = '';
+              if(x.en.n > 1){ s.rep = false; s.blk = x.en.n; s.note = 'повтор — одним блоком '+x.en.n+' ч'; } slots.push(s); });
+            if(don){ var dn = Math.round(plLen(don, L) / L) - 1; if(dn < 1) slots = slots.filter(function(s){ return s!==don; }); else { don.to = tmHm((tmMin(don.from) + dn * L) % 1440); if(dn > 1){ don.blk = dn; don.note = 'повтор — одним блоком '+dn+' ч'; } else { delete don.blk; don.note = ''; } } }
+            nomerge = nomerge.filter(function(q){ return !(q.resp===pid && q.date===dt); }); done = true; } }
+        if(!done) break; } });
+    dshort = dshort.map(function(x){ x.h = hOf(act(x.pid, x.dt)) + adDay(x.pid, x.dt); return x; }).filter(function(x){ return x.h < x.min; });
+    short = short.map(function(x){ x.h = hOf(act(x.pid)) + adSum(x.pid); return x; }).filter(function(x){ return x.h < x.norm; }); })();
   var spr = plSpread(d, slots, fromDt); /* 5) не ставить подряд одного человека (16.12); после склейки повторов остаются только дни, где блок не уложился */
   return {kind:'draft', dept:d, mon:mon, slots:slots.concat(keptAll.filter(function(s){ return s.cancel; })), miss:miss, short:short, dshort:dshort, stuck:spr.stuck, nomerge:nomerge, at:Date.now(), fromDt:fromDt || ''}; }
 /* ---------- экран черновика ---------- */
