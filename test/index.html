@@ -1129,7 +1129,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-25c4';
+var BUILD = '2026-12-25d1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6269,13 +6269,15 @@ function nrHtmlToText(html){ var doc = new DOMParser().parseFromString(html, 'te
   return Array.prototype.map.call(tr, function(r){ return Array.prototype.map.call(r.children, function(c){ return String(c.textContent||'').replace(/\s+/g, ' ').trim(); }).join('\t'); }).join('\n'); }
 function nrWho(name, P){ var n = tmNorm(name); if(!n) return null; var hit = P.filter(function(p){ return String(p.pl||'').split(/[;\n]/).map(tmNorm).indexOf(n)>=0; })[0] || P.filter(function(p){ return tmNorm(p.name)===n; })[0]; if(hit) return {id:hit.id};
   var b = n.split(' '); var c = P.filter(function(p){ var a = tmNorm(p.name).split(' '); return a[0]===b[0] && a[1] && b[1] && a[1].slice(0, 3)===b[1].slice(0, 3); }); return c.length===1 ? {id:c[0].id, near:true} : null; }
-function nrParse(text){ var P = nrPeople().filter(function(p){ return p.h!=null; }); var recs = [];
+/* кто больше не ответственный: занятия Плутоса считаются по последнюю неделю, где он ещё работал с людьми (25.12: загрузка стирала их строки) */
+function nrGone(m){ return nrPeople(m).filter(function(p){ return p.h!=null && p.end!=null && m<=p.end; }); }
+function nrParse(text){ var P = nrPeople().filter(function(p){ return p.h!=null; }); var gone = {}; var recs = [];
   String(text||'').replace(/\r/g, '').split('\n').forEach(function(l){ var c = l.split('\t'); if(/^\s*"?#?\d+"?\s*$/.test(c[0]||'') && nrDate(c[1])) recs.push(l); else if(recs.length && l.trim() && !/^\s*#\t/.test(l)) recs[recs.length-1] += ' '+l; });
   var out = {rows:{}, skip:{}, unk:{}, near:{}, bad:[], n:recs.length, dup:0};
   recs.forEach(function(l){ var c = l.split('\t').map(function(x){ return x.trim(); }); var n = c[0].replace(/\D/g, ''); var a = nrDate(c[1]), b = nrDate(c[2]); var k = NR_KIND[tmNorm(c[3])];
     if(!k){ out.skip[c[3]||'без вида'] = (out.skip[c[3]||'без вида']||0)+1; return; }
     if(!b){ out.bad.push('#'+n+': нет времени окончания'); return; } var t = b.m+(tmD(b.d)-tmD(a.d))/60000; if(t<=a.m || t-a.m>1440){ out.bad.push('#'+n+' · '+c[4]+' '+tmDM(a.d)+': проверьте время '+tmHm(a.m)+'–'+tmHm(b.m)); return; }
-    if(out.rows[n]) out.dup++; var w = nrWho(c[4], P); if(w && w.near) out.near[c[4]] = w.id; if(!w) out.unk[c[4]||'без имени'] = (out.unk[c[4]||'без имени']||0)+1;
+    if(out.rows[n]) out.dup++; var m = tmMon(a.d); var w = nrWho(c[4], P.concat(gone[m] || (gone[m] = nrGone(m)))); if(w && w.near) out.near[c[4]] = w.id; if(!w) out.unk[c[4]||'без имени'] = (out.unk[c[4]||'без имени']||0)+1;
     out.rows[n] = {who:w ? w.id : null, nm:c[4]||'без имени', r:{d:a.d, f:a.m, t:t, k:k, h:(c[6]||'').length>2?1:0, p:(c[7]||'').length>2?1:0, c:(c[5]||'').length>=40?1:0}}; });
   return out; }
 function nrAliasId(nm){ return 'nra-'+tmNorm(nm).replace(/ /g, '_'); }
@@ -6345,7 +6347,7 @@ var NRA = {
     Object.keys(TM.nr).forEach(function(k){ ns.forEach(function(n){ if(((TM.nr[k]||{}).rows||{})[n]) delete get(k).rows[n]; }); });
     var last = {}; ns.forEach(function(n){ var r = x.rows[n]; var m = tmMon(r.r.d); var e = r.r.d+' '+tmHm(Math.min(r.r.t, 1439)); if(!last[m] || e>last[m]) last[m] = e; var id = r.who || al[r.nm]; if(id) get(m+'~'+id).rows[n] = r.r; });
     /* отметка «Плутос внесён» ставится всем: у кого занятий нет, там честный ноль */
-    Object.keys(last).forEach(function(m){ var l = nrLast(m); if(l>last[m]) last[m] = l; nrPeople().filter(function(p){ return p.h!=null; }).forEach(function(p){ var d = get(m+'~'+p.id); d.pl = Date.now(); d.last = last[m]; }); });
+    Object.keys(last).forEach(function(m){ var l = nrLast(m); if(l>last[m]) last[m] = l; nrPeople().filter(function(p){ return p.h!=null; }).concat(nrGone(m)).forEach(function(p){ var d = get(m+'~'+p.id); d.pl = Date.now(); d.last = last[m]; }); });
     var pr = Promise.resolve(); if(Object.keys(al).length){ var st = clone((TM.set||{}).norms || {}); st.people = st.people || {}; Object.keys(al).forEach(function(nm){ var o = st.people[al[nm]] = st.people[al[nm]] || {}; o.pl = [o.pl, nm].filter(Boolean).join('; '); }); pr = nrSaveSet(st); }
     pr.then(function(){ return nrSaveDocs(ch); }).then(function(){ S.ui.nrPrev = null; tmClr('nr-paste'); tmClr('nra-'); S.ui.tmWeek = Object.keys(last).sort().pop(); S.ui.tmPer = null; S.ui.tmSub_nr = 'fact'; toast('Плутос записан: занятий '+ns.filter(function(n){ return x.rows[n].who || al[x.rows[n].nm]; }).length); render(); }, function(){}); },
   'nr-save': function(){ if(S.ui.nrBusy) return; var mon = tmWeek(); var ch = {}, bad = [];
