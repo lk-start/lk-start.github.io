@@ -1129,7 +1129,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-25d1';
+var BUILD = '2026-12-25e1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6386,8 +6386,10 @@ var VA = {}, VA_BUSY = {};
 function vaNew(cl){ return !!cl && (cl.b||[]).length<=12; }
 /* 22.12: записи, которые администратор отметил «не считать» (дубль той же встречи, чужая загрузка): tmset/vaoff {off:{код записи:{d, by, at}}}. С to — запись засчитана другому ответственному: её при загрузке кладёт к нему tmVaImport вместе с текстом разбора (m.fr — у кого она в анализаторе), потому что чужих записей ответственный не видит. Лежат отдельно от загружаемых данных, поэтому загрузки отметку не стирают. Из оценки и из числа записей уходят, в списке остаются бледными */
 function vaOffs(){ return ((TM.set||{}).vaoff||{}).off || {}; }
+/* с 23.12.2026 Плутос хранит сотрудников занятия в отдельной таблице, и анализатор их не видит: занятие без имени он не может сопоставить с записью и пишет «без записи», а саму запись — «нет тренинга». Такие занятия и записи того же дня не считаем, пока анализатор снова не пришлёт имена */
+function vaBlind(x){ var B = {}, no = x.no||[]; no.forEach(function(n){ if(!n.w) B[vaPl(n).d] = 1; }); return {no:no.filter(function(n){ return !!n.w; }), ex:(x.ex||[]).filter(function(n){ return !B[n.d]; })}; }
 function vaUse(x){ var F = vaOffs(), rn = x.rn==null ? x.m.length : x.rn, rd = x.rd ? Object.assign({}, x.rd) : x.rd, no = function(m){ var q = F[m.i]; return !!q && !(q.to && m.fr); }, off = x.m.filter(no); off.forEach(function(m){ rn--; if(rd && rd[m.d]) rd[m.d]--; });
-  return Object.assign({}, x, {rn:Math.max(0, rn), rd:rd, m:x.m.filter(function(m){ return !no(m) && vaNew(x.cl[m.c]); }), off:off.filter(function(m){ return vaNew(x.cl[m.c]); })}); }
+  return Object.assign({}, x, vaBlind(x), {rn:Math.max(0, rn), rd:rd, m:x.m.filter(function(m){ return !no(m) && vaNew(x.cl[m.c]); }), off:off.filter(function(m){ return vaNew(x.cl[m.c]); })}); }
 function vaOf(mon, pid){ var x = (TM.nr[mon+'~'+pid]||{}).va; return x && x.m ? vaUse(x) : null; }
 /* встречи недели, попавшие в месяц; у каждой помним её неделю (wk) — по ней лежит текст разбора. rd: {дата: сколько записей} — для точного деления недели на стыке */
 function vaCut(x, w, per){ if(tmPerWhole(w, per)) return Object.assign({}, x, {m:x.m.map(function(m){ return Object.assign({wk:w}, m); }), off:(x.off||[]).map(function(m){ return Object.assign({wk:w}, m); })});
