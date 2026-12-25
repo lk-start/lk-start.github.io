@@ -1121,7 +1121,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-25b4';
+var BUILD = '2026-12-25b5';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6868,7 +6868,7 @@ function dbPlan(d, per, day, pw){ /* прошлые недели, где Плу�
   if(no.length) b = 'Прошли, но записи нет: '+names(no)+'.'; else if(S0.n>S0.ah) b = S0.ah ? 'Все прошедшие встречи записаны.' : 'Все встречи записаны.'; else b = (day ? (day===t ? 'Сегодня ' : '')+S0.n+' '+plural(S0.n, 'встреча', 'встречи', 'встреч')+', первая в '+esc(L[0].from) : S0.n+' '+plural(S0.n, 'встреча', 'встречи', 'встреч')+' по плану')+'.';
   if(pl.length) s.push('Только в Плутосе, без журнала: '+names(pl)+'.'); if(lapT) s.push(lapT);
   if(lw[0]) s.push((day ? 'Меньше нормы на день: ' : 'По плану меньше нормы: ')+lw[0]+' ч.'); if(lw[1]) s.push('Без 2С: '+lw[1]+'.'); if(!lw[0] && !lw[1] && P.some(function(x){ return x.norm; })) s.push(day ? 'Норму на день план закрывает у всех.' : 'Норму план закрывает у всех.');
-  var box = function(hd, tiles, body, foot){ if(dbS()) return '<div class="db db-fl db-sh db-pl">'+hd+'<p class="db-ld"><b>'+b+'</b> '+lapT+'</p>'+tiles+body+(day ? '' : '<p class="sh-m">Красные часы в ячейке дня — в этот день прошла 2С, а записи нет.</p>')+shNote((function(m){ return m.length ? '<p class="sh-p">'+m.join(' ')+'</p>' : ''; })(s.filter(function(x){ return x!==lapT; }))+foot)+'</div>'; return '<div class="db db-fl">'+hd+'<p class="db-ld"><b>'+b+'</b> '+s.join(' ')+'</p>'+tiles+body+foot+'</div>'; };
+  var box = function(hd, tiles, body, foot){ if(dbS()) return '<div class="db db-fl db-sh db-pl">'+hd+'<p class="db-ld"><b>'+b+'</b> '+lapT+'</p>'+tiles+body+(day || !no.length ? '' : '<p class="sh-m">Красные часы в ячейке '+(byW ? 'недели — на этой неделе' : 'дня — в этот день')+' прошла 2С, а записи нет.</p>')+shNote((function(m){ return m.length ? '<p class="sh-p">'+m.join(' ')+'</p>' : ''; })(s.filter(function(x){ return x!==lapT; }))+foot)+'</div>'; return '<div class="db db-fl">'+hd+'<p class="db-ld"><b>'+b+'</b> '+s.join(' ')+'</p>'+tiles+body+foot+'</div>'; };
   if(day){ var lo = 9*60, hi = 18*60; L.forEach(function(x){ var a = tmMin(x.from); lo = Math.min(lo, Math.floor(a/60)*60); hi = Math.max(hi, Math.ceil((a+plLen(x))/60)*60); }); var n = (hi-lo)/60, now = tmNowMin(), pos = function(m){ return Math.round((m-lo)/(hi-lo)*1e4)/100; }, nw = day===t && now>lo && now<hi ? '<u class="tg-nw" style="left:'+pos(now)+'%"></u>' : '';
     var hh = ''; for(var m = lo; m<hi; m += 60) hh += '<span style="left:'+pos(m)+'%">'+tmHm(m)+'</span>';
     var row = function(x){ var end = [], B = x.L.map(function(q){ var a = tmMin(q.from), z = a+plLen(q), i = 0; while(end[i]>a) i++; end[i] = z; return '<button type="button" class="tg-b tg-'+q.st+'" style="left:'+pos(a)+'%;width:'+Math.round((z-a)/(hi-lo)*1e4)/100+'%;--l:'+i+'" data-act="tm-card" data-id="'+esc(q.emp)+'" title="'+esc(tmEName(q.emp)+', '+q.from+'–'+tmHm(z%1440)+', '+TG_T[q.st]+(q.note ? '. '+q.note : ''))+'"><b>'+sn(q.emp)+'</b><span>'+esc(q.from)+'–'+tmHm(z%1440)+'</span></button>'; }).join('');
