@@ -1121,7 +1121,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-25b5';
+var BUILD = '2026-12-25b6';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6852,7 +6852,7 @@ function tgSum(L){ var o = {n:L.length, m:0, ok:0, pl:0, no:0, ah:0}; L.forEach(
 function tgPeople(d, W, L, inP){ var o = {}, ord = []; W.forEach(function(w){ if(!L.some(function(s){ return tmMon(s.date)===w; })) return; var R = tmWeekRows(d, w); tmNormData(d, w).forEach(function(r){ var x = o[r.p.id]; if(!x){ x = o[r.p.id] = {p:r.p, norm:0, ad:0, L:[]}; ord.push(x); } if(!r.adH && !L.some(function(s){ return s.resp===r.p.id && tmMon(s.date)===w; }) && !Object.keys(R).some(function(id){ return R[id].resp===r.p.id; })) return; r.per.forEach(function(q, i){ if(!inP(q.dt)) return; if(i<5) x.norm += (r.norm||0)*12; x.ad += (q.ad||0)*60; }); }); });
   L.forEach(function(s){ var x = o[s.resp]; if(!x){ x = o[s.resp] = {p:tmPerson(s.resp)||{id:s.resp, name:'Уже не ответственный'}, norm:0, ad:0, L:[]}; ord.push(x); } x.L.push(s); }); ord.forEach(function(x){ x.s = tgSum(x.L); x.h = x.s.m+x.ad; x.low = x.norm>0 && x.h<x.norm-1; x.nm = esc(String(x.p.name).split(' ')[0]); }); return ord.filter(function(x){ return x.norm || x.L.length; }); }
 function tgH(m){ return nrN(Math.round(m/6)/10); }
-function tgHrs(x){ return (x.low && !(dbS() && x.norm-x.h<0.25) ? '<b class="dn">' : '<b>') /* в коротком виде нехватку до 15 минут красным не красим */+tgH(x.h)+'</b>'+(x.norm ? ' <span class="db-m">из '+tgH(x.norm)+' ч</span>' : ' <span class="db-m">ч</span>'); }
+function tgHrs(x){ return (x.low && !(dbS() && x.norm-x.h<=15) ? '<b class="dn">' : '<b>') /* в коротком виде нехватку до 15 минут красным не красим */+tgH(x.h)+'</b>'+(x.norm ? ' <span class="db-m">из '+tgH(x.norm)+' ч</span>' : ' <span class="db-m">ч</span>'); }
 function tgLow(P){ var a = P.filter(function(x){ return x.low && x.h; }), z = P.filter(function(x){ return x.low && !x.h; }); return [a.length ? a.slice(0, 5).map(function(x){ return x.nm+' — '+tgH(x.h)+' из '+tgH(x.norm); }).join(', ')+(a.length>5 ? ' и ещё '+(a.length-5) : '') : '', z.map(function(x){ return x.nm; }).join(', ')]; }
 function tgLeg(extra){ return '<div class="db-f">'+(dbS() ? [['ok','запись есть'],['no','прошла, записи нет'],['ah','впереди']] : [['ok','записана в журнал'],['pl','есть в Плутосе, нет в журнале'],['no','прошла, записи нет'],['ah','впереди']]).map(function(x){ return '<span><i class="tg-'+x[0]+'"></i>'+x[1]+'</span>'; }).join('')+(extra||'')+'</div>'; }
 function tgTiles(s, P, ex, cn, k, tm){ var h = P.reduce(function(a, x){ return a+x.h; }, 0), n = P.reduce(function(a, x){ return a+x.norm; }, 0), du = s.n-s.ah, r = P.filter(function(x){ return x.L.length; }).length;
