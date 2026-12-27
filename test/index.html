@@ -1129,7 +1129,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-28a1';
+var BUILD = '2026-12-28a2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7710,7 +7710,7 @@ function tmAutoList(d, src){ var top = function(L){ return L.reduce(function(m, 
 }
 function tmAutoCard(d, src){
   return '<section class="card"><h2>Обновляется само</h2>'+tmAutoList(d, src).map(function(x){ var due = tmAutoLate(x), late = !!due; var c = late ? 'warn' : 'ok';
-    return '<div class="adr"><span class="ico">'+tmChip(late?'!':'✔', c)+'</span><b style="flex:0 0 230px">'+esc(x[0])+'</b><span class="small'+(late?'':' muted')+'" style="flex:1 1 260px">'+esc([x[1] ? 'обновлено '+tmFT(x[1]) : x[4] ? '' : 'на этой неделе ещё не приходили', x[4], late ? 'ждали '+due.txt+', не пришло' : ''].filter(Boolean).join(' · '))+'<br><span class="muted">'+(x[3]===5?'пн–пт':'каждый день')+' в '+x[2].join(', ')+'</span></span></div>'; }).join('')+
+    return '<div class="adr"><span class="ico">'+tmChip(late?'!':'✔', c)+'</span><b style="flex:0 0 230px">'+esc(x[0])+'</b><span class="small'+(late?'':' muted')+'" style="flex:1 1 260px">'+esc([x[1] ? 'обновлено '+tmFT(x[1]) : x[4] ? '' : 'свежих данных нет', x[4], late ? 'ждали '+due.txt+', не пришло' : ''].filter(Boolean).join(' · '))+'<br><span class="muted">'+(x[3]===5?'пн–пт':'каждый день')+' в '+x[2].join(', ')+'</span></span></div>'; }).join('')+
     '<p class="hint" style="margin:6px 0 0">% плана, чаты и Плутос собираются через Chrome администратора: компьютер должен быть включён, вход в мету и Плутос выполнен. Voice Analyzer загружается с сервера.</p></section>'; }
 var TMA8 = {
   'tm-x-go': function(){ if(!TMX) return; S.ui.tmXBusy = true; render(); tmXWrite(TMX.X).then(function(n){ S.ui.tmXBusy = false; toast('Записано документов: '+n); TMX = null; render(); }, function(e){ S.ui.tmXBusy = false; toast('Не удалось записать: '+((e && e.message)||'ошибка')); render(); }); },
