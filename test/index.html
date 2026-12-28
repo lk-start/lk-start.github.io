@@ -1277,7 +1277,7 @@ function honorText(gid){ var g = S.groups[gid]||{}, rows = honorRows(gid); if(!r
     (dn.length?'\nПроседают: '+dn.join(', '):'')+'\nУчтены только сдавшие финальное тестирование: '+rows.length+'.'; }
 function tHonor(){
   var gl = groupList(); var gid = S.ui.hGid && S.groups[S.ui.hGid] ? S.ui.hGid : curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Доска почёта','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Доска почёта','')+noGrp();
   var pick = '<label class="field" style="min-width:260px">Поток<select data-act-change="h-gid">'+gl.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===gid?' selected':'')+'>'+esc(x.name)+(x.trainer?' · '+esc(x.trainer):'')+'</option>'; }).join('')+'</select></label>';
   var rows = honorRows(gid);
   var right = '<div class="row" style="align-items:flex-end">'+pick+'<button class="btn outline" type="button" data-act="h-deck" data-g="'+esc(gid)+'">Итоги потока → презентация</button>'+'</div>';
@@ -1337,7 +1337,7 @@ function honorApply(gid){
 }
 function tPoints(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Баллы','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Баллы','')+noGrp();
   var rows = rList(gid).map(function(i){ return {i:i, p:ptsOf(i.id), out:rankOut(i)}; })
     .sort(function(a,b){ return (a.out-b.out) || String(a.i.name).localeCompare(String(b.i.name),'ru'); }); /* порядок не меняется от начислений — чтобы «+1» не прыгал под курсором */
   var why = '<label class="field" style="flex:1 1 320px">За что — необязательно, стажёр увидит этот комментарий<input id="pts-why" data-keep maxlength="200" placeholder="например, лучше всех отработал возражения на симуляции" value="'+esc(f('pts-why'))+'" autocomplete="off"></label>';
@@ -1549,7 +1549,7 @@ function riskList(gid){ return internsOf(gid).map(function(i){ return {i:i, r:ri
 function redCount(gid){ return gid ? riskList(gid).filter(function(x){ return x.r.lvl===2; }).length : 0; }
 function tRisk(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Светофор','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Светофор','')+noGrp();
   var list = riskList(gid); var cnt = [0,0,0]; list.forEach(function(x){ if(x.r.lvl>=0) cnt[x.r.lvl]++; });
   list.sort(function(a,b){ return (b.r.lvl - a.r.lvl) || String(a.i.name).localeCompare(String(b.i.name),'ru'); });
   var cur = grpCurIdx(gid), d = days()[Math.min(cur, days().length-1)];
@@ -2311,6 +2311,8 @@ function groupPicker(withNew){
     (nArch?'<button class="btn sm'+(S.ui.showArch?' primary':'')+'" type="button" data-act="arch-toggle" title="Завершённые группы в архиве">'+(S.ui.showArch?'Скрыть архив':'Архив ('+nArch+')')+'</button>':'')+
     (withNew?'<button class="btn" type="button" data-act="toggle-newgroup">'+(S.ui.newGroup?'Отмена':'Новая группа')+'</button>':'')+'</div>';
 }
+/* между потоками (28.12): прошлая группа лежит в архиве, открываем её в одно нажатие. Кнопка только показывает — из архива группу она не возвращает */
+function noGrp(){ return '<div class="empty"><b>Сначала создайте группу</b><div class="row" style="justify-content:center"><button class="btn primary" type="button" data-act="nav" data-v="t-access">Перейти к группам</button>'+(groupList(false, true).some(function(g){ return g.archived; }) ? '<button class="btn" type="button" data-act="arch-toggle">Открыть архив</button>' : '')+'</div></div>'; }
 function attnList(gid){
   var ds = mrDates(gid); var last = ds[ds.length-1]; var today = last && last.key===dkey(Date.now()) ? last : null; var ti = testItems();
   return internsOf(gid).map(function(i){ var why = [];
@@ -2412,7 +2414,7 @@ function rollSelfAt(iid, rid){ var r = P(iid).roll; return r && r.id===rid ? r.a
 function hhmm(t){ return t ? new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:TZ}) : ''; }
 function tRoll(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Перекличка','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Перекличка','')+noGrp();
   var rl = liveOf(gid).roll; var active = !!(rl && rl.active);
   var list = internsOf(gid).filter(function(i){ return !i.suspended; });
   var hist = rollsOf(gid);
@@ -2430,7 +2432,7 @@ function tRoll(){
       '</section>';
   } else {
     top = '<section class="card" aria-labelledby="h-rl"><h2 id="h-rl">Начать перекличку</h2><p style="margin:0;line-height:1.55">У всех стажёров группы «'+esc(g.name)+'» кабинет закроется экраном переклички с кнопкой «Я на месте». Вы видите, кто отметился, и завершаете перекличку — после этого стажёры снова пользуются кабинетом как обычно.</p>'+
-      '<div class="row"><button class="btn primary" type="button" data-act="roll-start"'+(list.length?'':' disabled')+'>Начать перекличку · '+list.length+' стаж.</button></div></section>';
+      '<div class="row"><button class="btn primary" type="button" data-act="roll-start"'+(list.length && !g.archived?'':' disabled')+'>Начать перекличку · '+list.length+' стаж.</button>'+(g.archived ? '<span class="small muted">Группа в архиве — можно только смотреть.</span>' : '')+'</div></section>';
   }
   var histBox = '<section class="card" aria-labelledby="h-rh"><div class="row between"><h2 id="h-rh">Журнал перекличек</h2>'+''+'</div>'+
     (hist.length ? '<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Время</th><th>На месте</th><th>Не отметились</th><th></th></tr></thead><tbody>'+hist.map(function(r){ var ls = r.list||[]; var yes = ls.filter(function(x){ return x.at; }); var no = ls.filter(function(x){ return !x.at; });
@@ -2809,7 +2811,7 @@ function prevGroupOf(gid){
 }
 function tMorning(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Отчёты и доступы','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Отчёты и доступы','')+noGrp();
   var ds = mrDates(gid);
   if(!ds.length) return head('Отчёты и доступы', esc(g.name), groupPicker(false))+'<div class="empty"><b>У группы ещё не было перекличек</b><span>Отчёт строится по утренней перекличке: проведите её во вкладке «Перекличка».</span><button class="btn primary" data-act="nav" data-v="t-roll">Открыть перекличку</button></div>';
   var n = Number(S.ui.mrDay); if(!n || n > ds.length || S.ui.mrGid!==gid){ n = ds.length; S.ui.mrDay = n; S.ui.mrGid = gid; }
@@ -2894,7 +2896,7 @@ function tAccess2(g, gid, n, kseg, dayPick){
 /* ---------- trainer: presentation ---------- */
 function tPres(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Ведение презентации','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Ведение презентации','')+noGrp();
   var lv = liveOf(gid);
   var ids = Object.keys(decksMap());
   if(!ids.length) return head('Ведение презентации','')+'<div class="empty"><b>Презентаций пока нет</b><button class="btn primary" data-act="st-go" data-s="decks">Создать в настройке</button></div>';
@@ -2912,7 +2914,7 @@ function tPres(){
     '<div class="row"><button class="btn" type="button" data-act="tp-prev"'+(cur<=1?' disabled':'')+'>Назад</button><button class="btn amber" style="flex:1 1 260px" type="button" data-act="tp-next"'+(cur>=total?' disabled':'')+'>'+(cur<opened?'Следующий слайд':'Открыть следующий слайд группе')+'</button><span class="small muted num">Открыто '+opened+' из '+total+'</span></div>'+
     '<div class="card tight" style="flex-direction:row;align-items:center;justify-content:space-between"><div class="stack" style="gap:2px"><b>Стажёры следуют за мной</b><span class="small muted">'+(lv.sync?'У стажёров на экране тот же слайд':'Стажёры листают открытые слайды сами')+'</span></div><button type="button" class="toggle'+(lv.sync?' on':'')+'" data-act="tp-sync" aria-pressed="'+!!lv.sync+'" aria-label="Синхронизация слайдов"><i></i></button></div>'
     : '<div class="row"><button class="btn" type="button" data-act="tfs-prev"'+(cur<=1?' disabled':'')+'>‹ Назад</button><span class="small muted num">Слайд '+cur+' из '+total+' · просмотр только у вас</span><button class="btn" type="button" data-act="tfs-next"'+(cur>=total?' disabled':'')+'>Вперёд ›</button></div>'+
-      '<div class="card tight" style="gap:12px"><b>Показ не идёт · стажёрам открыто '+opened+' из '+total+' слайдов</b><span class="small muted">При старте у стажёров откроется первый слайд, остальные вы открываете по одному. Можно открыть все слайды сразу — например, для повторения.</span><div class="row"><button class="btn amber" type="button" data-act="tp-start">Начать показ для группы</button><button class="btn" type="button" data-act="tp-openall"'+(opened>=total?' disabled':'')+'>Открыть все слайды</button><button class="btn" type="button" data-act="tp-closeall"'+(opened<1?' disabled':'')+'>Закрыть все</button></div></div>';
+      '<div class="card tight" style="gap:12px"><b>Показ не идёт · стажёрам открыто '+opened+' из '+total+' слайдов</b><span class="small muted">При старте у стажёров откроется первый слайд, остальные вы открываете по одному. Можно открыть все слайды сразу — например, для повторения.</span><div class="row"><button class="btn amber" type="button" data-act="tp-start"'+(g.archived ? ' disabled title="Группа в архиве — можно только смотреть"' : '')+'>Начать показ для группы</button><button class="btn" type="button" data-act="tp-openall"'+(opened>=total?' disabled':'')+'>Открыть все слайды</button><button class="btn" type="button" data-act="tp-closeall"'+(opened<1?' disabled':'')+'>Закрыть все</button></div></div>';
   return head('Ведение презентации', esc(g.name)+' · '+esc(dk.title), '<div class="row" style="align-items:flex-end">'+groupPicker(false)+pick+(brkOf(gid)?'<button class="btn amber" type="button" data-act="brk-show">Перерыв · '+mmss(brkOf(gid).until-Date.now())+'</button>':'<button class="btn outline" type="button" data-act="brk-open">Перерыв</button>')+(total?'<button class="btn outline" type="button" data-act="pres-fs">⛶ На весь экран</button>':'')+(lv.active?'<button class="btn danger" type="button" data-act="tp-stop">Завершить показ</button>':'')+'</div>')+
     '<div class="cols"><div class="wide stack" style="gap:14px">'+
       slideHtml(s, cur, total)+controls+
@@ -3010,7 +3012,7 @@ function tResults(){
   var seg = '<div class="seg" role="group" aria-label="Режим">'+segs.map(function(x){ return '<button type="button" class="'+(mode===x[0]?'on':'')+'" data-act="rmode" data-m="'+x[0]+'" aria-pressed="'+(mode===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
   if(mode==='all') return head('Результаты','Сравнение групп', seg)+rAll();
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Результаты','', seg)+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Результаты','', seg)+noGrp();
   var right = '<div class="row" style="align-items:flex-end">'+seg+groupPicker(false);
   if(mode==='intern') return head('Результаты', esc(g.name)+' · карта стажёра', right+'</div>')+rIntern(gid);
   if(mode==='att') return head('Результаты', esc(g.name)+' · присутствие на стажировке', right+'</div>')+rAtt(gid);
@@ -3651,7 +3653,7 @@ function vCrit(){
 }
 function tCrit(){
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
-  if(!g) return head('Критические ошибки','')+'<div class="empty"><b>Сначала создайте группу</b><button class="btn primary" data-act="nav" data-v="t-access">Перейти к группам</button></div>';
+  if(!g) return head('Критические ошибки','')+noGrp();
   var c = critCfg(gid); var list = internsOf(gid).filter(function(i){ return !i.suspended; }); var nd = days().length;
   var n = ((S.content.crit||{}).items||[]).length; var seeN = list.filter(function(i){ return critAvailFor(i.id); }).length;
   var fill = '<section class="card"><div class="row between"><h2>Список ошибок · '+esc(dirName(activeDir()))+'</h2><button class="btn sm" type="button" data-act="st-go" data-s="crit">Редактировать список</button></div><span class="small muted">'+(n ? 'Добавлено ошибок: <b>'+n+'</b>.' : 'Список пуст — добавьте ошибки в «Настройка → Критические ошибки».')+'</span></section>';
@@ -4253,7 +4255,7 @@ var A = {
     S.db.doc(scope==='group'?'groups/'+gid:'interns/'+scope).update(p).catch(writeErr);
   },
   'tp-start': function(){
-    var gid = curGid(); var ids = Object.keys(decksMap()); var deckId = S.ui.tdeck && deck(S.ui.tdeck) ? S.ui.tdeck : ids[0];
+    var gid = curGid(); if(!gid || S.groups[gid].archived) return; var ids = Object.keys(decksMap()); var deckId = S.ui.tdeck && deck(S.ui.tdeck) ? S.ui.tdeck : ids[0];
     var lv = S.live[gid] || {}; var opened = clone(lv.opened); opened[deckId] = Math.max(1, (typeof opened[deckId]==='number'?opened[deckId]:1));
     liveUpdate(gid, {active:true, deck:deckId, slide:1, opened:opened, sync:true, at:Date.now()});
   },
@@ -4266,7 +4268,7 @@ var A = {
   'xl-track': function(){ var gid = curGid(); var g = S.groups[gid]; xlSave('Стажировка — '+(g?g.name:''), [trackSheet([Object.assign({id:gid}, g)])]); },
   'xl-track-all': function(){ xlSave('Стажировки — '+dirName(activeDir()), [trackSheet(groupList())]); },
   'att-day-all': function(el){ var d = el.dataset.d; var gid = curGid(); var n = 0; rList(gid).forEach(function(i){ if(!attOf(i.id, d)){ var p = {att:{}}; p.att[d] = 'yes'; saveProfile(i.id, p); n++; } }); toast(n ? 'Отмечено присутствующими: '+n : 'Все уже отмечены'); setTimeout(function(){ syncAbsent(gid); }, 400); },
-  'roll-start': function(){ var gid = curGid(); if(!gid) return; liveUpdate(gid, {roll:{active:true, id:uid('r'), startedAt:Date.now()}}); toast('Перекличка началась'); },
+  'roll-start': function(){ var gid = curGid(); if(!gid || S.groups[gid].archived) return; liveUpdate(gid, {roll:{active:true, id:uid('r'), startedAt:Date.now()}}); toast('Перекличка началась'); },
   'roll-stop': function(){
     var gid = curGid(); var rl = liveOf(gid).roll; if(!rl || !rl.active) return; var end = Date.now();
     var list = internsOf(gid).filter(function(i){ return !i.suspended; }).map(function(i){ var self = rollSelfAt(i.id, rl.id); var man = rollManAt(i.id, rl.id); return {iid:i.id, name:i.name, at:self || man || null, manual: !self && !!man}; });
