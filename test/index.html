@@ -1129,7 +1129,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-28b1';
+var BUILD = '2026-12-28b2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7747,17 +7747,17 @@ function plNameKey(n){ var t = tmNorm(String(n||'').replace(/\([^)]*\)/g, ' ')).
 function plEmpDeptDocs(dt){ return ['vz','kc'].map(function(d){ return TM.imp['sched-'+d+'-'+dt.slice(0,7)]; }).filter(Boolean); }
 /* строки графика, где у человека на этот день смена; нужная — первая: своя, а из своих — учётка, которая появилась позже.
    28.12: когда человеку меняют учётку, СРМ снимает смены со старой, но последний день месяца оставляет (на 31.12 — 31 такая смена). Её не берём, если с прошлой смены
-   в этой учётке человек уже выходил под другой; если прошлых смен в месяце нет — когда та, другая, стоит в карточке или новее. Иначе выходной выглядит сменой, а обед — чужой */
+   в этой учётке человек уже выходил под другой; если прошлых смен в месяце нет — когда та, другая, стоит в карточке или новее. Иначе выходной выглядит сменой, а обед — чужой.
+   al — строка привязана к другой карточке (тёзка или записан дважды): в этом сравнении не участвует */
 function plAccOn(found, dt, mid){ var day = +dt.slice(8); var on = found.filter(function(o){ return plRanges((o.r.days||{})[day]).length; }); if(found.length < 2 || !on.length) return on;
-  var ac = function(o){ return String(o.r.mid||''); }, acc = {}; found.forEach(function(o){ acc[ac(o)] = (acc[ac(o)] || []).concat(Object.keys(o.r.days||{}).filter(function(n){ return plRanges(o.r.days[n]).length; }).map(Number)); });
-  var prev = function(k){ return Math.max.apply(null, acc[k].filter(function(n){ return n < day; }).concat(0)); }; var first = function(o){ return Math.min.apply(null, acc[ac(o)]); };
-  if(tmAdd(dt, 1).slice(8)==='01') on = on.filter(function(o){ var k = ac(o), p = prev(k); return !Object.keys(acc).some(function(q){ return prev(q) > p && (p || q===String(mid||'') || +q > +k); }); });
+  var ac = function(o){ return String(o.r.mid||''); }, acc = {}; found.forEach(function(o){ if(!o.al) acc[ac(o)] = (acc[ac(o)] || []).concat(Object.keys(o.r.days||{}).filter(function(n){ return plRanges(o.r.days[n]).length; }).map(Number)); });
+  var prev = function(k){ return Math.max.apply(null, (acc[k]||[]).filter(function(n){ return n < day; }).concat(0)); }; var first = function(o){ return o.al ? 0 : Math.min.apply(null, acc[ac(o)]); };
+  if(tmAdd(dt, 1).slice(8)==='01') on = on.filter(function(o){ var k = ac(o), p = prev(k); return o.al || !Object.keys(acc).some(function(q){ return prev(q) > p && (p || q===String(mid||'') || +q > +k); }); });
   return on.sort(function(a, b){ return b.id - a.id || first(b) - first(a); }); }
 /* смена сотрудника на дату: {from,to,busy:[[a,b]],src} или null */
 /* у человека бывает несколько учёток, и в 970 у каждой своя строка (например, в Софт РУ и в Софт+ РУ) — берём ту, где на этот день есть смена (plAccOn) */
 function plEmpShift(eid, dt){ var e = TM.emp[eid] || {}; var key = plNameKey(e.name); var day = String(+dt.slice(8)); var res = null; var found = [];
-  plEmpDeptDocs(dt).forEach(function(doc){ var src = doc.dept==='kc' ? '1007' : '970'; (doc.rows||[]).forEach(function(x){ var byId = !!(x.emp===eid || (e.mid && x.mid && String(x.mid)===String(e.mid))); if(byId || (key && plNameKey(x.name)===key)) found.push({r:x, src:src, id:byId}); }); });
-  if(found.some(function(o){ return o.id; })) found = found.filter(function(o){ return o.id || !TM.emp[o.r.emp]; }); /* строка привязана к другой карточке — это тёзка */
+  plEmpDeptDocs(dt).forEach(function(doc){ var src = doc.dept==='kc' ? '1007' : '970'; (doc.rows||[]).forEach(function(x){ var byId = !!(x.emp===eid || (e.mid && x.mid && String(x.mid)===String(e.mid))); if(byId || (key && plNameKey(x.name)===key)) found.push({r:x, src:src, id:byId, al:!byId && !!TM.emp[x.emp]}); }); });
   found.sort(function(a, b){ return b.id - a.id; });
   plAccOn(found, dt, e.mid).some(function(o){ var v = (o.r.days||{})[day]; var rr = plRanges(v); if(!rr.length) return false; res = {from:rr[0][0], to:rr[0][1], busy:rr.slice(1), src:o.src, raw:v}; return true; });
   if(!res && found.length) res = {off:true, src:found[0].src};
