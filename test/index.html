@@ -1455,10 +1455,10 @@ function gMetrics(g){ var all = internsOf(g.id); var md = mrDates(g.id);
   return {g:g, created:all.length, days:md.map(function(d){ return all.filter(function(i){ return rollHas(d.roll, i.id); }).length; }),
     passed:all.filter(function(i){ return prof(i.id).outcome==='passed'; }).length, refused:all.filter(function(i){ return isRefused(i.id); }).length,
     fin:fins, done:gDone(g)}; }
-function pultGroups(from, to){ var d = S.ui.pDir || 'all';
+function pultGroups(from, to){ var d = pDirV();
   return groupList(true, true).filter(function(g){ var t = gStartTs(g); return t>=from && t<to && !gIsTest(g) && (d==='all' || (g.dir||'soft')===d); }); }
-function pAgg(ms){ var a = {streams:ms.length, created:0, passed:0, refused:0, doneCreated:0, donePassed:0, fin:[]};
-  ms.forEach(function(m){ a.created += m.created; a.passed += m.passed; a.refused += m.refused; a.fin = a.fin.concat(m.fin); if(m.done){ a.doneCreated += m.created; a.donePassed += m.passed; } });
+function pAgg(ms){ var a = {streams:ms.length, created:0, passed:0, refused:0, doneCreated:0, donePassed:0, last:0, fin:[]};
+  ms.forEach(function(m){ a.created += m.created; a.passed += m.passed; a.refused += m.refused; a.fin = a.fin.concat(m.fin); if(m.done){ a.doneCreated += m.created; a.donePassed += m.passed; a.last += m.days[m.days.length-1]||0; } });
   a.passPct = a.doneCreated ? Math.round(a.donePassed/a.doneCreated*100) : null;
   a.avgFin = a.fin.length ? Math.round(a.fin.reduce(function(x,y){ return x+y; },0)/a.fin.length) : null; return a; }
 function survival(ms){ var done = ms.filter(function(m){ return m.done && m.created; }); var cr = 0, ps = 0, byK = [];
@@ -1470,9 +1470,9 @@ function tPult(){
   var ms = pultGroups(from, now+DAYMS).map(gMetrics), prev = per==='all' ? [] : pultGroups(from-per*DAYMS, from).map(gMetrics);
   var A1 = pAgg(ms), A0 = pAgg(prev);
   var hist = survival(pultGroups(now-120*DAYMS, now+DAYMS).map(gMetrics));
-  var dirsOpt = [['all','Все направления']].concat(dirsList().map(function(d){ return [d.id, d.name]; }));
+
   var chip = function(v, l){ return '<button type="button" class="btn sm'+(String(per)===String(v)?' primary':'')+'" data-act="p-per" data-v="'+v+'" aria-pressed="'+(String(per)===String(v))+'">'+l+'</button>'; };
-  var right = '<div class="row" style="align-items:flex-end;gap:8px"><label class="field" style="min-width:200px">Направление<select data-act-change="p-dir">'+dirsOpt.map(function(o){ return '<option value="'+esc(o[0])+'"'+((S.ui.pDir||'all')===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></label>'+
+  var right = '<div class="row" style="align-items:flex-end;gap:8px">'+
     chip(30,'30 дней')+chip(90,'90 дней')+chip('all','Всё время')+xlBtnAll()+'</div>';
   var kpi = '<div class="kpi4" style="margin-bottom:16px">'+
     '<div class="card"><span class="small muted">Потоков</span><b>'+A1.streams+'</b>'+dlt(A1.streams, per==='all'?null:A0.streams)+'</div>'+
@@ -1488,7 +1488,7 @@ function tPult(){
   var funnel = '<section class="card" style="flex:999 1 420px;min-width:0"><div class="row between"><h2 style="font-size:var(--t4)">Воронка: где теряем людей</h2><span class="small muted">'+dn.length+' '+plural(dn.length,'завершённый поток','завершённых потока','завершённых потоков')+' · явка на утренней перекличке</span></div>'+
     (cr ? '<div class="fnl">'+steps.map(function(st, k){ var w = cr ? Math.max(2, Math.round(st[1]/cr*100)) : 0; return '<span'+(k===worst?' style="color:var(--danger);font-weight:700"':'')+'>'+st[0]+'</span><div><i class="'+(k===worst?'drop':'')+'" style="width:'+w+'%"></i></div><b class="num"'+(k===worst?' style="color:var(--danger)"':'')+'>'+st[1]+'</b>'; }).join('')+'</div>'+
       (worst>0?'<span class="small" style="padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn-ink)">Самый большой отвал — '+steps[worst-1][0].toLowerCase()+' → '+steps[worst][0].toLowerCase()+' (−'+wv+' '+plural(wv,'человек','человека','человек')+').</span>':'')
-      : '<span class="muted">Завершённых потоков за период нет.</span>')+'</section>';
+      : '<span class="muted">Завершённых потоков за период нет.</span>')+pStreams(ms)+'</section>';
   // прогноз
   var run = pultGroups(now-20*DAYMS, now+DAYMS).map(gMetrics).filter(function(m){ return !m.done && m.days.length; });
   var need = Math.max(1, Number(f('p-need', 20))||20);
@@ -1502,21 +1502,27 @@ function tPult(){
   var tr = {}; ms.forEach(function(m){ var k = m.g.trainer||'Без тренера'; tr[k] = tr[k] || []; tr[k].push(m); });
   var trp = {}; prev.forEach(function(m){ var k = m.g.trainer||'Без тренера'; trp[k] = trp[k] || []; trp[k].push(m); });
   var trows = Object.keys(tr).map(function(k){ var a = pAgg(tr[k]), b = trp[k] ? pAgg(trp[k]) : null; return {k:k, a:a, b:b}; }).sort(function(x,y){ return (y.a.passPct||0)-(x.a.passPct||0); });
-  var tbl = '<section class="card" style="padding:0;overflow-x:auto;margin-top:16px"><h2 style="font-size:var(--t4);padding:18px 20px 0">Тренеры</h2><table style="width:100%;border-collapse:collapse;min-width:680px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Тренер</th><th scope="col" style="text-align:left;padding:10px">Потоков</th><th scope="col" style="text-align:left;padding:10px">Стажёров</th><th scope="col" style="text-align:left;padding:10px">Прошли</th><th scope="col" style="text-align:left;padding:10px">Ср. балл финала</th><th scope="col" style="text-align:left;padding:10px">Отказы</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
+  var tbl = '<section class="card" style="padding:0;overflow-x:auto;margin-top:16px"><div class="stack" style="gap:4px;padding:18px 20px 0"><h2 style="font-size:var(--t4)">Тренеры</h2><span class="small muted">«Дошли до конца» и «Прошли» — по завершённым потокам. «Дошли до конца» — были на перекличке в последний день стажировки.</span></div><table style="width:100%;border-collapse:collapse;min-width:680px"><thead><tr><th scope="col" style="text-align:left;padding:10px 20px">Тренер</th><th scope="col" style="text-align:left;padding:10px">Потоков</th><th scope="col" style="text-align:left;padding:10px">Стажёров</th><th scope="col" style="text-align:left;padding:10px">Дошли до конца</th><th scope="col" style="text-align:left;padding:10px">Прошли</th><th scope="col" style="text-align:left;padding:10px">Ср. балл финала</th><th scope="col" style="text-align:left;padding:10px">Отказы</th><th scope="col" style="text-align:left;padding:10px 20px">Динамика</th></tr></thead><tbody>'+
     (trows.length ? trows.map(function(x){ var d = (x.b && x.b.passPct!=null && x.a.passPct!=null) ? x.a.passPct - x.b.passPct : null;
-      return '<tr style="border-top:1px solid var(--line2)"><td style="padding:12px 20px"><b>'+esc(x.k)+'</b></td><td style="padding:12px" class="num">'+x.a.streams+'</td><td style="padding:12px" class="num">'+x.a.created+'</td><td style="padding:12px" class="num"><b>'+(x.a.passPct==null?'—':x.a.passPct+'%')+'</b></td><td style="padding:12px" class="num">'+(x.a.avgFin==null?'—':x.a.avgFin+'%')+'</td><td style="padding:12px" class="num">'+x.a.refused+'</td><td style="padding:12px 20px" class="'+(d==null?'muted':(d>=3?'delta-up':(d<=-3?'delta-dn':'muted')))+'">'+(d==null?'—':(d>=3?'↑ растёт':(d<=-3?'↓ проседает':'→ стабильно')))+'</td></tr>'; }).join('') : '<tr><td colspan="7" style="padding:14px 20px" class="muted">За период потоков нет</td></tr>')+'</tbody></table></section>';
-  var pd = S.ui.pDir || 'all';
+      return '<tr style="border-top:1px solid var(--line2)"><td style="padding:12px 20px"><b>'+esc(x.k)+'</b></td><td style="padding:12px" class="num">'+x.a.streams+'</td><td style="padding:12px" class="num">'+x.a.created+'</td><td style="padding:12px" class="num">'+(x.a.doneCreated ? Math.round(x.a.last/x.a.doneCreated*100)+'%' : '—')+'</td><td style="padding:12px" class="num"><b>'+(x.a.passPct==null?'—':x.a.passPct+'%')+'</b></td><td style="padding:12px" class="num">'+(x.a.avgFin==null?'—':x.a.avgFin+'%')+'</td><td style="padding:12px" class="num">'+x.a.refused+'</td><td style="padding:12px 20px" class="'+(d==null?'muted':(d>=3?'delta-up':(d<=-3?'delta-dn':'muted')))+'">'+(d==null?'—':(d>=3?'↑ растёт':(d<=-3?'↓ проседает':'→ стабильно')))+'</td></tr>'; }).join('') : '<tr><td colspan="8" style="padding:14px 20px" class="muted">За период потоков нет</td></tr>')+'</tbody></table></section>';
+  var pd = pDirV();
   var skipped = groupList(true, true).filter(function(g){ var t = gStartTs(g); return t>=from && t<now+DAYMS && gIsTest(g) && (pd==='all' || (g.dir||'soft')===pd); });
   var skipNote = skipped.length ? '<div class="card tight" style="margin-bottom:16px;background:var(--line2);border-color:transparent"><span class="small">Не учтены как тестовые: '+skipped.map(function(g){ var n = internsOf(g.id).length; return '<b>'+esc(g.name||'Группа')+'</b> ('+(/тест|test/i.test(g.name||'')?'«тест» в названии':n+' '+plural(n,'стажёр','стажёра','стажёров'))+')'; }).join(', ')+'. В пульт попадают группы от 3 стажёров без слова «тест» в названии.</span></div>' : '';
-  return head('Пульт руководителя', esc(per==='all'?'За всё время':'Последние '+per+' дней')+' · тестовые группы не учитываются', right)+skipNote+kpi+'<div class="row" style="gap:16px;align-items:stretch;flex-wrap:wrap">'+funnel+fc+'</div>'+tbl;
+  return head('Пульт руководителя', esc((pd==='all' ? 'Все направления' : dirName(pd))+(per==='all' ? ' · за всё время' : ' · последние '+per+' дней'))+' · тестовые группы не учитываются', right)+skipNote+kpi+'<div class="row" style="gap:16px;align-items:stretch;flex-wrap:wrap">'+funnel+fc+'</div>'+tbl;
 }
+/* каждый поток отдельно: кто удержался, а где отвалились. Раньше стояло в «Результатах» (28.12) */
+function pStreams(ms){ var mx = Math.min(10, Math.max.apply(null, [0].concat(ms.map(function(m){ return m.days.length; })))); if(!mx) return '';
+  var cell = function(v, base){ return '<td class="num">'+(v==null ? '<span class="muted">—</span>' : '<b>'+v+'</b><br><span class="small muted">'+(base ? Math.round(v/base*100) : 0)+'%</span>')+'</td>'; }, days = Array.apply(null, Array(mx));
+  return '<details data-keep-open="p-str"><summary>По каждому потоку · '+ms.length+'</summary><div class="stack" style="gap:8px;margin-top:10px"><div class="table-wrap"><table><thead><tr><th>Поток</th><th>Создано</th>'+days.map(function(_, k){ return '<th>День '+(k+1)+'</th>'; }).join('')+'<th>Прошли</th><th>Отказ</th></tr></thead><tbody>'+
+    ms.map(function(m){ return '<tr><td><b>'+esc(m.g.name)+'</b><br><span class="small muted">'+esc(m.g.trainer||'')+'</span></td><td class="num"><b>'+m.created+'</b></td>'+days.map(function(_, k){ return cell(k<m.days.length ? m.days[k] : null, m.created); }).join('')+(m.done ? cell(m.passed, m.created) : '<td class="small muted">поток идёт</td>')+cell(m.refused, m.created)+'</tr>'; }).join('')+
+    '</tbody></table></div><p class="hint" style="margin:0">Сколько стажёров было на утренней перекличке в каждый день. Процент — от созданных учётных записей.</p></div></details>'; }
 function pultExcel(){
   var per = S.ui.pPer || 30, now = Date.now(), from = per==='all' ? 0 : now-per*DAYMS;
   var gl = pultGroups(from, now+DAYMS), ms = gl.map(gMetrics), A1 = pAgg(ms);
   var mx = Math.min(10, Math.max.apply(null, [0].concat(ms.map(function(m){ return m.days.length; }))));
   var kpiStyle = function(v){ if(typeof v!=='number') return null; return {fill:{patternType:'solid', fgColor:{rgb: v>=80?'D9F2E3':(v>=60?'FFF1CC':'FDE0E0')}}}; };
   var pctCol = function(cols){ return function(r, c, v){ return cols.indexOf(c)>=0 ? kpiStyle(v) : null; }; };
-  var sum = [['Показатель','Значение'],['Период', per==='all'?'Всё время':'Последние '+per+' дней'],['Направление', S.ui.pDir && S.ui.pDir!=='all' ? dirName(S.ui.pDir) : 'Все'],['Потоков', A1.streams],['Зарегистрировались', A1.created],['Прошли стажировку, %', A1.passPct],['Средний балл финала, %', A1.avgFin],['Отказы', A1.refused]];
+  var sum = [['Показатель','Значение'],['Период', per==='all'?'Всё время':'Последние '+per+' дней'],['Направление', pDirV()!=='all' ? dirName(pDirV()) : 'Все'],['Потоков', A1.streams],['Зарегистрировались', A1.created],['Прошли стажировку, %', A1.passPct],['Средний балл финала, %', A1.avgFin],['Отказы', A1.refused]];
   var str = [['Поток','Направление','Тренер','Старт','Создано'].concat(Array.apply(null, Array(mx)).map(function(_,k){ return 'День '+(k+1); })).concat(['Прошли','Отказ','Прошли, %','Ср. финал, %'])];
   ms.forEach(function(m){ var avg = m.fin.length ? Math.round(m.fin.reduce(function(a,b){ return a+b; },0)/m.fin.length) : ''; str.push([m.g.name, dirName(m.g.dir||'soft'), m.g.trainer||'', fmtDay0(m.g.start), m.created].concat(Array.apply(null, Array(mx)).map(function(_,k){ return k<m.days.length ? m.days[k] : ''; })).concat([m.passed, m.refused, m.created && m.done ? Math.round(m.passed/m.created*100) : '', avg])); });
   var tr = {}; ms.forEach(function(m){ var k = m.g.trainer||'Без тренера'; (tr[k] = tr[k]||[]).push(m); });
@@ -3053,40 +3059,9 @@ function rAll(){
     return '<tr'+(g.archived?' style="opacity:.75"':'')+'><td><b>'+esc(g.name)+'</b>'+(g.archived?' <span class="chip">архив</span>':'')+'<br><span class="small muted" style="white-space:nowrap">старт '+(g.start ? esc(tmDMY(g.start)) : '—')+'</span></td><td class="num">'+st.n+(st.susp?'<br><span class="small muted">из '+st.total+'</span>':'')+'</td><td class="num">'+(st.avgP==null?'—':st.avgP+'%')+'</td><td class="num">'+(st.avgT==null?'—':st.avgT+'%')+'</td>'+
       ti.map(function(i){ var rs = list.map(function(x){ return testRec(x.id, i.test); }).filter(Boolean); var pass = rs.filter(function(r){ return r.passed; }).length; return '<td class="num">'+(rs.length? pass+' / '+list.length : '<span class="muted">—</span>')+'</td>'; }).join('')+
       '<td class="num">'+(ti.length? st.allOk+' / '+st.n : '—')+'</td><td class="num">'+st.resp+'</td><td style="text-align:right"><button class="btn sm" type="button" data-act="rgo" data-g="'+esc(g.id)+'">Открыть</button></td></tr>'; }).join('');
-  return '<section class="card" aria-label="Группы"><div class="table-wrap"><table><thead><tr><th>Группа</th><th>Активных</th><th>Прогресс</th><th>Ср. балл</th>'+ti.map(function(i){ return '<th title="'+esc(i.title)+'">Д'+(i.dayIdx+1)+' сдали</th>'; }).join('')+'<th>Сдали все</th><th>Ответов в опросах</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint">«Д2 сдали» — сколько стажёров группы сдали тест, стоящий в плане в день 2.</p></section>'+funnelCard(gl)+trainerCard(gl);
+  return '<section class="card" aria-label="Группы"><div class="table-wrap"><table><thead><tr><th>Группа</th><th>Активных</th><th>Прогресс</th><th>Ср. балл</th>'+ti.map(function(i){ return '<th title="'+esc(i.title)+'">Д'+(i.dayIdx+1)+' сдали</th>'; }).join('')+'<th>Сдали все</th><th>Ответов в опросах</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint">«Д2 сдали» — сколько стажёров группы сдали тест, стоящий в плане в день 2.</p></section>';
 }
-/* Сравнение тренеров: потоки за период, удержание (явка в последний день переклички), итоги, средний балл опросников */
-function trainerCard(gl){
-  var per = S.ui.trP || '30'; var from = per==='all' ? '' : dkey(Date.now() - Number(per)*86400000);
-  var by = {};
-  gl.filter(function(g){ return !from || (g.start||'') >= from; }).forEach(function(g){
-    var k = g.trainer || 'Тренер не указан'; var t = by[k] || (by[k] = {name:k, streams:0, created:0, lastDay:0, passed:0, refused:0, sum:0, cnt:0});
-    var all = internsOf(g.id); var ds = mrDates(g.id); var last = ds[ds.length-1];
-    t.streams++; t.created += all.length;
-    if(last) t.lastDay += all.filter(function(i){ return rollHas(last.roll, i.id); }).length;
-    all.forEach(function(i){ var o = prof(i.id).outcome; if(o==='passed') t.passed++; if(o==='self'||o==='us') t.refused++;
-      var tr = P(i.id).tests || {}; Object.keys(tr).forEach(function(tid){ if(tr[tid] && tr[tid].best!=null){ t.sum += tr[tid].best; t.cnt++; } }); });
-  });
-  var rows = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a,b){ return b.created-a.created; });
-  var pc = function(a, b){ return b ? Math.round(a/b*100)+'%' : '—'; };
-  var seg = '<div class="seg" role="group" aria-label="Период">'+[['30','30 дней'],['90','90 дней'],['all','Всё время']].map(function(x){ return '<button type="button" class="'+(per===x[0]?'on':'')+'" data-act="tr-per" data-p="'+x[0]+'" aria-pressed="'+(per===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
-  return '<section class="card" aria-labelledby="h-trc"><div class="row between" style="align-items:flex-end"><div class="stack" style="gap:4px"><h2 id="h-trc">Сравнение тренеров</h2><span class="small muted">Потоки, стартовавшие за период. «Дошли до конца» — были на перекличке в последний день стажировки потока.</span></div>'+seg+'</div>'+
-    (rows.length ? '<div class="table-wrap"><table><thead><tr><th>Тренер</th><th>Потоков</th><th>Стажёров</th><th>Дошли до конца</th><th>Прошли</th><th>Отказ</th><th>Ср. балл опросников</th></tr></thead><tbody>'+
-      rows.map(function(t){ return '<tr><td><b>'+esc(t.name)+'</b></td><td class="num">'+t.streams+'</td><td class="num">'+t.created+'</td><td class="num">'+t.lastDay+' · '+pc(t.lastDay, t.created)+'</td><td class="num">'+t.passed+' · '+pc(t.passed, t.created)+'</td><td class="num">'+t.refused+' · '+pc(t.refused, t.created)+'</td><td class="num"><b>'+(t.cnt?Math.round(t.sum/t.cnt)+'%':'—')+'</b></td></tr>'; }).join('')+'</tbody></table></div>'
-     : '<p class="muted" style="margin:0">За этот период потоков нет.</p>')+'</section>';
-}
-function funnelCard(gl){
-  var data = gl.map(function(g){ var ds = mrDates(g.id); var all = internsOf(g.id);
-    return {g:g, created:all.length, days:ds.map(function(d){ return all.filter(function(i){ return rollHas(d.roll, i.id); }).length; }),
-      passed:all.filter(function(i){ return prof(i.id).outcome==='passed'; }).length, refused:all.filter(function(i){ return isRefused(i.id); }).length}; });
-  var mx = Math.min(10, Math.max.apply(null, [0].concat(data.map(function(x){ return x.days.length; }))));
-  if(!mx) return '';
-  var cell = function(v, base){ if(v==null) return '<td class="muted">—</td>'; var pc = base ? Math.round(v/base*100) : 0; return '<td class="num"><b>'+v+'</b><br><span class="small muted">'+pc+'%</span></td>'; };
-  return '<section class="card" aria-labelledby="h-fn"><div class="stack" style="gap:4px"><h2 id="h-fn">Воронка потоков</h2><span class="small muted">Сколько стажёров было на утренней перекличке в каждый день стажировки (процент — от созданных учётных записей). Видно, на каком дне чаще отваливаются и какой поток удержался лучше.</span></div>'+
-    '<div class="table-wrap"><table><thead><tr><th>Поток</th><th>Создано</th>'+Array.apply(null, Array(mx)).map(function(_, k){ return '<th>День '+(k+1)+'</th>'; }).join('')+'<th>Прошли</th><th>Отказ</th></tr></thead><tbody>'+
-    data.map(function(x){ return '<tr><td><b>'+esc(x.g.name)+'</b><br><span class="small muted">'+esc(x.g.trainer||'')+'</span></td><td class="num"><b>'+x.created+'</b></td>'+Array.apply(null, Array(mx)).map(function(_, k){ return cell(k < x.days.length ? x.days[k] : null, x.created); }).join('')+cell(x.passed, x.created)+cell(x.refused, x.created)+'</tr>'; }).join('')+
-    '</tbody></table></div></section>';
-}
+/* 28.12: «Воронка потоков» и «Сравнение тренеров» отсюда убраны, они повторяли «Пульт»: теперь там «По каждому потоку» и «Тренеры» */
 function rAtt(gid){
   var list = rList(gid); if(!list.length) return '<div class="empty"><b>В группе нет стажёров</b></div>';
   var ds = days();
@@ -3419,8 +3394,10 @@ function subDirs(){ if(!S.db) return; dirsList().concat(DIR_DEF).forEach(functio
   S.db.doc(p).onSnapshot(function(sn){ S.cAll[p] = sn.exists ? (k==='tests' ? mergeExam(sn.data(), CACHE[examPath(p)]) : sn.data()) : null; S.loaded[k] = true; applyDir(); schedule(); });
   if(k==='tests') S.db.doc(examPath(p)).onSnapshot(function(){ if(CACHE[p]===undefined) return; S.cAll[p] = mergeExam(CACHE[p], CACHE[examPath(p)]); applyDir(); schedule(); }); }); }); }
 function simDir(id){ var x = S.sims[id]; return (x && x.dir) || 'soft'; }
-function dirPicker(){ var ds = dirsList(); var cur = activeDir();
-  return '<label class="dirpick">Направление<select id="dir-pick" data-act-change="dir-pick">'+ds.map(function(d){ var n = Object.keys(S.groups).filter(function(k){ return gDir(k)===d.id; }).length; return '<option value="'+esc(d.id)+'"'+(d.id===cur?' selected':'')+'>'+esc(d.name)+(n?' · групп: '+n:'')+'</option>'; }).join('')+'</select></label>'; }
+/* 28.12: поле «Направление» одно на все разделы; в «Пульте» в нём есть ещё «Все направления» */
+function pDirV(){ return S.ui.pDir==='cur' ? activeDir() : 'all'; }
+function dirPicker(){ var ds = dirsList(), P = S.view==='t-pult'; var cur = P ? pDirV() : activeDir();
+  return '<label class="dirpick">Направление<select id="dir-pick" data-act-change="dir-pick">'+(P ? '<option value="all"'+(cur==='all'?' selected':'')+'>Все направления</option>' : '')+ds.map(function(d){ var n = Object.keys(S.groups).filter(function(k){ return gDir(k)===d.id; }).length; return '<option value="'+esc(d.id)+'"'+(d.id===cur?' selected':'')+'>'+esc(d.name)+(n?' · групп: '+n:'')+'</option>'; }).join('')+'</select></label>'; }
 function dirEmpty(dir){ return !DIR_KEYS.some(function(k){ var v = S.cAll[dirPath(k, dir)]; return v && Object.keys(v).length; }); }
 function dirCard(){ var cur = activeDir(); var others = dirsList().filter(function(d){ return d.id!==cur && !dirEmpty(d.id); });
   if(!dirEmpty(cur) || !others.length) return '<p class="small muted" style="margin:0">Меняете направление «'+esc(dirName(cur))+'». Общие для всех направлений только название кабинета и вкладки.</p>';
@@ -3968,7 +3945,7 @@ function inGrTabs(T){ var c = inGrCur(), cur = inView(), L = c[2].filter(inOk); 
   return '<div class="grp-w"><div class="grp" role="group" aria-label="'+c[1]+'">'+L.map(function(v){ var on = v===cur; return '<button type="button" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+' data-act="nav" data-v="'+v+'">'+esc(IN_TAB[v])+(T[v]||'')+'</button>'; }).join('')+'</div>'+(c[0]==='sum' ? xlBtnAll() : '')+'</div>'; }
 /* ---------- все выгрузки в Excel одной кнопкой (22.12): «Итоги» и «Пульт» ---------- */
 function xlBtnAll(){ return '<button type="button" class="btn" data-act="xl-open" aria-haspopup="dialog">Выгрузить</button>'; }
-function xlModal(){ var gid = curGid(), g = gid ? S.groups[gid] : null; var per = S.ui.pPer||30, pd = S.ui.pDir && S.ui.pDir!=='all' ? dirName(S.ui.pDir) : 'все направления';
+function xlModal(){ var gid = curGid(), g = gid ? S.groups[gid] : null; var per = S.ui.pPer||30, pd = pDirV()!=='all' ? dirName(pDirV()) : 'все направления';
   var row = function(a, t, h){ return '<button type="button" class="sf-r" data-act="'+a+'"><b>'+t+'</b><span>'+h+'</span></button>'; };
   return '<div class="modal-back" data-act="modal-close-bg"><div class="modal xl-m" role="dialog" aria-modal="true" aria-labelledby="h-xl"><div class="row between"><h2 id="h-xl" style="margin:0">Выгрузить в Excel</h2><button class="btn sm" type="button" data-act="modal-close">Закрыть</button></div>'+
     (g ? '<div class="stack" style="gap:6px">'+groupPicker(false)+'<div>'+row('xl-track', 'Стажировка', 'Присутствие по дням, тесты и итог каждого стажёра')+row('xl-group', 'Подробные результаты', 'Сводка, присутствие, тесты, вопросы, ответы, темы и опросы')+row('xl-rolls', 'Журнал перекличек', 'Кто и когда отметился')+row('xl-surveys', 'Ответы на опросы', 'Все анкеты группы')+'</div></div>' : '<p class="muted" style="margin:0">Групп пока нет.</p>')+
@@ -4311,7 +4288,7 @@ var A = {
   'tp-closeall': function(){ var gid=curGid(); var ids=Object.keys(decksMap()); var deckId = S.ui.tdeck && deck(S.ui.tdeck) ? S.ui.tdeck : ids[0]; var lv=S.live[gid]||{}; var op=clone(lv.opened); op[deckId]=0; liveUpdate(gid, {opened:op, active:!!lv.active, deck: lv.active?lv.deck:deckId}); toast('Слайды закрыты для группы'); },
   rsel: function(el){ S.ui.rsel = el.dataset.id; S.ui.rmode = 'intern'; S.form['fb-text']=''; render(); window.scrollTo(0,0); },
   rmode: function(el){ S.ui.rmode = el.dataset.m; render(); },
-  'tr-per': function(el){ S.ui.trP = el.dataset.p; render(); },
+
   'tab-claim': function(){ claimTab(); startRealtime(); loadAll().then(function(){ render(); }, function(){}); render(); },
   'ph-load': function(el){ var iid = el.dataset.id; S.ui.ph = {iid:iid, loading:true}; S.ui.phConfirm = null; render();
     sb.rpc('progress_history_list', {target:iid}).then(function(r){ S.ui.ph = r.error ? {iid:iid, err:'Не удалось загрузить историю: '+r.error.message} : {iid:iid, list:r.data||[]}; render(); }); },
@@ -4507,10 +4484,11 @@ function replaceSlideImage(i, file){
 
 var CHANGE = {
   'h-gid': function(el){ S.ui.hGid = el.value; render(); },
-  'p-dir': function(el){ S.ui.pDir = el.value; render(); },
+
   'g-trainer': function(el){ var gid = curGid(); S.db.doc('groups/'+gid).update({trainer:el.value}).then(function(){ toast(el.value ? 'Тренер группы: '+el.value : 'Тренер не выбран'); }, writeErr); },
   'oc-kind': function(el){ S.form[el.id] = el.value; render(); },
-  'dir-pick': function(el){ if(Object.keys(S.dirty).some(function(k){ return S.dirty[k]; })){ el.value = activeDir(); toast('Сначала сохраните или отмените изменения в настройке'); return; } S.ui.dir = el.value; dirRemember(el.value); S.draft = {}; S.dirty = {}; S.ui.gid = null; S.ui.rsel = null; applyDir(); render(); toast('Направление: '+dirName(el.value)); },
+  'dir-pick': function(el){ var P = S.view==='t-pult'; if(P && (el.value==='all' || el.value===activeDir())){ S.ui.pDir = el.value==='all' ? 'all' : 'cur'; render(); return; }
+    if(Object.keys(S.dirty).some(function(k){ return S.dirty[k]; })){ el.value = P ? pDirV() : activeDir(); toast('Сначала сохраните или отмените изменения в настройке'); return; } if(P) S.ui.pDir = 'cur'; S.ui.dir = el.value; dirRemember(el.value); S.draft = {}; S.dirty = {}; S.ui.gid = null; S.ui.rsel = null; applyDir(); render(); toast('Направление: '+dirName(el.value)); },
   'crit-from': function(el){ A['crit-from-x'](el); },
   'imp-file': function(el){ var fs = Array.prototype.slice.call(el.files||[]); el.value=''; if(fs.length) importParse(fs); },
   'slides-files': function(el){ var fs = Array.prototype.slice.call(el.files||[]); el.value=''; addSlideImages(fs); },
@@ -6363,7 +6341,8 @@ function nrHdR(pick, ed){ var b = nrEdBtn(ed); return b ? '<div class="row" styl
 function nrAskBar(){ var u = nrUnsaved(); return S.ui.nrAsk && u.length ? '<section class="card" role="alert"><p style="margin:0"><b>Не сохранено: '+esc(u.join(', '))+'.</b> Чтобы записать, вернитесь и нажмите «Сохранить» или «Записать».</p><div class="row"><button class="btn primary" type="button" data-act="nr-stay">Вернуться</button><button class="btn" type="button" data-act="nr-drop">Выйти без сохранения</button></div></section>' : ''; }
 /* общий вход раздела: администратор и наблюдатель видят всех, ответственный — только себя */
 function tmNormsView(pre){ var full = tmNavFull(), adm = tmAdmin(); var me = tmMe();
-  var tabs = full ? [['fact','Факт'],['dyn','Динамика'],['plan','План']] : [['fact','Факт'],['plan','План']];
+  /* «План» у администратора и наблюдателя повторял «План 2С» → «Вся неделя» (28.12): остался у ответственного и в «Подробно», где экран не меняем */
+  var tabs = full ? [['fact','Факт'],['dyn','Динамика']].concat(dbS() ? [] : [['plan','План']]) : [['fact','Факт'],['plan','План']];
   var tab = S.ui.tmSub_nr || 'fact', ed = full && adm && nrIsEd(tab); if(ed) tabs = [['inp','Внести данные'],['set','Нормы и состав']]; if(!tabs.some(function(t){ return t[0]===tab; })) tab = 'fact'; var mon = tab==='inp' ? tmWeek() : tmPer();
   if(!full && !me) return tmHead('Мои нормы', '')+(pre||'')+'<section class="card"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные и входы».</p></section>';
   var sub = (pre||'')+(full && !ed ? shBar(tmSub('nr', tabs, tab), tab==='fact', nrSeg(), adm ? '<span class="only-m">'+nrEdBtn(ed)+'</span>' : '') : full ? '<div class="op-tb">'+tmSub('nr', tabs, tab)+nrSeg()+(adm ? '<span class="only-m">'+nrEdBtn(ed)+'</span>' : '')+'</div>'+(ed ? nrAskBar() : '') : tmSub('nr', tabs, tab)); if(tab==='plan') return tmNormView(sub);
@@ -8672,7 +8651,7 @@ Object.assign(A, TMA); Object.assign(CHANGE, TMC);
    Строка: [что, где, слова для поиска, раздел, состояние S.ui, цель на странице, кому].
    Цель: 'd:ключ' — раскрыть <details data-keep-open="ключ">, 'h:текст' — заголовок, 'c:селектор'. Кому: a — администратор, f — администратор и наблюдатель, w — все, кроме наблюдателя, s — ответственный */
 var SF_TEAM = [
-  ['Сводка на сегодня','Сегодня','главная 2с сегодня показатели','tm-home'],
+  ['Сводка на сегодня','Сегодня','главная 2с сегодня показатели дашборд дня экран снимок скриншот главные цифры сколько 2С прошло осталось кто не записал','tm-home'],
   ['Что требует внимания','Сегодня','проблемы не записаны долги','tm-home',null,'c:.hm-a'],
   ['Кто на сайте','Сегодня','онлайн вход заходил активность','tm-home',{onOpen:true},'h:Кто на сайте'],
   ['Моя группа','Неделя','мои сотрудники недели','tm-my',{tmSub_my:'week'},'','s'],
@@ -8680,7 +8659,7 @@ var SF_TEAM = [
   ['График недели','Неделя → График','смены выходные отпуск больничный обед кто работает расписание','tm-sh'],
   ['Группы недели','Неделя → Группы','распределить раздать автоматически кто за кем закреплён процент плана','tm-week'],
   ['Кто ведёт стажировку на неделе','Неделя → Группы','тренеры норма 5 часов стажировка','tm-week',{twEdit:1},'d:wk-intern','a'],
-  ['План 2С','Неделя → План 2С','расписание встреч вторые стулья отменить удалить','tm-plan'],
+  ['План 2С','Неделя → План 2С','расписание встреч вторые стулья отменить удалить дашборд экран снимок скриншот день по часам вся неделя накладки кто не записал норма часов сколько часов по плану','tm-plan'],
   ['Добавить 2С в план','Неделя → План 2С','новая встреча второй стул','tm-plan',null,'d:pl-add','a'],
   ['Памятка 2С: пункты для записи','Неделя → План 2С → Памятка 2С','план пройти на записи пункты проговорить чек-лист','tm-plan',{plMemo:true},'c:.tm2c-plan'],
   ['Новая запись 2С','2С → Журнал','записать журнал второй стул дз','tm-2c',{tmSub_2c:'add'},'','w'],
@@ -8688,35 +8667,27 @@ var SF_TEAM = [
   ['Методичка 2С','2С → Методичка','как проводить второй стул правила обучение','tm-2t',{tmSub_st:'guide'}],
   ['Результаты утреннего теста','2С → Методичка и тест','кто прошёл ошибки попытки','tm-2t',{tmSub_st:'res'},'','f'],
   ['Редактор теста и методички','2С → Методичка и тест','изменить вопросы ответы','tm-2t',{tmSub_st:'ed'},'','a'],
-  ['Нормы ответственных','Качество → Нормы','факт часы плутос недобор прослушка чаты штраф','tm-norm',{tmSub_nr:'fact'}],
+  ['Нормы ответственных','Качество → Нормы','факт часы плутос недобор прослушка чаты штраф дашборд выполнение норм экран снимок скриншот кто отстаёт темп осталось до нормы','tm-norm',{tmSub_nr:'fact'}],
   ['Динамика норм','Качество → Нормы','по неделям лучше хуже график','tm-norm',{tmSub_nr:'dyn'}],
-  ['План норм на неделю','Качество → Нормы','сколько часов по плану','tm-norm',{tmSub_nr:'plan'}],
+  ['План норм на неделю','Качество → Нормы','сколько часов по плану','tm-norm',{tmSub_nr:'plan'},'','s'],
   ['Внести данные вручную','Качество → Нормы → Изменить','плутос строки вставить чаты диалоги вычет комментарий','tm-norm',{tmSub_nr:'inp'},'','a'],
   ['Нормы и состав','Качество → Нормы → Изменить','изменить норму имя в плутосе нормативы качества прослушка добавить','tm-norm',{tmSub_nr:'set'},'','a'],
   ['Как считаются нормы','Качество → Нормы','формула правила недобор','tm-norm',{tmSub_nr:'fact'},'d:nr-help'],
-  ['Оценка 2С','Качество → Оценка 2С','voice analyzer анализатор балл чек-лист','tm-q2',{tmSub_va:'who'}],
+  ['Оценка 2С','Качество → Оценка 2С','voice analyzer анализатор балл чек-лист дашборд качество экран снимок скриншот пункты слабые места сравнение','tm-q2',{tmSub_va:'who'}],
   ['Оценка 2С по пунктам чек-листа','Качество → Оценка 2С','блоки слабые места','tm-q2',{tmSub_va:'blk'}],
-  ['Итоги 2С за неделю','Качество → Оценка 2С','мит собрание речь тренера сколько говорит включения темы услуги дз домашнее задание мотивация визуализация торг юрбаза мессенджеры блоки продаж пролонгация сравнение прошлая неделя протокол','tm-q2',{tmSub_va:'sum'}],
-  ['Дашборд по 2С','Качество → Оценка 2С → Итоги','картинка скриншот снимок отчёт неделя отдела карточка ответственного кто отстаёт','tm-q2',{tmSub_va:'sum',tmSub_db:'team'}],
-  ['Дашборд: проблемы ответственных','Качество → Оценка 2С → Итоги','экран снимок скриншот у кого что проседает кто отстаёт слабые места красное','tm-q2',{tmSub_va:'sum',tmSub_db:'prob'}],
-  ['Дашборд: блоки в звонках','Качество → Оценка 2С → Итоги','экран снимок скриншот услуги направления кому подтянуть визуализация возражения сравнение прошлая неделя','tm-q2',{tmSub_va:'sum',tmSub_db:'blk'}],
-  ['Дашборд: качество 2С','Качество → Оценка 2С','экран снимок скриншот пункты чек-листа слабые места сравнение','tm-q2',{tmSub_va:'who'}],
-  ['Дашборд: выполнение норм','Качество → Нормы','экран снимок скриншот часы 2С прослушка чаты кто отстаёт темп осталось до нормы','tm-norm',{tmSub_nr:'fact'}],
-  ['Дашборд дня','Сегодня','экран снимок скриншот главные цифры сегодня сколько 2С прошло осталось кто не записал','tm-home'],
-  ['Дашборд: план 2С','Неделя → План 2С','экран снимок скриншот день по часам неделя накладки кто не записал норма часов','tm-plan',null,'','f'],
-  ['Дашборд: план отдела','Люди → Сотрудники → План отдела','экран снимок скриншот процент плана ниже 50 проекты выросли просели','tm-emp',{tmSub_emp:'plan'},'','f'],
-  ['Дашборд: звонки сотрудников','Качество → Оценка звонков','экран снимок скриншот самые слабые блоки выросли просели обрывы без 2С','tm-ops',{tmSub_ops:'emp'}],
+  ['Итоги 2С за неделю','Качество → Оценка 2С','мит собрание речь тренера сколько говорит включения темы услуги дз домашнее задание мотивация визуализация торг юрбаза мессенджеры блоки продаж пролонгация сравнение прошлая неделя протокол дашборд картинка экран скриншот снимок отчёт отдела карточка ответственного кто отстаёт','tm-q2',{tmSub_va:'sum',tmSub_db:'team'}],
+  ['Проблемы ответственных','Качество → Оценка 2С → Итоги','дашборд экран снимок скриншот у кого что проседает кто отстаёт слабые места красное','tm-q2',{tmSub_va:'sum',tmSub_db:'prob'}],
+  ['Блоки в звонках','Качество → Оценка 2С → Итоги','дашборд экран снимок скриншот услуги направления кому подтянуть визуализация возражения сравнение прошлая неделя','tm-q2',{tmSub_va:'sum',tmSub_db:'blk'}],
   ['Вид «Коротко» и «Подробно»','Качество → Оценка 2С','переключить вид меньше цифр упростить экран для отчёта руководителю снимок скриншот','tm-q2',{tmSub_va:'sum',tmSub_db:'team'},'c:.db-tg','f'],
   ['Темы и речь ответственных','Качество → Оценка 2С → Итоги','мотивация визуализация торг юрбаза мессенджеры говорит включения молчание экран снимок','tm-q2',{tmSub_va:'sum',tmSub_db:'talk'}],
   ['Как считается оценка 2С','Качество → Оценка 2С','формула правила','tm-q2',{tmSub_va:'who'},'d:va-help'],
-  ['Оценка звонков','Качество → Оценка звонков','voice analyzer анализатор балл сотрудники','tm-ops',{tmSub_ops:'emp'}],
-  ['Криты','Качество → Оценка звонков','критические ошибки звонки','tm-ops',{tmSub_ops:'crit'}],
-  ['Прослушка','Качество → Оценка звонков','прослушано диалоги норма','tm-ops',{tmSub_ops:'chk'}],
-  ['Дашборд: криты','Качество → Оценка звонков → Криты','экран снимок скриншот кому что прослушать ждут проверки подтверждены за что','tm-ops',{tmSub_ops:'crit'},'','f'],
-  ['Дашборд: прослушка ответственных','Качество → Оценка звонков → Прослушка','экран снимок скриншот кого не слушал своя группа балл тренера и ИИ','tm-ops',{tmSub_ops:'chk'},'','f'],
+  ['Оценка звонков','Качество → Оценка звонков','voice analyzer анализатор балл сотрудники дашборд экран снимок скриншот самые слабые блоки выросли просели обрывы без 2С','tm-ops',{tmSub_ops:'emp'}],
+  ['Криты','Качество → Оценка звонков','критические ошибки звонки дашборд экран снимок скриншот кому что прослушать ждут проверки подтверждены за что','tm-ops',{tmSub_ops:'crit'}],
+  ['Прослушка','Качество → Оценка звонков','прослушано диалоги норма дашборд экран снимок скриншот кого не слушал своя группа балл тренера и ИИ','tm-ops',{tmSub_ops:'chk'}],
   ['Звонки без сотрудника','Качество → Оценка звонков','не совпали имена нет в сотрудниках','tm-ops',{tmSub_ops:'emp'},'d:op-unk','f'],
   ['Сотрудники','Люди → Сотрудники','список команда проект статус уволен','tm-emp',{tmSub_emp:'list'}],
   ['Добавить сотрудника','Люди → Сотрудники','новый человек','tm-emp',{tmSub_emp:'list'},'c:[data-act="tm-e-ed"][data-id="new"]','a'],
+  ['План отдела','Люди → Сотрудники → План отдела','дашборд экран снимок скриншот процент плана ниже 50 проекты выросли просели','tm-emp',{tmSub_emp:'plan'},'','f'],
   ['Проверить сотрудников','Люди → Сотрудники','требует внимания статус проект','tm-emp',{tmSub_emp:'list'},'d:emp-issues','a'],
   ['Практика стажёров','Люди → Практика','адаптация новички решение пятница тест','tm-ad',{tmSub_ad:'cur'}],
   ['Архив практики','Люди → Практика','адаптация прошлые завершённые','tm-ad',{tmSub_ad:'arch'}],
@@ -8736,6 +8707,8 @@ var SF_TEAM = [
 var SF_INT = [
   ['Пульт руководителя','Пульт','сводка потоки конверсия отказы тренеры','t-pult'],
   ['Воронка: где теряем людей','Пульт','отсев дни','t-pult',null,'h:Воронка'],
+  ['Воронка по каждому потоку','Пульт','воронка потоков отсев по дням удержание сравнение','t-pult',null,'d:p-str'],
+  ['Сравнение тренеров','Пульт','потоков стажёров дошли до конца прошли отказы динамика','t-pult',null,'h:Тренеры'],
   ['Прогноз набора','Пульт','сколько кандидатов','t-pult',null,'h:Прогноз'],
   ['Стажёры и доступы','Группа → Стажёры и доступы','список логин выбывшие приостановлен отказ','t-access'],
   ['Новая группа','Группа → Стажёры и доступы','создать поток','t-access',{newGroup:true},'h:Новая группа','w'],
@@ -8856,12 +8829,12 @@ var RO_ACT = {};
 ('nav nav-tg xl-open sf-open sf-close sf-bg sf-go theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
  'g-go arch-toggle '+
  'attn-toggle rsel rmode rgo rsv '+
- 'r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
+ 'r-hide p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
  'tm-sub db-view db-tab db-go db-rc db-rm tm-plmemo tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-pl-wk tm-wk tm-per tm-pr tm-pm tm-pd tm-2c-day tm-2c-prob tm-2c-fold tm-2c-x tm-hm op-x op-xa op-f op-sort op-more te-cat va-who va-m va-go va-retry tt-s on-fold nr-all').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
-('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr tm-per-s db-who').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
+('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid tm-dept tm-rr tm-per-s db-who').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
 var RO_READ_RPC =/^(is_trainer|is_admin|is_staff|is_viewer|is_intern|team_role|progress_history_list)$/;
 function roOk(el){ var a = el.dataset.act; return !!RO_ACT[a] && !(a==='nav' && el.dataset.v==='t-morning'); }
