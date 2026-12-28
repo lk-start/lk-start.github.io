@@ -740,6 +740,25 @@ main pre{overflow-wrap:anywhere}
 .sf-hit{outline:2px solid var(--amber);outline-offset:4px;border-radius:12px}
 @media (max-width:820px){.side .sf-b{min-height:46px;border-radius:12px}.side.fold .sf-b{order:8;flex:0 0 46px;justify-content:center;padding:0}.side.fold .sf-b span{display:none}.side.fold .nav-tg{flex:1 1 0}.sf-r,.sf-m .sf-r{padding:10px}.modal-back.sf{padding:12px}.sf .modal{padding:14px}}
 
+/* ---------- 28.12: на телефоне всё, что нажимают, не мельче пальца — 44 px ----------
+   Ссылки растут полями, а отступ их съедает: строки остаются на своих местах */
+@media (max-width:820px){
+  .btn.sm,.player-bar .btn,.fsx-bar .btn,.me button,.out-b,.j2s .input,.per-b,.theme-sw button,.db-tg button,.main .subnav button,.main .grp button,.main .seg button,.main .op-fl button,.main .topic,.main .tg-b,.check,.main label.row{min-height:44px}
+  .main .btn.sm,.main select.input,.main input.input{min-height:44px!important} /* у части кнопок и полей высота прописана в самой разметке */
+  .att{height:44px}.iconbtn,.acc-t .iconbtn{width:44px;height:44px}.per-r .input,.per-s.input,.side .dirpick select,.side.fold .dirpick select{min-height:44px;height:44px}
+  .linkbtn{position:relative;padding-block:11px;margin-block:-11px}.row>.btn~.linkbtn,.row+.linkbtn,.ep-b .linkbtn{margin-block:0}.op-sum .linkbtn{margin-bottom:0}.sh-e .linkbtn{padding-block:13px;margin-block:-13px}
+  .toggle,.op-ch,.oc{position:relative}.toggle::after,.op-ch::after,.oc::after{content:"";position:absolute;inset:-9px 0}.op-ch::after{inset:-8px}.oc::after{inset:-10px -4px}
+  :where(.main details)>summary{padding-block:12px}.main summary.small,.cd-more>summary,.ep-q summary,.plw>summary,.mp>summary,.sh-d>summary{padding-block:12px}.sk-n{padding-top:0}.sk-n>summary{padding-block:13px}
+  .hm-a summary{padding-block:11px;margin-block:-11px}
+  details.sh-m{padding-block:0}details.sh-m[open]{padding-bottom:12px}details.sh-m>summary{padding-block:12px}.mt-w{row-gap:0}
+  .rtd-a,.rtd>.attm{align-self:stretch}.rtd-a .attm{flex:1 1 auto}.attm{min-height:44px;padding:2px 4px} /* «был / не был» на плитке дня */
+  /* колокольчик стоит в шапке и уезжает вместе с ней: на кнопки страницы больше не ложится */
+  .nbell{position:absolute}
+  .side.fold.bell .brand+.nav-tg{flex:1 1 100%}.side.fold.bell .brand:has(+.nav-tg){padding-right:52px}
+}
+@media (max-width:760px){.rtg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rtd{padding:8px 4px}}
+.toast:has(button){display:flex;align-items:center;gap:6px;padding:4px 6px 4px 18px}.toast button{flex:none;min-height:44px;padding:0 12px;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
 /* ---------- тёмная тема ---------- */
 html[data-theme=dark]{
   --bg:#131417;--surface:#1C1D21;--surface2:#222328;--line:#34363C;--line2:#2A2C31;
@@ -948,7 +967,8 @@ function mskD(t){ return new Date(new Date(t).getTime() + 3*3600000); }
 function fmtDay(ts){ try{ return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:TZ}); }catch(e){ return ''; } }
 function fmtTime(ts){ try{ return new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ})+' МСК'; }catch(e){ return ''; } }
 function ago(ts){ if(!ts) return 'не входил'; var m = Math.round((Date.now()-ts)/60000); if(m<2) return 'онлайн'; if(m<60) return m+' мин назад'; var h=Math.round(m/60); if(h<24) return h+' ч назад'; return fmtDay(ts); }
-function toast(t){ S.ui.toast = t; render(); clearTimeout(toast.t); toast.t = setTimeout(function(){ S.ui.toast=null; render(); }, 2800); }
+/* undo — что сделать по кнопке «Вернуть» в самом сообщении; с ней сообщение висит дольше */
+function toast(t, undo){ S.ui.toast = t; toast.undo = undo||null; render(); clearTimeout(toast.t); toast.t = setTimeout(function(){ S.ui.toast = toast.undo = null; render(); }, undo ? 9000 : 2800); }
 var TR = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 function tr(s){ return String(s).toLowerCase().split('').map(function(c){ return TR[c] != null ? TR[c] : c; }).join('').replace(/[^a-z0-9]/g,''); }
 function makeLogin(name){ var p = String(name).trim().split(/\s+/); if(p.length < 2) return tr(p[0]||''); return tr(p[1])[0] + '.' + tr(p[0]); }
@@ -1708,7 +1728,7 @@ function render(){
   if(S.role==='intern' && S.ui.wr!=null) html += wrView();
   if(S.ui.sf){ if(sfOk()) html += sfView(); else S.ui.sf = null; }
   if(S.ui.modal) html += viewModal();
-  if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+'</div>';
+  if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+(toast.undo ? '<button type="button" data-act="toast-undo">Вернуть</button>' : '')+'</div>';
   if(S.stale && S.role) html += '<div class="toast" role="status" style="bottom:72px">Вышла новая версия кабинета. <button class="btn primary" type="button" data-act="app-reload" style="margin-left:8px">Обновить</button></div>';
   var keepSc = {}; Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){ keepSc[el.id] = el.scrollTop; });
   /* раскрытые блоки <details data-keep-open="ключ"> остаются раскрытыми после перерисовки */
@@ -1824,7 +1844,7 @@ function requestsBlock(){
 }
 
 /* телефон (21.12): вместо прокручиваемой строки — кнопка с названием раздела, по нажатию открывается список */
-function navTg(){ return '<button type="button" class="nav-tg" data-act="nav-tg" aria-expanded="'+(S.ui.navOpen?'true':'false')+'"><span>%TG%</span><span class="nav-tg-m">'+(S.ui.navOpen?'Закрыть':'Меню')+'</span></button>'; }
+function navTg(tag){ return '<button type="button" class="nav-tg" data-act="nav-tg" aria-expanded="'+(S.ui.navOpen?'true':'false')+'"><span>%TG%</span>'+(tag||'')+'<span class="nav-tg-m">'+(S.ui.navOpen?'Закрыть':'Меню')+'</span></button>'; }
 function navTgFill(side){ var m = side.match(/class="navlink on"[^>]*><span>([^<]*)/); return side.replace("%TG%", function(){ return m ? m[1] : "Разделы"; }); }
 function navItem(id, label, extra){
   var on = S.view===id;
@@ -1854,8 +1874,9 @@ function viewShell(){
     var lv = liveOf(m.groupId);
     var liveTag = lv.active ? '<span class="live-tag">идёт</span>' : null;
     var dIdx = currentDayIdx();
-    side = '<nav class="side" aria-label="Разделы">'+
-      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>'+esc(b.sub)+'</small></div></div>'+
+    /* 28.12: на телефоне разделы стажёра — под кнопкой «Меню», как у тренера: лентой было видно три из девяти. На компьютере всё как было */
+    side = '<nav class="side fold bell'+(S.ui.navOpen?' open':'')+'" aria-label="Разделы">'+
+      '<div class="brand"><div class="mark">'+esc(b.name[0]||'С')+'</div><div><b>'+esc(b.name)+'</b><small>'+esc(b.sub)+'</small></div></div>'+navTg(lv.active && S.view!=='pres' && !S.ui.navOpen ? '<span class="live-tag">идёт презентация</span>' : '')+
       '<div class="nav">'+TABS.filter(function(t){ return !tabHidden(t[0]) && (t[0]!=='crit' || critAvail()); }).map(function(t){ return navItem(t[0], tabTitle(t[0]), t[0]==='pres'?liveTag:null); }).join('')+'</div>'+
       themeSw()+'<div class="me"><div class="ava">'+esc(initials(m.name))+'</div><div class="who"><b>'+esc(m.name)+'</b><small>'+esc(dirName(activeDir()))+' · день '+(dIdx+1)+' из '+days().length+'</small></div><button type="button" data-act="logout">Выйти</button></div>'+
     '</nav>';
@@ -5126,6 +5147,10 @@ function tmSetRot(){ var dirs = tmDirs(); var ts = tmTests(); var topts = Object
 /* «Требует внимания»: сверка списка с графиком (970/1007) и выгрузкой 145 (решение 14.12) */
 function tmGraphProj(dep){ var s = tmNorm(dep); return /hard|хард/.test(s) ? 'Hard' : /(^| )бп( |$)/.test(s) ? 'БП' : /софт ?\+|софт плюс|софт  ?плюс/.test(String(dep||'').toLowerCase()) ? 'Софт+' : /софт/.test(s) ? 'Софт' : ''; }
 /* «Работает» (22.12): в мете «Уволен» и у тех, кого перевели на новую учётку, кто болеет или в отпуске. Отметка живёт 14 дней и только для этой учётки: сменится ID — проверяем заново */
+/* «Вернуть»: в карточку пишется прежнее значение одного поля k. Если поле с тех пор поменяли ещё раз (загрузка или другой человек), ничего не трогаем */
+function tmUndo(id, k, now){ var path = 'tmemp/'+id, c0 = CACHE[path]||{}, was = c0[k]===undefined ? undefined : clone(c0[k]), key = function(v){ return v && typeof v==='object' ? JSON.stringify(Object.keys(v).sort().map(function(x){ return [x, v[x]]; })) : JSON.stringify(v); };
+  return function(){ var c = CACHE[path]; if(!c) return; if(key(c[k])!==key(now)){ toast('Карточку уже изменили ещё раз. Откройте её и проверьте'); return; }
+    var p = {}; p[k] = was===undefined ? null : was; tmPatch(path, p).then(function(){ toast('Вернули как было'); }, function(){}); }; }
 function tmMbOk(e){ var o = e.mbOk; return !!o && o.mid===String(e.mid||'') && tmToday()<tmAdd(o.d, 14); }
 function tmEmpIssues(d){ var all = tmEmpsOf(d); var work = all.filter(function(e){ return (e.status||'Работает')==='Работает'; }); var out = [];
   var nk = function(n){ return tmNorm(n).split(' ').slice(0, 2).sort().join(' '); };
@@ -5140,7 +5165,8 @@ function tmEmpIssues(d){ var all = tmEmpsOf(d); var work = all.filter(function(e
 /* по человеку одна строка, даже если замечаний несколько (21.12); так же считает «Сводка» */
 function tmEmpIssP(L){ var ord = ['fired','dup','proj','empty','noshift'], by = {}, out = []; L.slice().sort(function(a,b){ return ord.indexOf(a.kind) - ord.indexOf(b.kind); }).forEach(function(x, i){ var k = x.kind==='dup' ? 'dup'+i : x.ids[0]; if(!by[k]){ by[k] = {ids:x.ids, L:[]}; out.push(by[k]); } by[k].L.push(x); }); return out; }
 function tmEmpIssuesCard(d, can){ var P = tmEmpIssP(tmEmpIssues(d)); if(!P.length) return '';
-  var lb = function(act, id, t, ex){ return '<button type="button" class="linkbtn" data-act="'+act+'" data-id="'+esc(id)+'"'+(ex||'')+'>'+esc(t)+'</button>'; };
+  /* в рамке — то, что меняет карточку сразу; после нажатия внизу появляется «Вернуть» (28.12) */
+  var lb = function(act, id, t, ex){ return '<button type="button" class="'+(/^tm-e-(mbok|proj)/.test(act) ? 'btn sm' : 'linkbtn')+'" data-act="'+act+'" data-id="'+esc(id)+'"'+(ex||'')+'>'+esc(t)+'</button>'; };
   var btn = function(p){ if(!can) return ''; var id = p.ids[0]; if(S.ui.tmFire===id && p.L.some(function(x){ return x.kind==='fired'; })) return /* подтверждение (решение 18.12) */ '<span class="small"><b>Точно уволен?</b> Уйдёт из группы недели.</span><button class="btn sm danger" type="button" data-act="tm-e-fire" data-yes="1" data-id="'+esc(id)+'">Да, уволен</button><button class="btn sm" type="button" data-act="tm-e-fire-no">Отмена</button>';
     return p.L.map(function(x){ return x.kind==='fired' ? lb('tm-e-mbok', id, 'Работает', ' title="Человек работает: перевели, болеет или в отпуске. Уберём из списка на 2 недели"')+lb('tm-e-fire', id, 'Пометить уволенным') : x.kind==='proj' ? lb('tm-e-projok', id, 'На сайте верно', ' data-v="'+esc(x.key)+'" title="Проект на сайте правильный, устарел график — убрать из списка"')+lb('tm-e-proj', id, 'Поставить '+x.v, ' data-v="'+esc(x.v)+'"') : ''; }).join('')+p.ids.map(function(i){ return lb('tm-e-ed', i, p.ids.length>1 ? 'Изменить: '+[(tmEmp(i)||{}).project, (tmEmp(i)||{}).cat].filter(Boolean).join(', ') : 'Изменить'); }).join(''); };
   return '<section class="card ep-q"><details data-keep-open="emp-issues"'+(P.length<=8?' open':'')+'><summary><b>Требует внимания · '+P.length+'</b></summary>'+
@@ -5393,9 +5419,10 @@ var TMA2 = {
   'tm-e-ed': function(el){ S.ui.tmEEd = el.dataset.id; tmClr('te-'+el.dataset.id+'-'); render(); var x = document.getElementById('te-form'); if(x) x.scrollIntoView({block:'nearest'}); },
   'te-cat': function(el){ S.form['te-fc'] = el.dataset.v||''; render(); },
   'tm-e-cancel': function(){ S.ui.tmEEd = null; render(); },
-  'tm-e-mbok': function(el){ var id = el.dataset.id, e = TM.emp[id]; if(!e) return; tmPatch('tmemp/'+id, {mbOk:{mid:String(e.mid||''), d:tmToday()}}).then(function(){ toast('Отмечено: работает. Если статус в мете не сменится, напомним '+tmDM(tmAdd(tmToday(), 14))); render(); }); },
-  'tm-e-projok': function(el){ var id = el.dataset.id; if(!TM.emp[id]) return; tmPatch('tmemp/'+id, {projOk:el.dataset.v}).then(function(){ toast('Отмечено: на сайте верно'); render(); }); },
-  'tm-e-proj': function(el){ var id = el.dataset.id, v = el.dataset.v; if(!TM.emp[id] || !v) return; tmBackup('tmemp/'+id).then(function(){ return tmPatch('tmemp/'+id, {project:v}); }).then(function(){ toast('Проект: '+v); render(); }); },
+  'tm-e-mbok': function(el){ var id = el.dataset.id, e = TM.emp[id]; if(!e) return; var v = {mid:String(e.mid||''), d:tmToday()}, u = tmUndo(id, 'mbOk', v); tmPatch('tmemp/'+id, {mbOk:v}).then(function(){ toast('Отмечено: работает. Если статус в мете не сменится, напомним '+tmDM(tmAdd(tmToday(), 14)), u); }); },
+  'tm-e-projok': function(el){ var id = el.dataset.id, v = el.dataset.v; if(!TM.emp[id]) return; var u = tmUndo(id, 'projOk', v); tmPatch('tmemp/'+id, {projOk:v}).then(function(){ toast('Отмечено: на сайте верно', u); }); },
+  'tm-e-proj': function(el){ var id = el.dataset.id, v = el.dataset.v; if(!TM.emp[id] || !v) return; var u = tmUndo(id, 'project', v); tmBackup('tmemp/'+id).then(function(){ return tmPatch('tmemp/'+id, {project:v}); }).then(function(){ toast('Проект: '+v, u); }); },
+  'toast-undo': function(){ var u = toast.undo; clearTimeout(toast.t); S.ui.toast = toast.undo = null; render(); if(u) u(); },
   'tm-e-fire-no': function(){ S.ui.tmFire = null; render(); },
   'tm-e-fire': function(el){ var id = el.dataset.id; var e = TM.emp[id]; if(!e) return; if(!el.dataset.yes || S.ui.tmFire!==id){ S.ui.tmFire = id; render(); return; } S.ui.tmFire = null; var d = e.dept||'vz'; var mon = tmMon(tmToday()); var wid = tmWkId(d, mon); var w = TM.wk[wid];
     var fut = ((w||{}).sched||[]).filter(function(s){ return s.emp===id && !s.cancel && s.date>=tmToday(); }).length;
