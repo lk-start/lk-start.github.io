@@ -236,6 +236,11 @@ td:first-child,th:first-child{padding-left:0}
 .accessday.some{background:var(--amber-soft)}
 .accessrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-top:1px solid var(--line2);font-size:var(--t2)}
 .accessrow .ov{font-size:var(--t1);color:var(--amber-ink);font-weight:700}
+.acc-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:0 28px}.acc-now .acc-l .accessrow{min-height:52px;font-size:var(--t3);line-height:1.3;border-left:0;padding:6px 0}.acc-go{gap:8px 12px}.acc-go .btn{min-width:260px}.acc-wh{gap:8px 12px;padding-top:12px;border-top:1px solid var(--line2)}.input.acc-who{width:auto;max-width:230px}
+.acc-ni{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px 14px;align-items:end;padding:14px}.acc-ni>h3,.acc-ni>.err,.acc-ni>.small{grid-column:1/-1}
+/* свёрнутая карточка: строка с названием и подписью, стрелка справа */
+.card.fdc{gap:0;padding-block:8px}.fdc>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none;line-height:1.35}.fdc>summary::-webkit-details-marker{display:none}.fdc>summary>span{display:grid;gap:1px;min-width:0}.fdc>summary>svg{flex:none;color:var(--muted);transition:transform .15s}.fdc[open]>summary>svg{transform:rotate(180deg)}.fdc-b{display:flex;flex-direction:column;gap:14px;padding:8px 0 10px}.fdc-b>.card{border:0;border-top:1px solid var(--line2);border-radius:0;padding:14px 0 0}
+@media (max-width:820px){.acc-go .btn{flex:1 1 100%;min-width:0}}
 .seg{display:inline-flex;background:var(--line2);border-radius:12px;padding:4px;gap:2px;flex-wrap:wrap}
 .seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-size:var(--t3);color:var(--muted)}
 .seg button.on{background:var(--surface);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -2333,12 +2338,12 @@ function attnList(gid){
     return {i:i, why:why}; }).filter(function(x){ return x.why.length; });
 }
 function attnCard(gid){
-  var l = attnList(gid); var open = S.ui.attnOpen!==false;
-  return '<section class="card" aria-labelledby="h-attn"><div class="row between"><h2 id="h-attn">Требуют внимания'+(l.length?' · '+l.length:'')+'</h2>'+(l.length?'<button class="linkbtn small" type="button" data-act="attn-toggle" aria-expanded="'+open+'">'+(open?'Свернуть':'Показать')+'</button>':'')+'</div>'+
-    (!l.length ? '<span class="small muted">Всё в порядке: все на перекличке, тесты не провалены, никто не пропустил вход в кабинет в рабочий день (пн–пт).</span>' :
-     (open ? '<div>'+l.map(function(x){ return '<div class="attn-row"><b>'+esc(x.i.name)+'</b><span class="why">'+x.why.map(function(w){ return '<span class="chip '+w[0]+'">'+esc(w[1])+'</span>'; }).join('')+'<button class="btn sm" type="button" data-act="attn-go" data-id="'+esc(x.i.id)+'">Карта</button></span></div>'; }).join('')+'</div>' : ''))+'</section>';
+  var l = attnList(gid); if(!l.length) return ''; var open = S.ui.attnOpen!==false; /* всё в порядке — карточки нет (28.12) */
+  return '<section class="card" aria-labelledby="h-attn"><div class="row between"><h2 id="h-attn">Требуют внимания · '+l.length+'</h2><button class="linkbtn small" type="button" data-act="attn-toggle" aria-expanded="'+open+'">'+(open?'Свернуть':'Показать')+'</button></div>'+
+    (open ? '<div>'+l.map(function(x){ return '<div class="attn-row"><b>'+esc(x.i.name)+'</b><span class="why">'+x.why.map(function(w){ return '<span class="chip '+w[0]+'">'+esc(w[1])+'</span>'; }).join('')+'<button class="btn sm" type="button" data-act="attn-go" data-id="'+esc(x.i.id)+'">Карта</button></span></div>'; }).join('')+'</div>' : '')+'</section>';
 }
-function tAccess(){ var h = tAccessMain(); var i = h.indexOf('</header>'); return i<0 ? requestsBlock()+h : h.slice(0, i+9)+requestsBlock()+h.slice(i+9); }
+/* новые заявки — сверху: без решения человек не войдёт. Одни отклонённые — внизу, чтобы не отодвигать темы дня */
+function tAccess(){ var h = tAccessMain(), q = requestsBlock(), i = h.indexOf('</header>'), wait = Object.keys(S.requests||{}).some(function(k){ return S.requests[k].status==='pending'; }); return !wait ? h+q : i<0 ? q+h : h.slice(0, i+9)+q+h.slice(i+9); }
 /* ---------- деление потока на проекты (Софт / БП) ---------- */
 function moveBtn(i){ var cur = gTrack(i.groupId), to = cur==='bp' ? 'soft' : 'bp'; var dst = gSub(i.groupId, to);
   if(!dst || dst===i.groupId) return '';
@@ -2364,12 +2369,18 @@ function streamCard(gid){
     '<span class="small muted">Отмеченные уйдут в подгруппу БП. Остальные останутся в «'+esc(g.name)+'» (проект Софт). Открытые доступы и пройденное сохранятся.</span>'+
     '<div class="row"><button class="btn primary" type="button" data-act="split-go"'+(nSel && !S.ui.splitBusy?'':' disabled')+'>'+(S.ui.splitBusy?'Перевожу…':'Перевести в БП'+(nSel?' ('+nSel+')':''))+'</button><button class="btn" type="button" data-act="split-cancel">Отмена</button></div></section>';
 }
+/* экран дня (28.12): сверху темы сегодняшнего дня и «Открыть весь день», остальные дни свёрнуты; новый стажёр — по кнопке в списке; тренер, деление и архив — в «Настройке группы».
+   Номер дня тот же, что в «Светофоре» (grpCurIdx, по перекличкам). Сам сайт ничего не открывает */
+function accNow(gid, g){ var i = grpCurIdx(gid); if(g.archived || i>=days().length) return null; var md = mrDates(gid), t = dkey(Date.now()), st = String(g.start||'').slice(0, 10), wd = new Date(t+'T12:00:00Z').getUTCDay(), n = 'день '+(i+1);
+  if(md.length) return {i:i, t: md[md.length-1].key===t || (wd>=1 && wd<=5) ? 'Сегодня, '+n : 'Следующий, '+n};
+  return !st || st===t ? {i:i, t:'Сегодня, '+n} : {i:i, t:'День '+(i+1), s: st>t ? 'старт '+fmtDay0(st) : 'перекличек ещё не было'}; }
+function fdc(k, t, s, html, open, id){ return '<details class="card fdc" data-keep-open="'+k+'"'+(id ? ' id="'+id+'"' : '')+(open ? ' open' : '')+'><summary><span><b>'+t+'</b>'+(s ? '<span class="small muted num">'+s+'</span>' : '')+'</span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></summary><div class="fdc-b">'+html+'</div></details>'; }
 function tAccessMain(){
   if(!days().length) return head('Стажёры и доступы','')+'<div class="empty"><b>План стажировки пуст</b><span>Заполните его в разделе «Настройка».</span><button class="btn primary" data-act="nav" data-v="t-settings">Открыть настройку</button></div>';
   var gid = curGid(); var g = gid ? S.groups[gid] : null;
   var newGroup = (S.ui.newGroup || !gid) ? '<form data-form="newgroup" class="card" aria-labelledby="h-ng"><h2 id="h-ng">'+(gid?'Новая группа':'Создайте первую группу стажёров')+'</h2><div class="row" style="align-items:flex-end"><label class="field" style="flex:1 1 240px">Название<input id="ng-name" data-keep value="'+esc(f('ng-name',ngDefName()))+'"></label><label class="field" style="flex:1 1 180px">Дата старта<input id="ng-start" data-keep type="date" value="'+esc(f('ng-start', ngDefStart()))+'"></label><label class="field" style="flex:1 1 200px">Тренер группы<select id="ng-trainer" data-keep><option value="">— не выбран —</option>'+trainersList().map(function(t){ return '<option'+(f('ng-trainer','')===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label><button class="btn primary" type="submit">Создать группу</button></div></form>' : '';
-  if(!g) return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(false))+newGroup;
-  var list = internsOf(gid);
+  if(!g) return head('Стажёры и доступы','', groupPicker(false))+newGroup;
+  var list = internsOf(gid), niO = !S.ro && (S.ui.niOpen || !list.length);
   var created = S.ui.created ? (S.ui.confirmWarn?'<p class="err" role="alert">В Supabase включено подтверждение почты — стажёр не сможет войти. Отключите «Confirm email» (Authentication → Sign In / Providers → Email).</p>':'')+'<div class="creds" data-copybox role="status"><b>Доступ для «'+esc(S.ui.created.name)+'» '+(S.ui.created.reset?'обновлён':'создан')+'</b><pre style="margin:0;font:600 15px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:all">Логин: '+esc(S.ui.created.login)+'\nПароль: '+esc(S.ui.created.pw)+'</pre><span class="small">Пароль показывается один раз. Передайте его стажёру.</span><div class="row"><button class="btn sm" type="button" data-act="copy" data-text="'+esc('Логин: '+S.ui.created.login+'\nПароль: '+S.ui.created.pw)+'">Копировать</button><button class="btn sm" type="button" data-act="creds-close">Скрыть</button></div></div>' : '';
   var table = list.length ? '<div class="table-wrap"><table class="acc-t"><thead><tr><th>Стажёр</th><th>Логин</th><th>Прогресс</th><th>Был в ЛК</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Действия</span></th></tr></thead><tbody>'+rList(gid).map(function(i){
     var st = internStats(i.id); var seen = P(i.id).seen; var on = seen && Date.now()-seen < 120000;
@@ -2377,9 +2388,9 @@ function tAccessMain(){
     return '<tr'+(sus?' style="opacity:.6"':'')+'><td><b>'+esc(i.name)+'</b>'+(sus?' <span class="chip bad">приостановлен</span>':'')+'</td><td class="muted">'+esc(i.login)+'</td><td class="num">'+st.pct+'%'+(st.avg!=null?' · тесты '+st.avg+'%':'')+'</td><td style="'+(on?'color:var(--accent-ink);font-weight:600':(seen?'':'color:var(--danger);font-weight:600'))+'">'+ago(seen)+'</td><td style="text-align:right;white-space:nowrap"><button class="iconbtn'+(mn?' on':'')+'" type="button" data-act="in-menu" data-id="'+esc(i.id)+'" aria-expanded="'+mn+'" aria-label="Действия: '+esc(i.name)+'" title="Приостановить, новый пароль, удалить">⋯</button></td></tr>'+(!mn ? '' : '<tr class="in-mr"><td colspan="5"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">'+
       (del ? '<span class="small">Удалить доступ?</span><button class="btn sm danger" type="button" data-act="intern-del-yes" data-id="'+i.id+'">Удалить</button> <button class="btn sm" type="button" data-act="intern-del-no">Нет</button>'
            : moveBtn(i)+'<button class="btn sm" type="button" data-act="intern-suspend" data-id="'+i.id+'" data-on="'+(sus?'0':'1')+'">'+(sus?'Возобновить':'Приостановить')+'</button> <button class="btn sm" type="button" data-act="intern-pw" data-id="'+i.id+'">Новый пароль</button> <button class="btn sm" type="button" data-act="intern-del" data-id="'+i.id+'" aria-label="Удалить '+esc(i.name)+'">Удалить</button>')+'</div></td></tr>');
-  }).join('')+'</tbody></table></div>' : '<div class="empty"><b>В группе пока нет стажёров</b><span>Добавьте первого стажёра в форме справа — система создаст логин и пароль.</span></div>';
+  }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">В группе пока нет стажёров.</p>';
   var nameV = f('ni-name'); var loginV = S.form['ni-login'] != null ? S.form['ni-login'] : makeLogin(nameV);
-  var form = '<form data-form="newintern" class="card narrow" style="display:flex" aria-labelledby="h-ni"><h2 id="h-ni">Новый стажёр</h2>'+
+  var form = '<form data-form="newintern" class="ed acc-ni" aria-labelledby="h-ni"><h3 id="h-ni">Новый стажёр</h3>'+
     '<label class="field">ФИО<input id="ni-name" data-keep data-live="ni" placeholder="Фамилия Имя" value="'+esc(nameV)+'" autocomplete="off"></label>'+
     '<label class="field">Логин<input id="ni-login" data-keep placeholder="создастся из ФИО" value="'+esc(loginV)+'" autocomplete="off"></label>'+
     '<label class="field">Пароль<span class="row" style="flex-wrap:nowrap"><input id="ni-pw" data-keep value="'+esc(f('ni-pw', S.ui.genPw || (S.ui.genPw = genPw())))+'" autocomplete="off" style="flex:1;min-width:0"><button class="btn" type="button" data-act="ni-gen">Новый</button></span></label>'+
@@ -2387,29 +2398,30 @@ function tAccessMain(){
     '<button class="btn primary" type="submit">Создать доступ</button><span class="small muted">Стажёр получит доступы группы «'+esc(g.name)+'».</span></form>';
 
   var scope = S.ui.scope && S.interns[S.ui.scope] && S.interns[S.ui.scope].groupId===gid ? S.ui.scope : 'group';
-  var openCount=0, total=0;
-  var grid = days().map(function(d, di){
-    var allOn = true, anyOn = false;
-    var rows = (d.items||[]).map(function(it){
-      total++;
-      var gOn = !!(g.access && g.access[it.id]);
-      var ov = scope!=='group' ? (S.interns[scope].overrides||{})[it.id] : undefined;
-      var on = (ov===true||ov===false) ? ov : gOn;
-      if(on){ openCount++; anyOn=true; } else allOn=false;
-      return '<div class="accessrow tone-'+toneOf(it)+'"><span style="min-width:0"><span class="lbl" style="font-size:var(--t1);display:block">'+esc(TYPE[it.type]||'')+'</span>'+esc(it.title)+((ov===true||ov===false)?' <span class="ov">· индивидуально</span>':'')+'</span>'+
-        '<span class="row" style="gap:6px;flex-wrap:nowrap">'+((ov===true||ov===false)?'<button class="linkbtn small" type="button" data-act="ov-reset" data-id="'+esc(it.id)+'" aria-label="Вернуть настройку группы">↺</button>':'')+
-        '<button type="button" class="toggle'+(on?' on':'')+'" data-act="acc" data-id="'+esc(it.id)+'" aria-pressed="'+on+'" aria-label="'+(on?'Закрыть':'Открыть')+': '+esc(it.title)+'"><i></i></button></span></div>';
-    }).join('');
-    return '<div class="accessday'+(allOn?' all':(anyOn?' some':''))+'"><span class="lbl">День '+(di+1)+'</span><b style="min-height:40px">'+esc(d.title)+'</b><button class="btn outline sm" type="button" data-act="acc-day" data-d="'+esc(d.id)+'" data-on="'+(allOn?'0':'1')+'" style="margin:4px 0 6px">'+(allOn?'Закрыть день':'Открыть весь день')+'</button>'+rows+'</div>';
-  }).join('');
-  var scopeSel = '<div class="row"><div class="seg" role="group" aria-label="Кому открывать"><button type="button" class="'+(scope==='group'?'on':'')+'" data-act="scope" data-s="group" aria-pressed="'+(scope==='group')+'">Всей группе</button><button type="button" class="'+(scope!=='group'?'on':'')+'" data-act="scope" data-s="'+(list[0]?list[0].id:'group')+'" aria-pressed="'+(scope!=='group')+'"'+(list.length?'':' disabled')+'>Одному стажёру</button></div>'+
-    (scope!=='group' ? '<select id="scope-pick" class="input" style="width:auto;min-width:200px" data-act-change="scope-pick" aria-label="Стажёр">'+list.map(function(i){ return '<option value="'+i.id+'"'+(i.id===scope?' selected':'')+'>'+esc(i.name)+'</option>'; }).join('')+'</select>' : '')+'</div>';
+  var accOf = function(it){ var ov = scope!=='group' ? (S.interns[scope].overrides||{})[it.id] : undefined, own = ov===true || ov===false; return {own:own, on: own ? ov : !!(g.access && g.access[it.id])}; };
+  var accN = function(L){ return L.filter(function(it){ return accOf(it).on; }).length; };
+  var accRow = function(it){ var a = accOf(it);
+    return '<div class="accessrow tone-'+toneOf(it)+'"><span style="min-width:0"><span class="lbl" style="font-size:var(--t1);display:block">'+esc(TYPE[it.type]||'')+'</span>'+esc(it.title)+(a.own ? ' <span class="ov">· индивидуально</span>' : '')+'</span>'+
+      '<span class="row" style="gap:6px;flex-wrap:nowrap">'+(a.own ? '<button class="linkbtn small" type="button" data-act="ov-reset" data-id="'+esc(it.id)+'" aria-label="Вернуть настройку группы">↺</button>' : '')+
+      '<button type="button" class="toggle'+(a.on?' on':'')+'" data-act="acc" data-id="'+esc(it.id)+'" aria-pressed="'+a.on+'" aria-label="'+(a.on?'Закрыть':'Открыть')+': '+esc(it.title)+'"><i></i></button></span></div>'; };
+  var who = scope==='group' ? '' : S.interns[scope].name+': ';
+  var scopeSel = !list.length ? '' : '<select id="scope-pick" class="input acc-who" data-act-change="scope-pick" aria-label="Кому открывать"><option value="group">Всей группе</option>'+list.map(function(i){ return '<option value="'+i.id+'"'+(i.id===scope?' selected':'')+'>'+esc(i.name)+'</option>'; }).join('')+'</select>';
+  var now = accNow(gid, g), rest = [];
+  var grid = days().map(function(d, di){ if(now && now.i===di) return ''; var L = d.items||[], n = accN(L), all = n===L.length; rest = rest.concat(L);
+    return '<div class="accessday'+(all?' all':(n?' some':''))+'"><span class="lbl">День '+(di+1)+'</span><b style="min-height:40px">'+esc(d.title)+'</b><button class="btn outline sm" type="button" data-act="acc-day" data-d="'+esc(d.id)+'" data-on="'+(all?'0':'1')+'" style="margin:4px 0 6px">'+(all?'Закрыть день':'Открыть весь день')+'</button>'+L.map(accRow).join('')+'</div>'; }).join('');
+  /* «Открыть весь день» — всегда для всей группы и только открывает: второе нажатие не закроет темы всем. Список «Всей группе / стажёру» относится к темам по одной */
+  var nowC = !now ? '' : (function(d){ var L = d.items||[], n = L.filter(function(it){ return g.access && g.access[it.id]; }).length, gn = 'группе «'+esc(g.name)+'»', one = accN(L)===L.length;
+    return '<section class="card acc-now" id="acc-now" aria-labelledby="h-acc"><div class="stack" style="gap:2px"><h2 id="h-acc">'+now.t+'</h2><span class="small muted">'+esc([d.title, now.s].filter(Boolean).join(' · '))+'</span></div>'+
+      (!L.length ? '<p class="muted" style="margin:0">Тем на этот день нет.</p>' :
+        '<div class="row acc-go">'+(n===L.length ? '<span class="ok-ink"><b>Открыто</b> '+gn+'</span>' : '<button class="btn primary" type="button" data-act="acc-day" data-g="1" data-d="'+esc(d.id)+'" data-on="1">Открыть весь день</button><span class="small muted num">'+gn+' · открыто '+n+' из '+L.length+'</span>')+'</div>'+
+        (scopeSel ? '<div class="row acc-wh"><span class="small muted">По одной теме</span>'+scopeSel+(scope==='group' ? '' : '<button class="btn sm" type="button" data-act="acc-day" data-d="'+esc(d.id)+'" data-on="'+(one?'0':'1')+'">'+(one?'Закрыть':'Открыть')+' весь день: '+esc(String(S.interns[scope].name).split(' ')[0])+'</button>')+'</div>' : '')+
+        '<div class="acc-l">'+L.map(accRow).join('')+'</div>')+'</section>'; })(days()[now.i]);
+  var restC = !rest.length ? '' : fdc('acc-oth', now ? 'Остальные дни' : 'Дни стажировки', esc(who)+'открыто '+accN(rest)+' из '+rest.length, (now ? '' : scopeSel)+'<span class="small muted">Открытая тема сразу появляется у стажёров.</span>'+toneLegend(rest)+'<div class="grid" style="--min:230px;gap:14px">'+grid+'</div>', false, 'acc-oth');
   var trCard = '<section class="card" style="padding-block:14px"><div class="row" style="align-items:flex-end"><label class="field" style="min-width:240px">Тренер группы «'+esc(g.name)+'»<select id="g-trainer" data-act-change="g-trainer"><option value="">— не выбран —</option>'+trainersList().concat(g.trainer && trainersList().indexOf(g.trainer)<0 ? [g.trainer] : []).map(function(t){ return '<option'+(g.trainer===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label>'+(trainersList().length?'':'<span class="small muted">Список тренеров заполняется в «Настройка → Тренеры и итоги».</span>')+(function(){ var t = trainerTgOf(g.trainer), d = dirTg(settings(), activeDir()); var v = t || (d==='-' ? '' : d); return '<span class="small muted">«Связь с тренером» у стажёров: '+(v ? '<b>'+esc(v)+'</b>'+(t ? '' : ' (контакт направления)') : 'кнопки нет')+'</span>'; })()+'<button class="btn sm" type="button" data-act="g-arch" style="margin-left:auto" title="'+(g.archived?'Вернуть группу в списки':'Убрать завершённую группу из списков (данные сохранятся)')+'">'+(g.archived?'Вернуть из архива':'В архив')+'</button>'+(g.archived?'<button class="btn sm danger" type="button" data-act="g-del" data-g="'+esc(gid)+'">Удалить группу</button>':'')+'</div>'+
     (g.archived && S.ui.gDel===gid ? '<div class="card tight" role="alertdialog" aria-labelledby="h-gdel" style="margin-top:12px;border-color:var(--danger)"><b id="h-gdel">Удалить группу «'+esc(g.name)+'» навсегда?</b><span class="small">'+(!g.parent && gKids(gid).length ? 'Подгруппы потока ('+gKids(gid).map(function(k){ return '«'+esc(S.groups[k].name)+'»'; }).join(', ')+') удалятся тоже. ' : '')+(function(){ var n = !g.parent ? streamCount(gid) : list.length; return n?'Вместе с ней удалятся '+n+' '+plural(n,'стажёр','стажёра','стажёров'):''; })()+(list.length||(!g.parent && streamCount(gid))?': логины, прогресс, результаты тестов, а также журнал перекличек группы.':'В группе нет стажёров. Удалится сама группа и её журнал перекличек.')+' Отменить это нельзя.</span><div class="row"><button class="btn danger" type="button" data-act="g-del-yes" data-g="'+esc(gid)+'"'+(S.ui.gDelBusy?' disabled':'')+'>'+(S.ui.gDelBusy?'Удаляю…':'Удалить навсегда')+'</button><button class="btn" type="button" data-act="g-del-no"'+(S.ui.gDelBusy?' disabled':'')+'>Отмена</button></div></div>' : '')+'</section>';
-  return head('Стажёры и доступы','Создание логинов и пошаговое открытие материалов', groupPicker(true))+newGroup+attnCard(gid)+trCard+streamCard(gid)+created+
-    '<div class="cols"><section class="card wide" aria-labelledby="h-il"><h2 id="h-il">Стажёры группы «'+esc(g.name)+'»</h2>'+table+rOutBtn(gid)+'</section>'+form+'</div>'+
-    '<section class="card" aria-labelledby="h-acc"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-acc">Доступ к материалам</h2><span class="small muted num">'+(scope==='group'?'Группа':esc(S.interns[scope].name))+': открыто '+openCount+' из '+total+'. Открытая тема сразу появляется у стажёров.</span></div>'+scopeSel+'</div>'+
-    toneLegend(allItems())+'<div class="grid" style="--min:230px;gap:14px">'+grid+'</div></section>';
+  return head('Стажёры и доступы','', groupPicker(true))+newGroup+nowC+restC+attnCard(gid)+
+    '<section class="card" aria-labelledby="h-il"><div class="row between"><h2 id="h-il">Стажёры · '+list.filter(function(i){ return !rankOut(i); }).length+'</h2>'+(list.length ? '<button class="btn" type="button" data-act="ni-open" aria-expanded="'+!!niO+'">'+(niO ? 'Скрыть форму' : '+ Новый стажёр')+'</button>' : '')+'</div>'+(niO ? form : '')+created+table+rOutBtn(gid)+'</section>'+
+    fdc('g-set', 'Настройка группы', (g.trainer ? 'тренер '+esc(g.trainer) : '<span style="color:var(--warn-ink)">тренер не выбран</span>')+' · '+(g.archived ? 'группа в архиве' : (g.parent || gKids(gRoot(gid)).length ? 'поток разделён' : 'деление на подгруппы')+', архив'), trCard+streamCard(gid), g.archived);
 }
 
 /* ---------- trainer: roll call ---------- */
@@ -4236,6 +4248,7 @@ var A = {
   'slide-go': function(el){ if(S.role==='intern' && presLocked()) return; S.ui.unsynced = true; S.ui.slide = Number(el.dataset.n); render(); presencePing(); },
   'pres-follow': function(){ S.ui.unsynced = false; S.ui.freeDeck = null; render(); presencePing(); },
   'toggle-newgroup': function(){ S.ui.newGroup = !S.ui.newGroup; render(); },
+  'ni-open': function(){ S.ui.niOpen = !S.ui.niOpen; render(); },
   'ni-gen': function(){ S.form['ni-pw'] = genPw(); render(); },
   'creds-close': function(){ S.ui.created=null; render(); },
   'in-menu': function(el){ var id = el.dataset.id; S.ui.inMenu = S.ui.inMenu===id || S.ui.confirmDel===id ? null : id; S.ui.confirmDel = null; render(); },
@@ -4246,7 +4259,7 @@ var A = {
     var id = el.dataset.id; var it = S.interns[id]; var pw = genPw();
     sb.rpc('admin_set_password', {target:id, new_password:pw}).then(function(r){ if(r.error){ toast('Не удалось сменить пароль: '+r.error.message); return; } S.ui.created = {name:it.name, login:it.login, pw:pw, reset:true}; render(); });
   },
-  scope: function(el){ S.ui.scope = el.dataset.s; render(); },
+
   acc: function(el){
     var id = el.dataset.id; var gid = curGid(); var g = S.groups[gid];
     var scope = S.ui.scope && S.interns[S.ui.scope] && S.interns[S.ui.scope].groupId===gid ? S.ui.scope : 'group';
@@ -4256,7 +4269,7 @@ var A = {
   'ov-reset': function(el){ var id=el.dataset.id; var sc=S.ui.scope; var it=clone(S.interns[sc]); if(it.overrides) delete it.overrides[id]; S.db.doc('interns/'+sc).set(it).catch(writeErr); },
   'acc-day': function(el){
     var d = days().filter(function(x){ return x.id===el.dataset.d; })[0]; var on = el.dataset.on==='1';
-    var gid = curGid(); var scope = S.ui.scope && S.interns[S.ui.scope] && S.interns[S.ui.scope].groupId===gid ? S.ui.scope : 'group';
+    var gid = curGid(); var scope = !el.dataset.g && S.ui.scope && S.interns[S.ui.scope] && S.interns[S.ui.scope].groupId===gid ? S.ui.scope : 'group';
     var key = scope==='group'?'access':'overrides'; var p = {}; p[key] = {};
     (d.items||[]).forEach(function(it){ p[key][it.id] = on; });
     S.db.doc(scope==='group'?'groups/'+gid:'interns/'+scope).update(p).catch(writeErr);
@@ -8719,9 +8732,10 @@ var SF_INT = [
   ['Прогноз набора','Пульт','сколько кандидатов','t-pult',null,'h:Прогноз'],
   ['Стажёры и доступы','Группа → Стажёры и доступы','список логин выбывшие приостановлен отказ','t-access'],
   ['Новая группа','Группа → Стажёры и доступы','создать поток','t-access',{newGroup:true},'h:Новая группа','w'],
-  ['Новый стажёр','Группа → Стажёры и доступы','создать доступ логин пароль','t-access',null,'h:Новый стажёр','w'],
-  ['Новый пароль стажёру','Группа → Стажёры и доступы → «⋯»','сбросить восстановить возобновить приостановить удалить','t-access',null,'h:Стажёры группы','w'],
-  ['Открыть материалы стажёрам','Группа → Стажёры и доступы','доступ день тема закрыть','t-access',null,'h:Доступ к материалам','w'],
+  ['Новый стажёр','Группа → Стажёры и доступы','создать доступ логин пароль','t-access',{niOpen:true},'h:Новый стажёр','w'],
+  ['Новый пароль стажёру','Группа → Стажёры и доступы → «⋯»','сбросить восстановить возобновить приостановить удалить','t-access',null,'h:Стажёры ·','w'],
+  ['Открыть материалы стажёрам','Группа → Стажёры и доступы','доступ к материалам день тема закрыть одному стажёру индивидуально','t-access',null,'c:#acc-now,#acc-oth','w'],
+  ['Настройка группы: тренер, подгруппы, архив','Группа → Стажёры и доступы','разделить поток софт бп удалить группу вернуть','t-access',null,'d:g-set','w'],
   ['Архив групп','Группа → Стажёры и доступы','завершённые прошлые потоки','t-access',{showArch:true}],
   ['Светофор','Группа → Светофор','риски отстают карточка','t-risk'],
   ['Перекличка','Группа → Перекличка','присутствие отметить','t-roll'],
@@ -8833,7 +8847,7 @@ document.addEventListener('keydown', function(e){
    3) Любая запись в базу (docs, rpc, картинки) останавливается ещё на сайте; база её тоже не примет (нет политик записи). */
 var RO_ACT = {};
 ('nav nav-tg xl-open sf-open sf-close sf-bg sf-go theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
- 'g-go scope arch-toggle '+
+ 'g-go arch-toggle '+
  'attn-toggle rsel rmode rgo rsv '+
  'r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
