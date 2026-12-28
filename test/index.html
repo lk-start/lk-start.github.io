@@ -1172,7 +1172,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-28c2';
+var BUILD = '2026-12-28c3';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6096,7 +6096,7 @@ function tmNormDay(o, i){ return i>4 ? 0 : !o.off ? (o.norm||0)/5 : o.off.indexO
 /* даты из комментария к вычету: «1 января — выходной», «отгул 30.12», «4 и 7 января», «29–31 декабря» → номера дней этой недели (пн = 0) */
 function tmNoteDays(note, mon){ var D = tmWeekDays(mon).slice(0, 5), o = [], M = {'янв':1,'фев':2,'мар':3,'апр':4,'мая':5,'май':5,'июн':6,'июл':7,'авг':8,'сен':9,'окт':10,'ноя':11,'дек':12};
   var add = function(a, b, m){ D.forEach(function(x, i){ var q = +x.slice(8, 10); if(+x.slice(5, 7)===m && q>=a && q<=b && o.indexOf(i)<0) o.push(i); }); };
-  String(note||'').toLowerCase().replace(/(\d)\s+по\s+(\d)/g, '$1–$2').replace(/(\d{1,2})\.(\d{1,2})(?:\s*[–—-]\s*(\d{1,2})\.(\d{1,2}))?/g, function(q, a, m, b, m2){ if(!b) add(+a, +a, +m); else if(+m===+m2) add(+a, +b, +m); else { add(+a, 31, +m); add(1, +b, +m2); } return ' '; })
+  String(note||'').toLowerCase().replace(/(\d)\s+по\s+(\d)/g, '$1–$2').replace(/(^|[^\d.])(\d{1,2})\s*[–—-]\s*(\d{1,2})\.(\d{1,2})/g, '$1$2.$4–$3.$4').replace(/(^|[^\d.])(\d{1,2})\s*(,|и)\s*(\d{1,2})\.(\d{1,2})/g, '$1$2.$5, $4.$5').replace(/(\d{1,2})\.(\d{1,2})(?:\s*[–—-]\s*(\d{1,2})\.(\d{1,2}))?/g, function(q, a, m, b, m2){ if(!b) add(+a, +a, +m); else if(+m===+m2) add(+a, +b, +m); else { add(+a, 31, +m); add(1, +b, +m2); } return ' '; })
     .replace(/((?:\d{1,2}\s*(?:,|и|–|—|-)?\s*)+)(янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек)/g, function(q, a, m){ a.replace(/(\d{1,2})\s*[–—-]\s*(\d{1,2})/g, function(y, c, e){ add(+c, +e, M[m]); return ' '; }).replace(/\d{1,2}/g, function(c){ add(+c, +c, M[m]); return ' '; }); return ' '; });
   return o.sort(); }
 /* дни, снятые «Доп. вычетом»: часов ровно на столько дней, сколько дат названо. b — норма недели без вычета. Не сошлось — null */
@@ -6858,7 +6858,7 @@ function dbNorm(per){ var sc = nrScope(), A = nbRows(per, nrShown(per)), sk = A.
   if(!A.some(function(r){ return r.h.v!=null || r.d.v!=null || r.c.v!=null; })) return '';
   var isD = tmIsD(per), going = dbGoing(per) && !isD, H = nbSum(L, 'h'), D = nbSum(L, 'd'), C = nbSum(L, 'c'), T = Math.max(H.any ? H.T : 0, D.any ? D.T : 0, C.any ? C.T : 0), fin = !going;
   var nm = function(M){ var n = M.length>7 ? 6 : 7; return M.slice(0, n).map(function(r){ return esc(r.nm); }).join(', ')+(M.length>n ? ' и ещё '+(M.length-n) : ''); }, lw = function(k){ return L.filter(function(r){ return r[k].low; }).sort(function(a, b){ return b[k].lag-a[k].lag; }); }, lh = lw('h'), ld = lw('d'), lc = lw('c');
-  var b, s = []; if(isD){ b = 'За день: '+[H.any ? '2С '+nrH(H.v) : '', D.any ? nrN(Math.round(D.v))+' '+plural(Math.round(D.v), 'диалог прослушан', 'диалога прослушано', 'диалогов прослушано') : '', C.any ? nrN(Math.round(C.v))+' '+plural(Math.round(C.v), 'чат проверен', 'чата проверено', 'чатов проверено') : ''].filter(Boolean).join(', ')+'.'; s.push('Норма считается за неделю, поэтому недобор одного дня — ещё не нарушение.'); }
+  var b, s = []; if(isD){ b = [H.any ? '2С '+nrH(H.v) : '', D.any ? nrN(Math.round(D.v))+' '+plural(Math.round(D.v), 'диалог прослушан', 'диалога прослушано', 'диалогов прослушано') : '', C.any ? nrN(Math.round(C.v))+' '+plural(Math.round(C.v), 'чат проверен', 'чата проверено', 'чатов проверено') : ''].filter(Boolean).join(', '); if(b){ b = 'За день: '+b+'.'; s.push('Норма считается за неделю, поэтому недобор одного дня — ещё не нарушение.'); } else b = 'Нормы на этот день нет.'; }
   else if(!(T>0)) b = 'Неделя только началась, отставаний пока нет.';
   else { if(lh.length) b = (fin ? 'Не закрыли норму часов 2С: ' : 'По часам 2С отстают: ')+nm(lh)+'.'; else if(H.any) b = fin ? 'Часы 2С закрыли все.' : 'По часам 2С никто не отстаёт.'; else b = 'Часы 2С ещё не загружены.';
     if(ld.length) s.push((fin ? 'Не закрыли прослушку: ' : 'По прослушке: ')+nm(ld)+'.'); else if(D.any && !L.some(function(r){ return r.d.nd; })) s.push(fin ? 'Прослушку закрыли все.' : 'По прослушке отставаний нет.'); if(lc.length) s.push((fin ? 'Не закрыли чаты: ' : 'По чатам: ')+nm(lc)+'.'); else if(C.any && !L.some(function(r){ return r.c.nd; })) s.push(fin ? 'Чаты закрыли все.' : 'По чатам отставаний нет.');
