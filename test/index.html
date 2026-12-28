@@ -512,6 +512,7 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .simrow .side2{flex:0 1 260px;display:flex;flex-direction:column;gap:8px}
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.j2c{gap:6px;background:var(--line2)}.j2w{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;line-height:1.35}.j2w .btn{flex:none}.j2e>summary{min-height:44px;padding:12px 0;cursor:pointer;font-weight:600;color:var(--muted)}
 .check{display:flex;align-items:center;gap:8px;font-size:var(--t3);cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--accent)}.mt-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px 18px}.mt-w input{flex:none}
 
@@ -4850,7 +4851,7 @@ function tmInp(id, cur, ph, extra){ return '<input id="'+id+'" class="input" dat
 function tmTa(id, cur, ph, rows){ return '<textarea id="'+id+'" class="input" data-keep rows="'+(rows||2)+'" placeholder="'+esc(ph||'')+'">'+esc(f(id, cur))+'</textarea>'; }
 function tmFld(label, inner, w){ return '<label class="field" style="flex:1 1 '+(w||180)+'px;min-width:0">'+esc(label)+inner+'</label>'; }
 /* сменили отдел: фильтры по ответственному из другого отдела снимаем, иначе список пуст, а в фильтре стоит «все» (25.12) */
-function tmDeptClr(){ ['tsh-r','tp-by','tl-by','tc-by','tc-emp','tc-slot'].forEach(function(k){ delete S.form[k]; }); S.ui.tm2cSlot = null; S.ui.dbRc = ''; }
+function tmDeptClr(){ ['tsh-r','tp-by','tl-by','tc-by','tc-emp','tc-slot'].forEach(function(k){ delete S.form[k]; }); S.ui.tm2cSlot = null; S.ui.tm2cChg = false; S.ui.dbRc = ''; }
 function tmClr(pref){ Object.keys(S.form).forEach(function(k){ if(k.indexOf(pref)===0) delete S.form[k]; }); }
 function tmChip(t, kind){ return '<span class="chip'+(kind?' '+kind:'')+'">'+esc(t)+'</span>'; }
 function tmPeopleOpts(d, roles){ return tmPeople().filter(function(p){ return p.active!==false && (!d || p.dept===d) && (!roles || roles.indexOf(p.role)>=0); }).sort(function(a,b){ return (a.prio||9)-(b.prio||9) || String(a.name).localeCompare(String(b.name),'ru'); }).map(function(p){ return [p.id, p.name+' · '+(TM_ROLES[p.role]||'')]; }); }
@@ -5821,37 +5822,43 @@ function tm2cView(){ var d = tmDept(); var me = tmMe(); var adm = tmAdmin(); var
   var tab = S.ro || (S.ui.tmSub_2c && S.ui.tmSub_2c!=='add') ? 'list' : 'add'; var mon = tab==='add' ? tmWeek() : tmPer();
   var body = tab==='list' ? tm2cList(d, mon) : tm2cForm(d, mon, me, adm, m);
   /* шапка: над формой — правило о записи встречи, над записями — выбор периода */
-  var hd = tmHead('Журнал 2С · '+tmDeptName(d), tab==='add' ? 'Запись включаем с первой минуты. Нет записи и тех. причины — штраф '+tmFmtSum(m.fine)+' USDT' : '', tab==='add' ? '' : tmPerPick());
+  var hd = tmHead('Журнал 2С · '+tmDeptName(d), tab==='add' ? 'Запись включаем с первой минуты. Нет записи и тех. причины — штраф '+tmFmtSum(m.fine)+' USDT' : '', tab==='add' ? tm2cMemoB('') : tmPerPick());
   /* под шапкой — вкладки, под ними форма или записи */
   return hd+
     (S.ro ? '' : tmSub('2c', [['add','Новая запись'],['list','Записи '+tmPw(tmPer(), 2)]], tab))+body; }
 
+/* форма (28.12): время, записали ли, прошлое ДЗ, ошибка, новое ДЗ. День и сотрудник встают строкой с «Изменить», только если их подставила плитка плана или открыта готовая запись; без плитки сотрудник пустой, поля открыты. Итог — под «Ещё», памятка — по кнопке в шапке */
 function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null; var k = 'tc-';
   var by = f(k+'by', ed ? ed.by : (me ? me.id : '')); var date = f(k+'date', ed ? ed.date : tmToday());
   var wk = tmWeekRows(d, tmMon(date)); var mineIds = by ? Object.keys(wk).filter(function(id){ return wk[id].resp===by; }) : [];
   var gLab = me && by===me.id ? 'ваша группа' : 'группа '+String(tmPName(by)||'').split(' ')[0]; var empOpts = mineIds.map(function(id){ return [id, tmEName(id)+' · '+tmBrName(id)+' · '+gLab]; }).concat(tmEmpOpts(d, function(e){ return mineIds.indexOf(e.id)<0 && (e.status||'Работает')==='Работает'; }));
-  var emp = f(k+'emp', ed ? ed.emp : (mineIds[0]||'')); if(S.form[k+'emp']==null && emp) S.form[k+'emp'] = emp;
+  var emp = f(k+'emp', ed ? ed.emp : ''); if(S.form[k+'emp']==null && emp) S.form[k+'emp'] = emp;
   var prev = emp ? tm2cPrev(emp, date, ed ? ed.id : null) : null;
   var own = !emp || !wk[emp] || !wk[emp].resp || wk[emp].resp===by;
-  var card = emp ? '<div class="ed" style="gap:6px;background:var(--line2)"><b>Перед 2С: '+esc(tmEName(emp))+'</b>'+(prev ? '<span class="small">Прошлая 2С '+tmDMY(prev.date)+' · '+esc(tmPName(prev.by))+'</span><span class="small"><b>Ошибка:</b> '+esc(prev.err||'—')+'</span><span class="small"><b>ДЗ:</b> '+esc(prev.hw||'—')+'</span>' : '<span class="small">Это первая 2С сотрудника.</span>')+
-    (!own ? '<span class="small bad-ink">Сотрудник не из вашей группы на этой неделе (ответственный: '+esc(tmPName(wk[emp].resp))+').</span>' : '')+'<button type="button" class="linkbtn small" data-act="tm-card" data-id="'+esc(emp)+'" style="align-self:flex-start">Вся история сотрудника</button>'+opBefore(emp, date)+'</div>' : '';
+  /* «Изменить» возвращает поля до сохранения или нажатия на плитку. «Проводит 2С» у администратора видно всегда */
+  var chg = !!S.ui.tm2cChg || !emp || !by || !(ed || S.ui.tm2cSlot);
+  var byF = adm || !me ? tmFld('Проводит 2С', tmSel(k+'by', tmPeopleOpts(d), by, '—', ' data-act-change="tm-rr"'), 220) : '';
+  var who = !chg ? '' : '<div class="row" style="align-items:flex-end;gap:10px">'+tmFld('Дата', '<input id="'+k+'date" class="input" data-keep type="date" data-act-change="tm-rr" value="'+esc(date)+'">', 140)+
+    (byF || '<div class="stack" style="gap:2px"><span class="small muted">Проводит</span><b>'+esc(me.name)+'</b></div>')+
+    tmFld('Сотрудник', tmSel(k+'emp', empOpts, emp, 'выберите', ' data-act-change="tm-rr"'), 260)+'</div>';
+  var card = !emp ? '' : '<div class="ed j2c">'+(chg ? '<b>Перед 2С: '+esc(tmEName(emp))+'</b>' : '<div class="j2w"><span><b>'+esc(tmEName(emp))+'</b> <span class="muted">· '+tmDayT(date)+(date===tmToday() ? ', сегодня' : '')+(byF || (me && by===me.id) ? '' : ' · проводит '+esc(tmPName(by)))+'</span></span><button class="btn sm" type="button" data-act="tm-2c-chg">Изменить</button></div>')+
+    (prev ? '<span class="small">Прошлая 2С '+tmDMY(prev.date)+' · '+esc(tmPName(prev.by))+'</span><span class="small"><b>Ошибка:</b> '+esc(prev.err||'—')+'</span><span class="small"><b>ДЗ:</b> '+esc(prev.hw||'—')+'</span>' : '<span class="small">Это первая 2С сотрудника.</span>')+
+    (!own ? '<span class="small bad-ink">Сотрудник не из вашей группы на этой неделе (ответственный: '+esc(tmPName(wk[emp].resp))+').</span>' : '')+'<button type="button" class="linkbtn small" data-act="tm-card" data-id="'+esc(emp)+'" style="align-self:flex-start">Вся история сотрудника</button>'+opBefore(emp, date)+'</div>';
   var rec = f(k+'rec', ed ? ed.rec : '');
   /* привязка к плану (16.12): сотрудник есть в плане проводящего на этот день — запись закрывает его 2С; нет — можно выбрать, вместо какой 2С из плана она проведена */
   var sl = tm2cSlotFor(d, date, by, emp, ed ? S.ui.tm2cEd : null); var slotV = f(k+'slot', ed && ed.slot && !sl.match ? ed.slot : ''); if(!sl.repl.some(function(s){ return s.id===slotV; })) slotV = '';
   var tmV = f(k+'time', ed ? ed.time||'' : (sl.match ? sl.match.from : ''));
   var slotUi = sl.match ? '<span class="small ok-ink">Закрывает 2С по плану '+esc(sl.match.from)+'–'+esc(sl.match.to)+'.</span>' :
     sl.repl.length ? '<div class="stack" style="gap:4px">'+tmFld('Вместо какой 2С из плана?', tmSel(k+'slot', sl.repl.map(function(s){ return [s.id, s.from+' · '+tmEName(s.emp)]; }), slotV, 'не вместо — дополнительная 2С'), 320)+'<span class="small muted">Сотрудника нет в плане на этот день. Если 2С проведена вместо кого-то из плана — выберите, и та встреча не будет висеть как «записи нет».</span></div>' : '';
-  return '<div class="tm2c-grid"><section class="card">'+(ed?'<h2>Изменить запись</h2>':tm2cPick(d, date, by))+'<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Дата', '<input id="'+k+'date" class="input" data-keep type="date" data-act-change="tm-rr" value="'+esc(date)+'">', 140)+
-    tmFld('Во сколько начали', '<input id="'+k+'time" class="input" data-keep type="time" value="'+esc(tmV)+'">', 120)+
-    (adm || !me ? tmFld('Проводит 2С', tmSel(k+'by', tmPeopleOpts(d), by, '—', ' data-act-change="tm-rr"'), 220) : '<div class="stack" style="gap:2px"><span class="small muted">Проводит</span><b>'+esc(me.name)+'</b></div>')+
-    tmFld('Сотрудник', tmSel(k+'emp', empOpts, emp, 'выберите', ' data-act-change="tm-rr"'), 260)+'</div>'+slotUi+card+
-    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Записали 2С?', tmSel(k+'rec', m.rec, rec, '—', ' data-act-change="tm-rr"'), 170)+(/тех/i.test(rec) ? tmFld('Тех. причина', tmInp(k+'tech', ed ? ed.tech : '', 'что случилось'), 240) : '')+
-    tmFld('Прошлое ДЗ выполнено?', tmSel(k+'prev', m.prevDone, f(k+'prev', ed ? ed.prevDone : (prev ? '' : 'Первая 2С')), '—'), 170)+tmFld('Итог (по желанию)', tmSel(k+'res', m.res, ed ? ed.res : '', '—'), 190)+'</div>'+
+  return '<div class="'+(S.ui.plMemo ? 'tm2c-grid' : '')+'"><section class="card">'+(ed?'<h2>Изменить запись</h2>':tm2cPick(d, date, by))+who+card+slotUi+
+    '<div class="row" style="align-items:flex-end;gap:10px">'+(chg ? '' : byF)+tmFld('Во сколько начали', '<input id="'+k+'time" class="input" data-keep type="time" value="'+esc(tmV)+'">', 120)+
+    tmFld('Записали 2С?', tmSel(k+'rec', m.rec, rec, '—', ' data-act-change="tm-rr"'), 170)+(/тех/i.test(rec) ? tmFld('Тех. причина', tmInp(k+'tech', ed ? ed.tech : '', 'что случилось'), 240) : '')+
+    tmFld('Прошлое ДЗ выполнено?', tmSel(k+'prev', m.prevDone, f(k+'prev', ed ? ed.prevDone : (prev || !emp ? '' : 'Первая 2С')), '—'), 170)+'</div>'+
     tmFld('Главная ошибка', tmTa(k+'err', ed ? ed.err : '', 'например: не предлагает пролонгацию после отказа, сразу уходит в скидку', 2), 400)+
     tmFld('ДЗ: что, сколько, срок', tmTa(k+'hw', ed ? ed.hw : '', 'например: 10 диалогов с пролонгацией до конца завтрашней смены', 2), 400)+
+    '<details class="j2e" data-keep-open="tc-more"'+(ed && ed.res ? ' open' : '')+'><summary>Ещё: итог 2С</summary>'+tmFld('Итог (по желанию)', tmSel(k+'res', m.res, ed ? ed.res : '', '—'), 190)+'</details>'+
     '<div class="row"><button class="btn primary" type="button" data-act="tm-2c-save">'+(ed?'Сохранить изменения':'Записать 2С')+'</button>'+(ed?'<button class="btn" type="button" data-act="tm-2c-cancel">Отмена</button>':'')+'</div></section>'+
-    tm2cPlanCard()+'</div>'+
-    ''; }
+    (S.ui.plMemo ? tm2cPlanCard() : '')+'</div>'; }
 function tm2cWeek(d, mon){ var beg = tmPerA(mon), end = tmPerB(mon); return Object.keys(TM.c2).map(function(k){ return Object.assign({id:k}, TM.c2[k]); }).filter(function(c){ var e = tmEmp(c.emp); var pd = (tmPerson(c.by)||{}).dept; return c.date>=beg && c.date<=end && ((e && (e.dept||'vz')===d) || (!e && pd===d)); }).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0); }); }
 /* какая 2С по плану закрыта записью в журнале: одна запись закрывает одну встречу. Сначала записи с явной привязкой (slot — «вместо какой 2С», 16.12),
    потом остальные по совпадению (дата, кто проводит, сотрудник), по порядку времени — утренняя, потом вечерняя (решение 14.12) */
@@ -5941,10 +5948,11 @@ var TMA5 = {
     c.slot = sl.match ? sl.match.id : (sl.repl.some(function(s){ return s.id===sv; }) ? sv : ''); if(!c.slot) delete c.slot;
     var prev = tm2cPrev(c.emp, c.date, ed ? S.ui.tm2cEd : null); if(!c.prevDone) c.prevDone = prev ? '' : 'Первая 2С';
     c.at = ed ? ed.at : Date.now(); c.uid = ed ? ed.uid : S.uid; c.editedAt = ed ? Date.now() : undefined; if(c.editedAt===undefined) delete c.editedAt;
-    var id = S.ui.tm2cEd || uid('c'); tmSave('tm2c/'+id, c).then(function(){ var keep = {}; keep[k+'date'] = S.form[k+'date']; keep[k+'by'] = S.form[k+'by']; tmClr(k); if(!ed){ if(keep[k+'date']) S.form[k+'date'] = keep[k+'date']; if(keep[k+'by']) S.form[k+'by'] = keep[k+'by']; } S.ui.tm2cEd = null; S.ui.tm2cSlot = null; toast(ed ? 'Запись изменена' : '2С записана'); render(); }); },
-  'tm-2c-ed': function(el){ S.ui.tm2cEd = el.dataset.id; S.ui.tm2cSlot = null; tmClr('tc-'); S.ui.tmSub_2c = 'add'; render(); window.scrollTo(0,0); },
-  'tm-2c-cancel': function(){ S.ui.tm2cEd = null; S.ui.tm2cSlot = null; tmClr('tc-'); render(); },
-  'tm-2c-all': function(){ ['tc-by','tc-emp','tc-slot','tc-time','tc-prev'].forEach(function(k){ delete S.form[k]; }); S.ui.tm2cSlot = null; render(); },
+    var id = S.ui.tm2cEd || uid('c'); tmSave('tm2c/'+id, c).then(function(){ var keep = {}; keep[k+'date'] = S.form[k+'date']; keep[k+'by'] = S.form[k+'by']; tmClr(k); if(!ed){ if(keep[k+'date']) S.form[k+'date'] = keep[k+'date']; if(keep[k+'by']) S.form[k+'by'] = keep[k+'by']; } S.ui.tm2cEd = null; S.ui.tm2cSlot = null; S.ui.tm2cChg = false; toast(ed ? 'Запись изменена' : '2С записана'); render(); }); },
+  'tm-2c-chg': function(){ S.ui.tm2cChg = true; render(); },
+  'tm-2c-ed': function(el){ S.ui.tm2cEd = el.dataset.id; S.ui.tm2cSlot = null; S.ui.tm2cChg = false; tmClr('tc-'); S.ui.tmSub_2c = 'add'; render(); window.scrollTo(0,0); },
+  'tm-2c-cancel': function(){ S.ui.tm2cEd = null; S.ui.tm2cSlot = null; S.ui.tm2cChg = false; tmClr('tc-'); render(); },
+  'tm-2c-all': function(){ ['tc-by','tc-emp','tc-slot','tc-time','tc-prev','tc-res'].forEach(function(k){ delete S.form[k]; }); S.ui.tm2cSlot = null; S.ui.tm2cChg = false; render(); },
   'tm-2c-del': function(el){ S.ui.confirm = null; S.ui.tlm = null; tmDel('tm2c/'+el.dataset.id).then(function(){ render(); }); },
   'tm-2c-day': function(el){ S.ui.tlDay = el.dataset.d || ''; render(); },
   'tm-2c-fold': function(el){ var o = Object.assign({}, S.ui.tlO), id = el.dataset.id; if(o[id]) delete o[id]; else o[id] = 1; S.ui.tlO = o; render(); },
@@ -5952,7 +5960,7 @@ var TMA5 = {
   'tm-2c-x': function(el){ var o = S.ui.tlx = S.ui.tlx || {}; o[el.dataset.id] = !o[el.dataset.id]; render(); },
   'tm-2c-menu': function(el){ S.ui.tlm = S.ui.tlm===el.dataset.id ? null : el.dataset.id; S.ui.confirm = null; render(); },
   /* клик по 2С из плана: открыть форму с датой, проводящим и сотрудником */
-  'tm-2c-pick': function(el){ var s = null; Object.keys(TM.wk).some(function(k){ return (TM.wk[k].sched||[]).some(function(x){ if(x.id===el.dataset.id){ s = x; return true; } }); }); if(!s) return; S.ui.tm2cEd = null; S.ui.tm2cSlot = s.id; S.form['tc-date'] = s.date; S.form['tc-by'] = s.resp; S.form['tc-emp'] = s.emp; delete S.form['tc-prev']; delete S.form['tc-time']; delete S.form['tc-slot']; S.ui.tmSub_2c = 'add'; render(); }
+  'tm-2c-pick': function(el){ var s = null; Object.keys(TM.wk).some(function(k){ return (TM.wk[k].sched||[]).some(function(x){ if(x.id===el.dataset.id){ s = x; return true; } }); }); if(!s) return; S.ui.tm2cEd = null; S.ui.tm2cChg = false; delete S.form['tc-res']; S.ui.tm2cSlot = s.id; S.form['tc-date'] = s.date; S.form['tc-by'] = s.resp; S.form['tc-emp'] = s.emp; delete S.form['tc-prev']; delete S.form['tc-time']; delete S.form['tc-slot']; S.ui.tmSub_2c = 'add'; render(); }
 };
 
 /* ---------- План 2С (по времени, КЗ) ---------- */
@@ -5976,8 +5984,9 @@ function tmPlutosCard(day){ var x = tmPlutosData(day); var t = tmToday(); var ea
     blk('alem', 'AlemCredit')+blk('k24', 'KREDIT24')+'<p class="small muted" style="margin:0">Оба отдела (ВЗ и КЦ). Без отменённых, уволенных, практики и ротации. «(вместо …)» — по журналу 2С провели другого сотрудника: заносим его.</p></section>'; }
 /* карточка «План 2С — пройти на записи»: сбоку в «Журнале 2С → Записать 2С» и во вкладке «План 2С» (16.12) */
 /* 17.12: текст плана от пользователя — пункты 0–11, * обязательные, блок «Как оценивает LLM» */
+function tm2cMemoB(c){ return '<button class="btn'+c+(S.ui.plMemo ? ' primary' : '')+'" type="button" data-act="tm-plmemo" aria-pressed="'+!!S.ui.plMemo+'" title="Пункты, которые нужно проговорить на записи">Памятка 2С</button>'; }
 function tm2cPlanCard(){ var req = '<b class="tm2c-req" title="обязательный пункт">*</b>';
-  return '<section class="card tm2c-plan"><h2 style="margin:0">План 2С — пройти на записи</h2><p class="small muted" style="margin:0">Каждый пункт говорим вслух: что не прозвучало на записи, не засчитывается. Порядок любой, пункты можно совмещать. '+req+' — обязательные.</p><ol start="0">'+
+  return '<section class="card tm2c-plan"><div class="row between" style="flex-wrap:nowrap;gap:10px"><h2 style="margin:0">План 2С — пройти на записи</h2><button class="btn sm" type="button" data-act="tm-plmemo">Свернуть</button></div><p class="small muted" style="margin:0">Каждый пункт говорим вслух: что не прозвучало на записи, не засчитывается. Порядок любой, пункты можно совмещать. '+req+' — обязательные.</p><ol start="0">'+
   '<li><b>Включить запись</b></li>'+
   '<li><b>Прошлое ДЗ</b>'+req+' — что задавали, сделано или нет, что получилось.</li>'+
   '<li><b>Показатели</b> — план и факт (%) или цифра менеджера из меты в сравнении с нормой, отделом или прошлым периодом.</li>'+
@@ -6020,10 +6029,10 @@ function tmPlanView(){ var d = tmDept(); var per = tmPer(), isM = tmIsL(per); va
   var dash = tmNavFull() ? dbPlan(d, per, day, pw) : '';
   var sh = dash && dbS(), pick = tmPerPick(); if(dash && !tabs) pick = '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">'+pick+dbTgl()+'</div>'; tabs = shBar(tabs, !!dash);
   return shEnd(shHead('План 2С · '+tmDeptName(d), 'Время казахстанское, каждая 2С — '+tmMain().slot+' минут', pick))+tabs+(dash ? dash+(sh ? '' : '<h2 class="tg-l">'+(day ? 'Встречи списком' : 'Все встречи списком')+'</h2>') : '')+(sh ? '<details class="sh-d" data-keep-open="sh-d-pl"'+(S.ui.plMemo || S.ui.tmPlutos || S.ui.tmPlAdd || f('tp-by') || String(S.ui.confirm||'').indexOf('pl:')===0 ? ' open' : '')+'><summary>'+(day ? 'Встречи списком' : 'Все встречи списком')+' · '+rows.filter(function(s){ return !s.cancel; }).length+(rows.some(function(s){ return s.cancel; }) ? ', отменённых '+rows.filter(function(s){ return s.cancel; }).length : '')+(adm && day ? ', список для Плутоса' : '')+'</summary><div>' : '')+'<div class="'+(S.ui.plMemo ? 'tm2c-grid pm' : '')+'"><div class="stack" style="gap:16px;min-width:0">'+
-    '<section class="card flat"><div class="row between" style="flex-wrap:wrap;gap:10px"><div class="row" style="flex-wrap:wrap;gap:10px"><div style="width:240px;max-width:100%">'+tmSel('tp-by', tmPeopleOpts(d), '', 'Все ответственные', ' data-act-change="tm-rr" aria-label="Ответственный"')+'</div><span class="small muted">'+rows.filter(function(s){ return !s.cancel; }).length+' 2С'+(rows.some(function(s){ return s.cancel; }) ? ' · отменено '+rows.filter(function(s){ return s.cancel; }).length : '')+(fxD ? ' · факт из выгрузки 3917' : '')+'</span></div><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm'+(S.ui.plMemo?' primary':'')+'" type="button" data-act="tm-plmemo" aria-pressed="'+!!S.ui.plMemo+'" title="Пункты, которые нужно проговорить на записи">Памятка 2С</button>'+(adm && day ? '<button class="btn sm'+(S.ui.tmPlutos?' primary':'')+'" type="button" data-act="tm-plutos" aria-pressed="'+!!S.ui.tmPlutos+'">Список для Плутоса</button>' : '')+'</div></div>'+(adm && day && S.ui.tmPlutos ? tmPlutosCard(day) : '')+add+
+    '<section class="card flat"><div class="row between" style="flex-wrap:wrap;gap:10px"><div class="row" style="flex-wrap:wrap;gap:10px"><div style="width:240px;max-width:100%">'+tmSel('tp-by', tmPeopleOpts(d), '', 'Все ответственные', ' data-act-change="tm-rr" aria-label="Ответственный"')+'</div><span class="small muted">'+rows.filter(function(s){ return !s.cancel; }).length+' 2С'+(rows.some(function(s){ return s.cancel; }) ? ' · отменено '+rows.filter(function(s){ return s.cancel; }).length : '')+(fxD ? ' · факт из выгрузки 3917' : '')+'</span></div><div class="row" style="flex-wrap:wrap;gap:8px">'+tm2cMemoB(' sm')+(adm && day ? '<button class="btn sm'+(S.ui.tmPlutos?' primary':'')+'" type="button" data-act="tm-plutos" aria-pressed="'+!!S.ui.tmPlutos+'">Список для Плутоса</button>' : '')+'</div></div>'+(adm && day && S.ui.tmPlutos ? tmPlutosCard(day) : '')+add+
     (tr ? '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Ответственный</th><th>Сотрудник</th><th>Проект</th><th>Тип</th><th>План</th>'+(fxD ? '<th>Факт (3917)</th>' : '')+'<th>В журнале</th><th>Пометка</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+tr+'</tbody></table></div>' : '<p class="muted" style="margin:0">'+(day ? 'На этот день' : 'За '+tmPw(pw||per, 1))+' план 2С пуст. Его собирают по воскресеньям и загружают в «Загрузке данных».</p>')+'</section></div>'+(S.ui.plMemo ? tm2cPlanCard() : '')+'</div>'+(sh ? '</div></details>' : ''); }
 var TMA6 = {
-  'tm-plmemo': function(){ S.ui.plMemo = !S.ui.plMemo; render(); },
+  'tm-plmemo': function(){ S.ui.plMemo = !S.ui.plMemo; render(); /* на узком экране памятка встаёт под формой — показываем её */ var m = S.ui.plMemo && document.querySelector('.tm2c-plan'); if(m && m.getBoundingClientRect().top > window.innerHeight*.5) m.scrollIntoView({block:'start', behavior:'smooth'}); },
   'tm-plutos': function(){ S.ui.tmPlutos = !S.ui.tmPlutos; render(); },
   'tm-plutos-copy': function(el){ var day = tmPlDay() || tmToday(); var l = tmPlutosData(day)[el.dataset.b] || []; var s = l.join('\n'); try{ navigator.clipboard.writeText(s).then(function(){ toast('Скопировано: '+l.length+' строк'); }, function(){ toast('Не удалось скопировать'); }); }catch(e){ toast('Не удалось скопировать'); } },
   'tm-pl-day': function(el){ S.ui.tmPDay = el.dataset.d; render(); },
