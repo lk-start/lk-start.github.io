@@ -471,6 +471,7 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .j2t{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:var(--t3);line-height:1.4;min-width:0;max-width:100%}.j2t>span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.j2t.open>span{display:block;-webkit-line-clamp:unset;white-space:pre-wrap}.j2t:hover>span{color:var(--ink,inherit)}.j2t:focus-visible{outline:2px solid var(--amber);border-radius:6px}
 .j2m{display:flex;gap:6px;align-items:flex-start;margin-left:auto}
 .j2b{display:flex;flex-direction:column;gap:3px;min-width:110px}.j2b i{display:block;height:6px;border-radius:4px;background:var(--line2);overflow:hidden}.j2b s{display:block;height:100%;border-radius:4px;text-decoration:none}.j2b s.ok{background:var(--ok-ink)}.j2b s.bad{background:var(--danger)}
+/* «График недели» */
 .shg{min-width:860px}.shg td{vertical-align:top;padding:8px 5px}.shg th{padding:10px 5px;white-space:nowrap}.shg .small{font-size:var(--t1);line-height:1.35}.sh-e{line-height:1.3}.sh-e .linkbtn{text-align:left}.shg td:first-child,.shg th:first-child{position:sticky;left:0;z-index:1;background:var(--tb,var(--surface));box-shadow:-8px 0 0 var(--surface);min-width:168px;padding-right:8px}.shg td.now,.shg th.now{background:rgba(201,164,92,.12)}.sh-n{font-weight:400;text-transform:none;letter-spacing:0}.sh-c{display:flex;flex-direction:column;align-items:flex-start;gap:3px}.shg .sh-t,.shg .linkbtn{font-size:var(--t2)}.sh-t{font-variant-numeric:tabular-nums;white-space:nowrap}.sh-x{text-decoration:line-through;opacity:.6}.shg.sh-1{min-width:0}.sh-1 .sh-c{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px}.sh-ml{display:none}.sh-1 td.sh-lc:nth-child(3){color:var(--muted);font-variant-numeric:tabular-nums}@media (min-width:761px){.sh-1 th:first-child,.sh-1 td:first-child{width:32%}.sh-1 th:nth-child(2){width:20%}.sh-1 th:nth-child(3){width:20%}}@media (max-width:760px){.sh-lc{display:none}.sh-ml{display:inline}.shg.sh-1 td:first-child,.shg.sh-1 th:first-child{width:50%;max-width:none}.sh-1 .sh-c{flex-direction:column;align-items:flex-start;gap:3px}}.sh-w{color:var(--muted);opacity:.65}.sh-s i{font-style:normal}.sh-lu{white-space:nowrap}@media (max-width:1399px){.sh-lu{display:block}.sh-lu i{display:none}}@media (min-width:1400px){.shg.sh-7 th:first-child{width:252px}}.sh-by{font-weight:400}.sh-off{margin:12px 0 0;font-size:var(--t2);line-height:1.6}.sh-fl{display:flex;flex-wrap:wrap;gap:8px}.sh-fl .input{margin:0;width:220px;min-width:0}@media (max-width:760px){.sh-fl .input{flex:1 1 140px;width:auto}.sh-fl input.input{flex-basis:100%}}.shg.sh-mo{font-size:var(--t1);table-layout:fixed;min-width:1340px}.shg.sh-mo th,.shg.sh-mo td{padding:6px 0;text-align:center;white-space:nowrap}.shg.sh-mo th:first-child,.shg.sh-mo td:first-child{width:164px;min-width:0;max-width:none;padding-right:6px}.sh-mo .brtag{display:none}.sh-h{font-size:var(--t1);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.shg.sh-mo th:first-child,.shg.sh-mo td:first-child{text-align:left;white-space:normal}.shg .we{opacity:.7}.sh-m2{display:block;font-style:normal;font-size:var(--t1);font-weight:600;color:var(--amber-ink)}.sh-2c{font-size:var(--t1);line-height:1.3;font-weight:600;padding:3px 7px;border-radius:8px;background:var(--amber-soft);color:var(--amber-ink);white-space:nowrap}
 @media (max-width:760px){.shg td:first-child,.shg th:first-child{min-width:104px;width:104px;max-width:118px}.sh-e .linkbtn{white-space:normal}}
 .nrt{font-size:var(--t2)}.nrt-i thead th{white-space:normal;max-width:92px}.nrt th,.nrt td{padding:7px 4px;text-align:center;white-space:nowrap}.nrt th{line-height:1.25;font-size:var(--t1);text-transform:none;letter-spacing:0}.nrt td:first-child,.nrt th:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--tb,var(--surface));min-width:150px}.nrt td:first-child .linkbtn{text-align:left}.nrt .nr-g{border-left:1px solid var(--line)}.nrt tr.nr-t td{background:var(--line2)}.nrt tr.nr-l td{font-size:var(--t1);color:var(--muted);font-weight:400}.nrt tr.nr-on td{background:rgba(201,164,92,.14)}.nrt tr.nr-on td:first-child{background:var(--line2)}.nrt .input.nr-in{width:74px;min-width:0;padding:6px 8px;text-align:center}.nrt .input.nr-note{width:180px;min-width:0;padding:6px 8px}
@@ -533,6 +534,7 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .me .who b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 .msw{display:flex;gap:6px}
 .msw .btn{flex:1 1 auto;min-width:0;padding:0 5px;font-size:var(--t1);background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.18)}
+/* шапка раздела */
 .tmh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 20px;flex-wrap:wrap}
 .tmh-t{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:4px}
 .tmh-t p{max-width:900px;text-wrap:pretty}
@@ -610,6 +612,7 @@ i.tg-ok{background:var(--ok-ink)}i.tg-pl{background:#D9962B}i.tg-no{background:v
 .db-tg{display:inline-flex;flex:none;background:var(--line2);border-radius:10px;padding:3px}.db-tg button{border:0;background:none;font:inherit;font-size:var(--t2);color:var(--muted);min-height:32px;padding:0 13px;border-radius:8px;cursor:pointer;white-space:nowrap}.db-tg button:hover{color:var(--fg)}.db-tg button.on{background:var(--surface);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .per-b{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600;white-space:nowrap;cursor:pointer}.per-b:hover{border-color:var(--muted)}.per-b select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.per-b select option{color:#1b1c1f;background:#fff}.per-b:focus-within{outline:2px solid var(--amber);outline-offset:2px}
 .tmh.tmh-s{align-items:center}.tmh-s h1{font-size:var(--t5)}.sh-tb{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap}.sh-tb .subnav{gap:2px 24px;margin:0;min-width:0}.sh-tb .subnav button{min-height:38px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted)}.sh-tb .subnav button:hover{color:var(--fg)}.sh-tb .subnav button.on{background:none;color:var(--fg);border-bottom-color:var(--fg)}
+/* лист «Коротко» */
 .db.db-sh{padding:22px 28px 14px}.db-sh>.db-h:first-child{margin-top:0}.db-sh .db-ld{margin:0 0 20px}.db-sh .db-k{margin:0 0 18px}.db.db-sh table.db-t td{padding-top:10px;padding-bottom:10px}.db.db-sh table.db-t th{padding-bottom:9px}.db-sh .db-k span b.up,.db-sh .db-k span b.dn{color:inherit;font-weight:inherit}.db-sh .db-bar u{display:none}.db-sh .db-hr>span:first-child b:not(.dn){font-weight:400}.db-sh .db-bar.db-wd.hi i{background:var(--fg)}.db-sh h3{margin-bottom:8px}.db-sh .db-bar i{opacity:.62}.db-sh .db-bar.lo i{opacity:1}
 .db.db-sh table.db-t td.db-wb{width:30%}.db-sh .sh-p3 td:first-child{width:230px}.db-sh .sh-p3 td:nth-child(2){width:90px}.db-sh .sh-ck td:nth-child(2){width:22%}.db-sh .sk-h{margin:0 0 10px}.db-sh .dp-h td.dp-d{padding-left:6px}.db-sh .dp-d small{color:var(--muted);font-weight:400}.db-sh .sh-p{margin:14px 0;line-height:1.45}.tmh-s p .linkbtn,.tmh-s .muted .linkbtn{margin-left:8px}.db-sh .db-e .dn,.db-sh .db-e .up{color:inherit}
 .db-pl .db-k>div:nth-child(n+5){display:none}.db-pl .tg-b.tg-ok,.db-pl .tg-b.tg-pl{background:var(--line2);color:var(--fg)}.db-pl i.tg-ok,.db-pl i.tg-pl{background:var(--muted)}.db.db-pl table.tg-t td{padding-top:8px;padding-bottom:8px}
@@ -4980,7 +4983,7 @@ function tmShell(){
   catch(e){ console.error(e); body = '<section class="card"><h2>Ошибка в разделе</h2><p class="err">'+esc(e && e.message)+'</p></section>'; }
   side = navTgFill(side);
   var warn = !S.loaded.tmset && S.role==='staff' ? '' : '';
-  return '<div class="shell">'+side+'<main class="main"><div class="wrap wrap-wide"><div class="stack" style="gap:16px">'+tmGrTabs(adTag)+warn+body+'</div></div></main></div>';
+  return '<div class="shell'+(dbFull() ? ' dbf' : '')+'">'+side+'<main class="main"><div class="wrap wrap-wide"><div class="stack" style="gap:16px">'+tmGrTabs(adTag)+warn+body+'</div></div></main></div>';
 }
 
 /* ---------- действия ---------- */
@@ -5809,8 +5812,12 @@ function tm2cOwnGroup(c){ var r = tmRespOf(c.emp, (tmEmp(c.emp)||{}).dept||tmDep
 function tm2cView(){ var d = tmDept(); var me = tmMe(); var adm = tmAdmin(); var m = tmMain();
   var tab = S.ui.tmSub_2c || (S.ro ? 'list' : 'add'); if(S.ro && tab==='add') tab = 'list'; var mon = tab==='add' ? tmWeek() : tmPer();
   var body = tab==='sum' ? tm2cSum(d, mon) : tab==='list' ? tm2cList(d, mon) : tm2cForm(d, mon, me, adm, m);
-  return tmHead('Журнал 2С · '+tmDeptName(d), tab==='add' ? 'Запись включаем с первой минуты. Нет записи и тех. причины — штраф '+tmFmtSum(m.fine)+' USDT' : '', tab==='add' ? '' : tmPerPick())+
+  /* шапка: над формой — правило о записи встречи, над записями — выбор периода */
+  var hd = tmHead('Журнал 2С · '+tmDeptName(d), tab==='add' ? 'Запись включаем с первой минуты. Нет записи и тех. причины — штраф '+tmFmtSum(m.fine)+' USDT' : '', tab==='add' ? '' : tmPerPick());
+  /* под шапкой — вкладки, под ними форма или записи */
+  return hd+
     tmSub('2c', [['add','Записать 2С'],['list','Записи '+tmPw(tmPer(), 2)],['sum','Сводка по проводящим']].filter(function(x){ return !S.ro || x[0]!=='add'; }), tab)+body; }
+
 function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null; var k = 'tc-';
   var by = f(k+'by', ed ? ed.by : (me ? me.id : '')); var date = f(k+'date', ed ? ed.date : tmToday());
   var wk = tmWeekRows(d, tmMon(date)); var mineIds = by ? Object.keys(wk).filter(function(id){ return wk[id].resp===by; }) : [];
@@ -6550,6 +6557,8 @@ function dbDept(){ var sc = nrScope('vaAll'); return sc ? tmDeptName(sc) : 'ВЗ
    Каждый экран сам выбирает вид: if(dbS()) return … перед подробной версией. DB_SUB — строка «Данные на …», экран отдаёт её заголовку страницы через dbHead */
 var DB_V = '', DB_SUB = '', DB_HELP = '', SH_NO = '<span class="db-m">—</span>';
 function dbS(){ if(!DB_V){ try{ DB_V = localStorage.getItem('start-lk-view')==='full' ? 'full' : 'short'; }catch(e){ DB_V = 'short'; } } return DB_V!=='full' && tmNavFull(); }
+/* открыт раздел, где есть «Подробно», и выбран этот вид; на странице это класс dbf у .shell (28.12). Его снимки идут руководству: правки остальных видов его не касаются */
+function dbFull(){ return !dbS() && tmNavFull() && /^tm-(plan|norm|q2|ops|emp)$/.test(S.view); }
 function dbTgl(){ var s = dbS(); return '<div class="db-tg" role="group" aria-label="Вид экрана">'+[['short','Коротко'],['full','Подробно']].map(function(x){ var on = (x[0]==='short')===s; return '<button type="button" class="'+(on ? 'on' : '')+'" aria-pressed="'+on+'" data-act="db-view" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
 Object.assign(A, {
   'db-view': function(el){ if(S.view==='tm-q2' && !S.ui.tmSub_va) S.ui.tmSub_va = dbS() ? 'sum' : 'who'; DB_V = el.dataset.v==='full' ? 'full' : 'short'; try{ localStorage.setItem('start-lk-view', DB_V); }catch(e){} render(); },
@@ -8123,7 +8132,9 @@ function plDraftView(){ var d = tmDept(); var mon = tmWeek(); var days = tmWeekD
   var empOpts = Object.keys(tmWeekRows(d, mon)).map(function(e){ return [e, tmEName(e)]; }).sort(function(a,b){ return String(a[1]).localeCompare(String(b[1]),'ru'); });
   var dayOpts = days.map(function(dt, i){ return [dt, TM_DAYS[i]+' '+tmDM(dt)]; });
   var form = function(k, s){ return '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('Сотрудник', tmSel(k+'emp', empOpts, s.emp, '—'), 220)+tmFld('Ответственный', tmSel(k+'resp', tmPeopleOpts(d), s.resp, '—'), 200)+tmFld('День', tmSel(k+'date', dayOpts, s.date), 110)+tmFld('С', '<input id="'+k+'from" class="input" data-keep type="time" step="300" value="'+esc(f(k+'from', s.from||''))+'">', 100)+'</div>'; };
-  var edit = cur ? '<section class="card" style="border-color:var(--amber)"><h2>2С: '+esc(tmEName(cur.emp))+'</h2>'+form('pe-', cur)+(bad[cur.id] ? '<div class="stack small" style="gap:2px">'+bad[cur.id].map(function(x){ return '<span class="bad-ink">• '+esc(x)+'</span>'; }).join('')+'</div>' : '<span class="small muted">Ошибок нет.</span>')+
+  var edit = cur ? '<section class="card" style="border-color:var(--amber)"><h2>2С: '+
+      esc(tmEName(cur.emp))+'</h2>'+form('pe-', cur)+(bad[cur.id] ? '<div class="stack small" style="gap:2px">'+bad[cur.id].map(function(x){ return '<span class="bad-ink">• '+esc(x)+'</span>'; }).join('')+'</div>' : '<span class="small muted">Ошибок нет.</span>')+
+      /* кнопки встречи */
       '<div class="row"><button class="btn primary sm" type="button" data-act="pl-save" data-id="'+esc(cur.id)+'">Сохранить</button><button class="btn sm" type="button" data-act="pl-free" data-id="'+esc(cur.id)+'">Ближайшее свободное время</button><button class="btn sm danger" type="button" data-act="pl-del" data-id="'+esc(cur.id)+'">Удалить</button><button class="btn sm" type="button" data-act="pl-sel" data-id="">Закрыть</button></div></section>' :
     '<details'+(S.ui.plAdd?' open':'')+' data-keep-open="pl-add" class="card"><summary style="cursor:pointer"><b>Добавить 2С</b></summary>'+form('pa-', {date:day})+'<div class="row" style="margin-top:8px"><button class="btn primary sm" type="button" data-act="pl-add">Добавить</button><span class="small muted">Если время не указать — поставлю на ближайшее свободное.</span></div></details>';
   /* сводка по сотрудникам */
@@ -8791,7 +8802,9 @@ document.addEventListener('keydown', function(e){
    3) Любая запись в базу (docs, rpc, картинки) останавливается ещё на сайте; база её тоже не примет (нет политик записи). */
 var RO_ACT = {};
 ('nav nav-tg xl-open sf-open sf-close sf-bg sf-go theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
- 'g-go scope arch-toggle attn-toggle rsel rmode rgo rsv r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
+ 'g-go scope arch-toggle '+
+ 'attn-toggle rsel rmode rgo rsv '+
+ 'r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
  'tm-sub db-view db-tab db-go db-rc db-rm tm-plmemo tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-pl-wk tm-wk tm-per tm-pr tm-pm tm-pd tm-2c-day tm-2c-prob tm-2c-fold tm-2c-fall tm-2c-x tm-2c-who tm-hm op-x op-xa op-f op-sort op-more te-cat va-who va-m va-go va-retry tt-s on-fold nr-all').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
