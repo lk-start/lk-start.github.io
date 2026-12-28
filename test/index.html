@@ -470,7 +470,11 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .j2r{align-items:flex-start;gap:14px}.j2d{flex:0 0 74px;font-weight:700;font-variant-numeric:tabular-nums;padding-top:3px;white-space:nowrap}.j2r.ghost{opacity:.85;border-top-style:dashed}.j2r.ghost .j2d{color:var(--muted)}
 .j2t{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:var(--t3);line-height:1.4;min-width:0;max-width:100%}.j2t>span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.j2t.open>span{display:block;-webkit-line-clamp:unset;white-space:pre-wrap}.j2t:hover>span{color:var(--ink,inherit)}.j2t:focus-visible{outline:2px solid var(--amber);border-radius:6px}
 .j2m{display:flex;gap:6px;align-items:flex-start;margin-left:auto}
-.j2b{display:flex;flex-direction:column;gap:3px;min-width:110px}.j2b i{display:block;height:6px;border-radius:4px;background:var(--line2);overflow:hidden}.j2b s{display:block;height:100%;border-radius:4px;text-decoration:none}.j2b s.ok{background:var(--ok-ink)}.j2b s.bad{background:var(--danger)}
+/* «Записи недели» списком (28.12): строка на проводящего, записи по нажатию */
+.j2f{justify-content:space-between;gap:10px 20px}.j2s{flex:0 1 auto;flex-wrap:nowrap;gap:10px;min-width:0}.j2s .btn{flex:none}.j2s .input{width:260px;min-width:0;min-height:36px;margin:0}
+.card.j2l{gap:8px}.j2h{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 0;background:none;border:0;border-top:1px solid var(--line2);font:inherit;color:inherit;text-align:left;cursor:pointer}.j2h:hover b{text-decoration:underline}.j2h:focus-visible{outline:2px solid var(--amber);outline-offset:-2px;border-radius:8px}
+.j2n{flex:0 0 300px;min-width:0;display:grid;gap:1px;line-height:1.3}.j2n b{font-weight:600;overflow-wrap:anywhere}.j2n>span{font-size:var(--t2);color:var(--muted)}.j2k{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:var(--t2);color:var(--muted)}.j2h>.j2k{flex:1 1 0;min-width:0}.j2h>svg{flex:none;color:var(--muted);transition:transform .15s}.j2p.open>.j2h>svg{transform:rotate(180deg)}.j2o{padding-bottom:12px}
+@media (max-width:820px){.j2s{flex:1 1 100%}.j2s .input{flex:1 1 0;width:auto}.j2n{flex:1 1 0}.j2h>.j2k{flex:0 1 auto;max-width:55%;justify-content:flex-end}.j2k .chip{white-space:normal;text-align:right}}
 /* «График недели» */
 .shg{min-width:860px}.shg td{vertical-align:top;padding:8px 5px}.shg th{padding:10px 5px;white-space:nowrap}.shg .small{font-size:var(--t1);line-height:1.35}.sh-e{line-height:1.3}.sh-e .linkbtn{text-align:left}.shg td:first-child,.shg th:first-child{position:sticky;left:0;z-index:1;background:var(--tb,var(--surface));box-shadow:-8px 0 0 var(--surface);min-width:168px;padding-right:8px}.shg td.now,.shg th.now{background:rgba(201,164,92,.12)}.sh-n{font-weight:400;text-transform:none;letter-spacing:0}.sh-c{display:flex;flex-direction:column;align-items:flex-start;gap:3px}.shg .sh-t,.shg .linkbtn{font-size:var(--t2)}.sh-t{font-variant-numeric:tabular-nums;white-space:nowrap}.sh-x{text-decoration:line-through;opacity:.6}.shg.sh-1{min-width:0}.sh-1 .sh-c{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px}.sh-ml{display:none}.sh-1 td.sh-lc:nth-child(3){color:var(--muted);font-variant-numeric:tabular-nums}@media (min-width:761px){.sh-1 th:first-child,.sh-1 td:first-child{width:32%}.sh-1 th:nth-child(2){width:20%}.sh-1 th:nth-child(3){width:20%}}@media (max-width:760px){.sh-lc{display:none}.sh-ml{display:inline}.shg.sh-1 td:first-child,.shg.sh-1 th:first-child{width:50%;max-width:none}.sh-1 .sh-c{flex-direction:column;align-items:flex-start;gap:3px}}.sh-w{color:var(--muted);opacity:.65}.sh-s i{font-style:normal}.sh-lu{white-space:nowrap}@media (max-width:1399px){.sh-lu{display:block}.sh-lu i{display:none}}@media (min-width:1400px){.shg.sh-7 th:first-child{width:252px}}.sh-by{font-weight:400}.sh-off{margin:12px 0 0;font-size:var(--t2);line-height:1.6}.sh-fl{display:flex;flex-wrap:wrap;gap:8px}.sh-fl .input{margin:0;width:220px;min-width:0}@media (max-width:760px){.sh-fl .input{flex:1 1 140px;width:auto}.sh-fl input.input{flex-basis:100%}}.shg.sh-mo{font-size:var(--t1);table-layout:fixed;min-width:1340px}.shg.sh-mo th,.shg.sh-mo td{padding:6px 0;text-align:center;white-space:nowrap}.shg.sh-mo th:first-child,.shg.sh-mo td:first-child{width:164px;min-width:0;max-width:none;padding-right:6px}.sh-mo .brtag{display:none}.sh-h{font-size:var(--t1);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.shg.sh-mo th:first-child,.shg.sh-mo td:first-child{text-align:left;white-space:normal}.shg .we{opacity:.7}.sh-m2{display:block;font-style:normal;font-size:var(--t1);font-weight:600;color:var(--amber-ink)}.sh-2c{font-size:var(--t1);line-height:1.3;font-weight:600;padding:3px 7px;border-radius:8px;background:var(--amber-soft);color:var(--amber-ink);white-space:nowrap}
 @media (max-width:760px){.shg td:first-child,.shg th:first-child{min-width:104px;width:104px;max-width:118px}.sh-e .linkbtn{white-space:normal}}
@@ -5812,13 +5816,13 @@ function tm2cPrev(empId, date, exceptId){ var l = tm2cOf(empId).filter(function(
 function tm2cNo(c){ var l = tm2cOf(c.emp); return l.map(function(x){ return x.id; }).indexOf(c.id)+1; }
 function tm2cOwnGroup(c){ var r = tmRespOf(c.emp, (tmEmp(c.emp)||{}).dept||tmDept(), tmMon(c.date)); return !r || r===c.by; }
 function tm2cView(){ var d = tmDept(); var me = tmMe(); var adm = tmAdmin(); var m = tmMain();
-  var tab = S.ui.tmSub_2c || (S.ro ? 'list' : 'add'); if(S.ro && tab==='add') tab = 'list'; var mon = tab==='add' ? tmWeek() : tmPer();
-  var body = tab==='sum' ? tm2cSum(d, mon) : tab==='list' ? tm2cList(d, mon) : tm2cForm(d, mon, me, adm, m);
+  var tab = S.ro || (S.ui.tmSub_2c && S.ui.tmSub_2c!=='add') ? 'list' : 'add'; var mon = tab==='add' ? tmWeek() : tmPer();
+  var body = tab==='list' ? tm2cList(d, mon) : tm2cForm(d, mon, me, adm, m);
   /* шапка: над формой — правило о записи встречи, над записями — выбор периода */
   var hd = tmHead('Журнал 2С · '+tmDeptName(d), tab==='add' ? 'Запись включаем с первой минуты. Нет записи и тех. причины — штраф '+tmFmtSum(m.fine)+' USDT' : '', tab==='add' ? '' : tmPerPick());
   /* под шапкой — вкладки, под ними форма или записи */
   return hd+
-    tmSub('2c', [['add','Записать 2С'],['list','Записи '+tmPw(tmPer(), 2)],['sum','Сводка по проводящим']].filter(function(x){ return !S.ro || x[0]!=='add'; }), tab)+body; }
+    (S.ro ? '' : tmSub('2c', [['add','Новая запись'],['list','Записи '+tmPw(tmPer(), 2)]], tab))+body; }
 
 function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd] : null; var k = 'tc-';
   var by = f(k+'by', ed ? ed.by : (me ? me.id : '')); var date = f(k+'date', ed ? ed.date : tmToday());
@@ -5871,20 +5875,29 @@ function tm2cGap(d, mon, skip){
   var due = function(s){ return s.date < t || (s.date===t && tmMin(s.to) <= nowM); };
   return {slots:slots, done:dn, used:mt.used, jr:jr, due:due, miss:slots.filter(function(s){ return due(s) && !dn[s.id]; })}; }
 function tm2cProblem(c){ return !tm2cOwnGroup(c) || /^нет/i.test(c.rec||'') || c.prevDone==='Не выполнено' || c.prevDone==='Частично' || !String(c.err||'').trim() || !String(c.hw||'').trim(); }
-/* «Записи недели» — блоки по проводящим, как в «Практике стажёров» */
+/* «Записи недели» (28.12): у администратора и наблюдателя — строка на проводящего: сколько прошедших 2С записано, отклонения красной меткой, сверху те, у кого не записано; записи — по нажатию на имя.
+   Отдельной «Сводки по проводящим» больше нет: это тот же список. Если проводящий один (ответственный видит только себя или человек выбран в списке), его записи сразу открыты */
 function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var own1 = !tmNavFull(); var fb = own1 ? '' : f('tl-by'); var isM = tmIsL(mon); /* в месяце и длинном периоде вместо дней — недели, у одного дня выбирать нечего */ var days = isM ? tmPerWeeks(mon) : tmIsD(mon) ? [] : tmIsR(mon) ? tmPerDays(mon) : tmWeekDays(mon).slice(0, 5); var t = tmToday(); var onDay = function(date, dt){ return (isM ? tmMon(date) : date)===dt; };
   var fd = S.ui.tlDay && days.indexOf(S.ui.tlDay)>=0 ? S.ui.tlDay : ''; var prob = !!S.ui.tlProb;
   var all = tm2cWeek(d, mon).filter(function(c){ return tmOwnSee(c.by); }); var gp = tm2cGap(d, mon);
   var keep = function(x, date, by){ return tmOwnSee(by) && (!fb || by===fb) && (!fd || onDay(date, fd)); };
   var l = all.filter(function(c){ return keep(c, c.date, c.by) && (!prob || tm2cProblem(c)); });
-  var gh = gp.miss.filter(function(s){ return keep(s, s.date, s.resp); });
+  var gh = gp.miss.filter(function(s){ return keep(s, s.date, s.resp); }), sl = gp.slots.filter(function(s){ return keep(s, s.date, s.resp); });
   var dayBtn = function(v, lab){ return '<button type="button" class="'+(fd===v?'on':'')+'" data-act="tm-2c-day" data-d="'+v+'">'+lab+'</button>'; };
-  var filt = '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">'+(!days.length ? '' : '<div class="subnav" style="margin:0">'+dayBtn('', tmPerAll(mon))+days.map(function(dt){ var n = all.filter(function(c){ return onDay(c.date, dt); }).length; return dayBtn(dt, (isM ? tmPerCut(dt, mon) : tmDayT(dt))+(n?' · '+n:'')); }).join('')+'</div>')+
-    '<button type="button" class="btn sm'+(prob?' primary':'')+'" data-act="tm-2c-prob" aria-pressed="'+prob+'">Только проблемы</button>'+
-    (own1 ? '' : '<div style="min-width:220px">'+tmSel('tl-by', tmPeopleOpts(d), fb, 'все проводящие', ' data-act-change="tm-rr"')+'</div>')+'</div>';
-  var by = {}; l.forEach(function(c){ (by[c.by] = by[c.by] || {c:[], g:[]}).c.push(c); }); gh.forEach(function(s){ (by[s.resp] = by[s.resp] || {c:[], g:[]}).g.push(s); });
+  var filt = '<div class="row j2f">'+(!days.length ? '' : '<div class="subnav">'+dayBtn('', tmPerAll(mon))+days.map(function(dt){ var n = all.filter(function(c){ return onDay(c.date, dt); }).length; return dayBtn(dt, (isM ? tmPerCut(dt, mon) : tmIsW(mon) ? TM_DAYS[tmWd(dt)] : tmDayT(dt))+(n?' · '+n:'')); }).join('')+'</div>')+
+    '<div class="row j2s"><button type="button" class="btn sm'+(prob?' primary':'')+'" data-act="tm-2c-prob" aria-pressed="'+prob+'">Только проблемы</button>'+
+    (own1 ? '' : tmSel('tl-by', tmPeopleOpts(d), fb, 'все проводящие', ' data-act-change="tm-rr" aria-label="Кто проводит"'))+'</div></div>';
+  /* по человеку: c — записи, g — прошли без записи, n — записаны из плана, a — впереди */
+  var P = {}, at = function(k){ return P[k] || (P[k] = {c:[], g:[], n:0, a:0}); }; l.forEach(function(c){ at(c.by).c.push(c); }); gh.forEach(function(s){ at(s.resp).g.push(s); });
+  sl.forEach(function(s){ var dn = gp.done[s.id]; if((dn || !gp.due(s)) && (!prob || P[s.resp])) at(s.resp)[dn ? 'n' : 'a']++; });
   var jn = function(k){ return tmPerson(k) ? tmPName(k) : 'Ответственного нет в списке'; };
-  var keys = Object.keys(by).sort(function(x, y){ var mx = me && x===me.id ? 0 : 1, my = me && y===me.id ? 0 : 1; return (mx - my) || (!tmPerson(x) - !tmPerson(y)) || jn(x).localeCompare(jn(y), 'ru'); });
+  var bad = function(o){ var q = function(t, g){ var n = o.c.filter(g).length; return n ? t+' '+n : ''; };
+    return [o.g.length ? 'не записано '+o.g.length : '', q('без аудиозаписи', function(c){ return c.rec==='Нет'; }), q('заполнено не всё', function(c){ return !c.rec || !c.prevDone || !String(c.err||'').trim() || !String(c.hw||'').trim(); }), q('не своя группа', function(c){ return !tm2cOwnGroup(c); })].filter(Boolean); };
+  /* в «Только проблемы» — ещё и то, что проверить: тех. причина и невыполненное ДЗ */
+  var tags = function(o){ var B = bad(o), q = function(g){ return prob ? o.c.filter(g).length : 0; }, tr = q(function(c){ return /^нет.*тех/i.test(c.rec||''); }), hw = q(function(c){ return c.prevDone==='Не выполнено' || c.prevDone==='Частично'; });
+    return B.map(function(x){ return tmChip(x, 'bad'); }).join('')+(tr ? tmChip('без аудиозаписи, тех. причина '+tr, 'warn') : '')+(hw ? tmChip('прошлое ДЗ не выполнено '+hw, 'warn') : '')+(!B.length && !prob && o.n ? 'всё записано' : ''); };
+  var cnt = function(o){ var y = o.n+o.g.length, v = prob ? 0 : o.c.filter(function(c){ return !gp.used[c.id]; }).length; return [y ? 'записано '+o.n+' из '+y : '', o.a ? 'впереди '+o.a : '', v ? 'вне плана '+v : ''].filter(Boolean).join(', '); };
+  var keys = Object.keys(P).sort(function(x, y){ return (!tmPerson(x) - !tmPerson(y)) || (P[y].g.length - P[x].g.length) || (bad(P[y]).length - bad(P[x]).length) || jn(x).localeCompare(jn(y), 'ru'); });
   var dl = function(dt){ return TM_DAYS[tmWd(dt)]+' '+tmDM(dt); };
   var recChip = function(c){ var r = c.rec||''; return /^да/i.test(r) ? (/не залита/i.test(r) ? tmChip('записано, не залита', 'warn') : '<span class="small muted">записано</span>') : /тех/i.test(r) ? tmChip('тех. причина'+(c.tech ? ': '+c.tech : ''), 'warn') : r ? tmChip('без записи', 'bad') : tmChip('запись —'); };
   var prevChip = function(c){ var p = c.prevDone||''; return p==='Первая 2С' ? '<span class="small muted">первая 2С</span>' : p==='Выполнено' ? '<span class="small muted">прошлое ДЗ выполнено</span>' : p==='Частично' ? tmChip('прошлое ДЗ частично', 'warn') : p==='Не выполнено' ? tmChip('прошлое ДЗ не выполнено', 'bad') : tmChip('прошлое ДЗ не отмечено', 'warn'); };
@@ -5897,37 +5910,17 @@ function tm2cList(d, mon){ var me = tmMe(); var adm = tmAdmin(); var own1 = !tmN
       plc+recChip(c)+prevChip(c)+(c.res ? tmChip(c.res, c.res==='Готов самостоятельно' ? 'ok' : '') : '')+(own ? '' : tmChip('не своя группа'+(rs ? ' · отв. '+String(tmPName(rs)||'').split(' ')[0] : ''), 'bad'))+'</div>'+txt+'</div>'+act+'</div>'; };
   var ghost = function(s){ return '<div class="adr j2r ghost"><span class="j2d">'+dl(s.date)+'<span class="small muted"> '+esc(s.from)+'</span></span><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 320px"><b>'+tmEmpLink(s.emp)+'</b>'+tmChip('по плану '+s.from+' — нет в журнале', 'warn')+'</div>'+
     (S.ro ? '' : '<button class="btn sm" type="button" data-act="tm-2c-pick" data-id="'+esc(s.id)+'">Записать</button>')+'</div>'; };
-  /* блок человека сворачивается по шапке; свёрнутые — в S.ui.tlH, пока открыта страница */
-  var fH = S.ui.tlH||{}, many = keys.length>1, allH = many && keys.every(function(k){ return fH[k]; });
-  var cards = keys.map(function(k){ var o = by[k]; var cs = o.c, gs = o.g; var n = cs.length; var hid = many && !!fH[k], nm = jn(k);
-    var nF = cs.filter(function(c){ return !tm2cOwnGroup(c); }).length, nN = cs.filter(function(c){ return /^нет/i.test(c.rec||''); }).length;
-    var pl = gp.slots.filter(function(s){ return s.resp===k && (!fd || onDay(s.date, fd)); }).length;
-    var items = cs.map(function(c){ return {d:c.date, m:9999, h:row(c)}; }).concat(gs.map(function(s){ return {d:s.date, m:tmMin(s.from), h:ghost(s)}; })).sort(function(a, b){ return a.d<b.d?1:a.d>b.d?-1:a.m-b.m; });
-    return '<section class="adg'+(me && k===me.id ? ' mine' : '')+(hid ? ' fold' : '')+'"><div class="adg-h"'+(many ? ' data-act="tm-2c-fold" data-id="'+esc(k)+'" title="'+(hid ? 'Показать записи' : 'Скрыть записи')+'"' : '')+'><b>'+esc(nm)+' · '+n+' '+plural(n, 'запись', 'записи', 'записей')+(me && k===me.id ? ' · вы' : '')+'</b><span class="row" style="gap:6px;flex-wrap:wrap">'+
-      (gs.length ? tmChip('нет в журнале: '+gs.length, 'warn') : '')+(nF ? tmChip('не своя группа: '+nF, 'bad') : '')+(nN ? tmChip('без записи: '+nN, 'bad') : '')+(pl ? '<span class="small muted">по плану '+pl+'</span>' : '')+(many ? '<button type="button" class="op-ch" data-act="tm-2c-fold" data-id="'+esc(k)+'" aria-expanded="'+!hid+'" aria-label="'+esc((hid ? 'Показать записи: ' : 'Скрыть записи: ')+nm)+'"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></button>' : '')+'</span></div>'+(hid ? '' : items.map(function(x){ return x.h; }).join(''))+'</section>'; }).join('');
-  return '<section class="card" style="gap:10px">'+filt+'<div class="row between" style="gap:6px 16px;flex-wrap:wrap"><span class="small muted">Записей: '+l.length+(gh.length ? ' · по плану прошло и нет в журнале: '+gh.length : '')+'. Нажмите на ошибку или ДЗ, чтобы прочитать полностью.</span>'+(many ? '<button type="button" class="linkbtn" data-act="tm-2c-fall" data-v="'+(allH ? '' : keys.map(esc).join(' '))+'">'+(allH ? 'Показать всех' : 'Свернуть всех')+'</button>' : '')+'</div></section>'+
-    (cards || '<section class="card"><p class="muted" style="margin:0">'+(prob ? 'Проблемных записей нет.' : own1 ? 'За этот период у вас записей нет.' : 'За этот период записей нет.')+'</p></section>'); }
-/* «Сводка по проводящим»: план → журнал, качество записей; без 2С — одной строкой */
-function tm2cSum(d, mon){ var own1 = !tmNavFull(); var l = tm2cWeek(d, mon).filter(function(c){ return tmOwnSee(c.by); }); var by = {}; var gp = tm2cGap(d, mon);
-  var z = function(){ return {n:0, foreign:0, rec:0, norec:0, hw:0, prevN:0, prevOk:0, full:0, plan:0, due:0, jd:0}; };
-  l.forEach(function(c){ var o = by[c.by] || (by[c.by] = z()); o.n++;
-    if(!tm2cOwnGroup(c)) o.foreign++; if(/^да/i.test(c.rec||'')) o.rec++; if(c.rec==='Нет') o.norec++; if(String(c.hw||'').trim()) o.hw++;
-    if(c.prevDone && c.prevDone!=='Первая 2С'){ o.prevN++; o.prevOk++; } else if(!c.prevDone && tm2cPrev(c.emp, c.date, c.id)){ o.prevN++; }
-    if(c.rec && c.prevDone && String(c.err||'').trim() && String(c.hw||'').trim()) o.full++; });
-  gp.slots.forEach(function(s){ if(!tmOwnSee(s.resp)) return; var o = by[s.resp] || (by[s.resp] = z()); o.plan++; if(gp.due(s)){ o.due++; if(gp.done[s.id]) o.jd++; } });
-  var pct = function(a, b){ if(!b) return '—'; var v = Math.round(a/b*100); return '<span class="'+(v<80?'bad-ink':'')+'">'+v+'%</span>'; };
-  var ids = tmPeople().filter(function(p){ return p.dept===d && p.active!==false; }).map(function(p){ return p.id; }); Object.keys(by).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); }); ids = ids.filter(tmOwnSee);
-  var bad = function(o){ return (o.due - o.jd) + o.foreign + o.norec; };
-  var act = ids.filter(function(id){ var o = by[id]; return o && (o.n || o.plan); }), idle = ids.filter(function(id){ return act.indexOf(id)<0; });
-  act.sort(function(x, y){ return (bad(by[y]) - bad(by[x])) || String(tmPName(x)).localeCompare(String(tmPName(y)), 'ru'); });
-  var bar = function(o){ if(!o.due) return '<span class="small muted">'+(o.plan ? 'впереди '+o.plan : '—')+'</span>'; var v = Math.round(o.jd/o.due*100); var k = o.jd<o.due ? 'bad' : 'ok';
-    return '<span class="j2b"><b class="'+(k==='bad'?'bad-ink':'')+'">'+o.jd+' из '+o.due+'</b><i><s class="'+k+'" style="width:'+Math.min(100, v)+'%"></s></i>'+(o.plan>o.due ? '<span class="small muted">впереди '+(o.plan-o.due)+'</span>' : '')+'</span>'; };
-  var rows = act.map(function(id){ var o = by[id];
-    return '<tr><td><button type="button" class="linkbtn" style="text-align:left" data-act="tm-2c-who" data-id="'+esc(id)+'" title="Открыть записи этого человека">'+esc(tmPName(id)||'—')+'</button></td><td>'+bar(o)+'</td><td>'+o.n+'</td><td class="'+(o.foreign?'bad-ink':'')+'">'+o.foreign+'</td><td>'+pct(o.rec, o.n)+'</td><td class="'+(o.norec?'bad-ink':'')+'">'+o.norec+'</td><td>'+pct(o.hw, o.n)+'</td><td>'+pct(o.prevOk, o.prevN)+'</td><td>'+pct(o.full, o.n)+'</td></tr>'; }).join('');
-  var hp = opHelp('2c-sum', ['«План → журнал» — сколько 2С по плану уже прошло и сколько из них записано в журнал. Сотрудники на практике не считаются.','Остальные показатели — цель 100%, красным ниже 80%.','«Прошлое ДЗ проверено» — без первых 2С сотрудника.', own1 ? '' : 'Сверху — у кого больше проблем. Нажмите на имя, чтобы открыть его записи.']);
-  return '<section class="card flat">'+
-    (rows ? '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Проводит 2С</th><th>План → журнал</th><th>Записей</th><th>Не своя группа</th><th>Записано</th><th>Без записи и без причины</th><th>ДЗ выдано</th><th>Прошлое ДЗ проверено</th><th>Строка заполнена</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<p class="muted" style="margin:0">За '+tmPw(mon, 1)+' '+(own1 ? 'у вас 2С нет.' : '2С нет.')+'</p>')+
-    (idle.length && !own1 ? '<p class="small muted" style="margin:0">Без 2С за '+tmPw(mon)+': '+idle.map(function(id){ return esc(tmPName(id)||'—'); }).join(', ')+'</p>' : '')+hp+'</section>'; }
+  var recs = function(o){ return o.c.map(function(c){ return {d:c.date, m:9999, h:row(c)}; }).concat(o.g.map(function(s){ return {d:s.date, m:tmMin(s.from), h:ghost(s)}; })).sort(function(a, b){ return a.d<b.d?1:a.d>b.d?-1:a.m-b.m; }).map(function(x){ return x.h; }).join('') || '<p class="small muted" style="margin:0">Записей пока нет.</p>'; };
+  if(!keys.length) return filt+'<section class="card"><p class="muted" style="margin:0">'+(prob ? 'Проблемных записей нет.' : own1 ? 'За этот период у вас записей нет.' : 'За этот период записей нет.')+'</p></section>';
+  if(own1 || keys.length===1){ var k1 = keys[0], o1 = P[k1], mine = me && k1===me.id; return filt+'<section class="adg'+(mine ? ' mine' : '')+'"><div class="adg-h"><b>'+esc(jn(k1))+(mine ? ' · вы' : '')+(cnt(o1) ? ' · '+cnt(o1) : '')+'</b><span class="row j2k">'+tags(o1)+'</span></div>'+recs(o1)+'</section>'; }
+  /* раскрытые — в S.ui.tlO, пока открыта страница */
+  var op = S.ui.tlO||{}, Y = sl.filter(function(s){ return gp.done[s.id]; }).length, A = sl.length-Y-gh.length, V = l.filter(function(c){ return !gp.used[c.id]; }).length;
+  var ttl = (prob ? 'Записей с проблемами: '+l.length : Y+gh.length ? 'Записано '+Y+' из '+(Y+gh.length) : 'Записей: '+l.length)+(gh.length ? ', не записано '+gh.length : ''), ext = prob ? '' : [A ? 'впереди '+A : '', V ? 'вне плана '+V : ''].filter(Boolean).join(' · ');
+  var idle = prob || fd ? [] : tmPeople().filter(function(p){ return p.dept===d && p.active!==false && !P[p.id]; }).map(function(p){ return esc(p.name); });
+  return filt+'<section class="card j2l"><div class="row between" style="gap:4px 16px"><h2>'+ttl+'</h2>'+(ext ? '<span class="small muted">'+ext+'</span>' : '')+'</div><div>'+keys.map(function(k){ var o = P[k], on = !!op[k];
+      return '<div class="j2p'+(on ? ' open' : '')+'"><button type="button" class="j2h" data-act="tm-2c-fold" data-id="'+esc(k)+'" aria-expanded="'+on+'"><span class="j2n"><b>'+esc(jn(k))+(me && k===me.id ? ' · вы' : '')+'</b><span>'+cnt(o)+'</span></span><span class="j2k">'+tags(o)+'</span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></button>'+(on ? '<div class="j2o">'+recs(o)+'</div>' : '')+'</div>'; }).join('')+'</div>'+
+    (idle.length ? '<p class="small muted" style="margin:0">Без 2С за '+tmPw(mon)+': '+idle.join(', ')+'</p>' : '')+
+    opHelp('2c-l', ['Нажмите на имя — откроются записи. Нажмите на ошибку или ДЗ — прочитаете полностью.', '«Записано 10 из 14» — сколько прошедших 2С по плану уже есть в журнале. Сотрудники на практике не считаются.', 'Красным — что исправить: встречи нет в журнале, нет аудиозаписи без причины, строка заполнена не вся, сотрудник не из своей группы.'], 'Пояснения')+'</section>'; }
 /* «Записать 2С»: плитки 2С по плану на выбранный день; клик — подставить дату, проводящего и сотрудника */
 function tm2cPick(d, date, by){ var gp = tm2cGap(d, tmMon(date)); /* у администратора после клика по плитке — кнопка назад ко всем проводящим (16.12) */ var back = by && (tmAdmin() || !tmMe()) ? '<button class="btn sm" type="button" data-act="tm-2c-all">← Все проводящие</button>' : ''; var sl = gp.slots.filter(function(s){ return s.date===date && (!by || s.resp===by); }).sort(function(a, b){ return tmMin(a.from)-tmMin(b.from) || String(tmPName(a.resp)).localeCompare(String(tmPName(b.resp)), 'ru'); });
   if(!sl.length) return '<p class="small muted" style="margin:0">'+(by ? 'У '+esc(String(tmPName(by)||'').split(' ')[0])+' на '+tmDM(date)+' 2С по плану нет — выберите сотрудника вручную.' : 'На '+tmDM(date)+' 2С по плану нет.')+'</p>'+back;
@@ -5952,12 +5945,10 @@ var TMA5 = {
   'tm-2c-all': function(){ ['tc-by','tc-emp','tc-slot','tc-time','tc-prev'].forEach(function(k){ delete S.form[k]; }); S.ui.tm2cSlot = null; render(); },
   'tm-2c-del': function(el){ S.ui.confirm = null; S.ui.tlm = null; tmDel('tm2c/'+el.dataset.id).then(function(){ render(); }); },
   'tm-2c-day': function(el){ S.ui.tlDay = el.dataset.d || ''; render(); },
-  'tm-2c-fold': function(el){ var o = Object.assign({}, S.ui.tlH), id = el.dataset.id; if(o[id]) delete o[id]; else o[id] = 1; S.ui.tlH = o; render(); },
-  'tm-2c-fall': function(el){ var o = {}; String(el.dataset.v||'').split(' ').forEach(function(id){ if(id) o[id] = 1; }); S.ui.tlH = o; render(); },
+  'tm-2c-fold': function(el){ var o = Object.assign({}, S.ui.tlO), id = el.dataset.id; if(o[id]) delete o[id]; else o[id] = 1; S.ui.tlO = o; render(); },
   'tm-2c-prob': function(){ S.ui.tlProb = !S.ui.tlProb; render(); },
   'tm-2c-x': function(el){ var o = S.ui.tlx = S.ui.tlx || {}; o[el.dataset.id] = !o[el.dataset.id]; render(); },
   'tm-2c-menu': function(el){ S.ui.tlm = S.ui.tlm===el.dataset.id ? null : el.dataset.id; S.ui.confirm = null; render(); },
-  'tm-2c-who': function(el){ S.form['tl-by'] = el.dataset.id; S.ui.tlDay = ''; S.ui.tlProb = false; S.ui.tmSub_2c = 'list'; render(); window.scrollTo(0,0); },
   /* клик по 2С из плана: открыть форму с датой, проводящим и сотрудником */
   'tm-2c-pick': function(el){ var s = null; Object.keys(TM.wk).some(function(k){ return (TM.wk[k].sched||[]).some(function(x){ if(x.id===el.dataset.id){ s = x; return true; } }); }); if(!s) return; S.ui.tm2cEd = null; S.ui.tm2cSlot = s.id; S.form['tc-date'] = s.date; S.form['tc-by'] = s.resp; S.form['tc-emp'] = s.emp; delete S.form['tc-prev']; delete S.form['tc-time']; delete S.form['tc-slot']; S.ui.tmSub_2c = 'add'; render(); }
 };
@@ -8656,9 +8647,8 @@ var SF_TEAM = [
   ['План 2С','Неделя → План 2С','расписание встреч вторые стулья отменить удалить','tm-plan'],
   ['Добавить 2С в план','Неделя → План 2С','новая встреча второй стул','tm-plan',null,'d:pl-add','a'],
   ['Памятка 2С: пункты для записи','Неделя → План 2С → Памятка 2С','план пройти на записи пункты проговорить чек-лист','tm-plan',{plMemo:true},'c:.tm2c-plan'],
-  ['Записать 2С','2С → Журнал','журнал второй стул новая запись дз','tm-2c',{tmSub_2c:'add'},'','w'],
-  ['Записи 2С','2С → Журнал','журнал история вторые стулья','tm-2c',{tmSub_2c:'list'}],
-  ['Сводка по проводящим','2С → Журнал','сколько провёл план журнал факт отчёт','tm-2c',{tmSub_2c:'sum'}],
+  ['Новая запись 2С','2С → Журнал','записать журнал второй стул дз','tm-2c',{tmSub_2c:'add'},'','w'],
+  ['Записи 2С','2С → Журнал','журнал история вторые стулья сводка по проводящим сколько провёл записал не записано план факт отчёт','tm-2c',{tmSub_2c:'list'}],
   ['Методичка 2С','2С → Методичка','как проводить второй стул правила обучение','tm-2t',{tmSub_st:'guide'}],
   ['Результаты утреннего теста','2С → Методичка и тест','кто прошёл ошибки попытки','tm-2t',{tmSub_st:'res'},'','f'],
   ['Редактор теста и методички','2С → Методичка и тест','изменить вопросы ответы','tm-2t',{tmSub_st:'ed'},'','a'],
@@ -8832,7 +8822,7 @@ var RO_ACT = {};
  'r-hide tr-per p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
- 'tm-sub db-view db-tab db-go db-rc db-rm tm-plmemo tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-pl-wk tm-wk tm-per tm-pr tm-pm tm-pd tm-2c-day tm-2c-prob tm-2c-fold tm-2c-fall tm-2c-x tm-2c-who tm-hm op-x op-xa op-f op-sort op-more te-cat va-who va-m va-go va-retry tt-s on-fold nr-all').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
+ 'tm-sub db-view db-tab db-go db-rc db-rm tm-plmemo tm-card tm-back tm-topen tm-ad-open tm-ad-gone tm-mon tm-rot-open tm-pl-day tm-pl-wk tm-wk tm-per tm-pr tm-pm tm-pd tm-2c-day tm-2c-prob tm-2c-fold tm-2c-x tm-hm op-x op-xa op-f op-sort op-more te-cat va-who va-m va-go va-retry tt-s on-fold nr-all').split(' ').forEach(function(k){ RO_ACT[k] = 1; });
 var RO_CHG = {};
 ('dir-pick g-pick scope-pick r-int r-find mr-day mr-cmp rsv-day tdeck h-gid p-dir tm-dept tm-rr tm-per-s db-who').split(' ').forEach(function(k){ RO_CHG[k] = 1; });
 var RO_SHOW = {}; ('att-cycle acc crit-open fin-mark fin-verdict tm-ans tp-sync').split(' ').forEach(function(k){ RO_SHOW[k] = 1; });
