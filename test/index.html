@@ -415,6 +415,20 @@ details.day>summary::-webkit-details-marker{display:none}
 .chev{display:inline-block;transition:transform .15s;color:var(--muted)}
 details[open] .chev{transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
+/* этап 10: движение при открытии экрана (функция mvRun). Плитки проявляются по очереди, полоски заполняются, черта под вкладкой переезжает.
+   --mv — сколько движения уже прошло: перерисовка посреди него продолжает, а не начинает заново. Полоса прокрутки держит своё место, чтобы экран не дёргался вбок */
+html{scrollbar-gutter:stable}html:has(.fsx:not([hidden]),.player,.brk,.wr){scrollbar-gutter:auto}html:has(.modal-back){background:color-mix(in srgb,var(--bg) 45%,rgb(10,15,14))}
+@media (prefers-reduced-motion:no-preference){
+.mv .mv-i{animation:mvi .22s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*24ms + var(--mv,0ms))}
+.mv .mv-i i[style*="width:"],.mv i.mv-i[style*="width:"],.mv .mv-i .dd-sg{animation:mvw .5s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*24ms + 60ms + var(--mv,0ms))}
+.mv .mv-i .hr-b{animation:mvh .5s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*24ms + 60ms + var(--mv,0ms))}
+.main .mv .mv-t{overflow:visible}.mv .mv-t{position:relative;animation:mvb .24s backwards;animation-delay:var(--mv,0ms)}
+.mv .mv-t::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--mvc);transform-origin:0 0;animation:mvt .24s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:var(--mv,0ms)}
+@keyframes mvi{from{opacity:0;transform:translateY(8px)}}
+@keyframes mvw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes mvh{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+@keyframes mvb{from,to{border-bottom-color:transparent}}
+@keyframes mvt{from{transform:translateX(var(--mvx)) scaleX(var(--mvs))}}}
 .mat{font-size:var(--t2);color:var(--muted)}
 .mat.link{color:var(--accent-ink)}
 a.mat.link{text-decoration:none;font-weight:500}
@@ -1304,7 +1318,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-29l1';
+var BUILD = '2026-12-30m1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1895,6 +1909,28 @@ function ocReminder(){
   return '<div class="ocrem" role="status"><span><b>Не проставлены итоги:</b> '+rows.map(function(x){ return '«'+esc(x.g.name)+'» — '+x.n+' '+plural(x.n,'стажёр','стажёра','стажёров'); }).join(', ')+'</span><button class="btn sm" type="button" data-act="oc-goto" data-g="'+esc(rows[0].g.id)+'">Проставить</button></div>';
 }
 
+/* движение (этап 10): только когда экран открыли — сменился раздел, вкладка, отдел или карточка. Самообновление (опрос базы, таймеры, набор в поиске, другая неделя или день) рисует сразу готовое.
+   Если перерисовка пришлась на середину движения, оно продолжается с того же места. На расчёты и данные не влияет, при «уменьшить движение» в системе не работает */
+var MV = {k:'', t:0, tab:null};
+function mvKey(){ if(!S.role || !app.querySelector('.main>.wrap')) return ''; var v = S.view||'';
+  return [S.role, tmMode(), v, /^(tm|pl)-/.test(v) ? tmDept() : '', v==='tm-card' ? S.ui.tmCard : v==='t-intern' ? S.ui.cardIid : ''].concat(Array.prototype.map.call(app.querySelectorAll('.main .subnav[role=tablist] .on'), function(b){ return (b.dataset.v||'')+'~'+(b.dataset.s||''); })).join('|'); }
+/* вкладки с чертой снизу: где стоит выбранная */
+function mvTabs(){ return Array.prototype.map.call(app.querySelectorAll('.main .grp,.main .subnav[role=tablist]'), function(w){ var on = w.querySelector('.on'); if(!on) return null; var a = w.getBoundingClientRect(), b = on.getBoundingClientRect(); return {k:w.className.replace(/ (sc|end)\b/g, '')+w.children.length+w.firstElementChild.textContent, el:on, x:b.left-a.left+w.scrollLeft, y:b.top-a.top, w:b.width}; }).filter(Boolean); }
+function mvOff(){ var m = app.querySelector('.mv'); if(m) m.classList.remove('mv'); } /* перед замерами экрана: сдвиг плиток не должен попасть в них */
+/* что проявлять: плитки на экране сверху вниз; заголовок и вкладки стоят на месте. Обёртка без фона и рамки раскрывается до плиток внутри неё */
+function mvBox(c, z){ var bare = function(e){ var s = getComputedStyle(e); return s.backgroundColor==='rgba(0, 0, 0, 0)' && s.backgroundImage==='none' && s.borderTopWidth==='0px'; };
+  return z<5 && /^(DIV|SECTION)$/.test(c.tagName) && bare(c) && (c.querySelector('.grp,.tmh,.head,.subnav[role=tablist]') || Array.prototype.some.call(c.children, function(q){ return q.offsetHeight>=60 && (!bare(q) || mvBox(q, z+1)); })); }
+function mvList(el, H, out, z){ Array.prototype.forEach.call(el.children, function(c){ if(out.length>=24 || /^(SCRIPT|STYLE)$/.test(c.tagName) || c.matches('.grp,.grp-w,.subnav,.seg,.sh-tb,.tmbar,.tmh,.head,.savebar,.op-top')) return;
+  var r = c.getBoundingClientRect(); if(!r.height || r.top>H || r.bottom<0 || (r.height<100 && c.querySelector('.subnav,.seg,[role=tablist]'))) return; if(mvBox(c, z)) mvList(c, H, out, z+1); else out.push(c); }); return out; }
+function mvRun(was){ var k = mvKey(), now = Date.now();
+  if(k!==MV.k && (k || !S.role)){ var old = MV.k; /* на время переклички и других экранов во весь кабинет раздел запоминается */ MV = {k:k, t:k ? now : 0, tab:old ? was : null}; }
+  var e = now-MV.t; if(!MV.t || e<0 || e>800 || document.hidden || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var m = app.querySelector('.main>.wrap'); if(!m) return;
+  mvList(m, window.innerHeight, [], 0).forEach(function(el, i){ el.classList.add('mv-i'); el.style.setProperty('--i', Math.min(i, 9)); });
+  (MV.tab||[]).forEach(function(o){ var n = mvTabs().filter(function(q){ return q.k===o.k; })[0]; if(!n || n.el.classList.contains('mv-t') || Math.abs(n.y-o.y)>3 || !n.w || (Math.abs(n.x-o.x)<1 && Math.abs(n.w-o.w)<1)) return; var s = getComputedStyle(n.el); if(s.borderBottomWidth!=='2px') return;
+    n.el.style.setProperty('--mvc', s.borderBottomColor); n.el.style.setProperty('--mvx', (o.x-n.x)+'px'); n.el.style.setProperty('--mvs', o.w/n.w); n.el.classList.add('mv-t'); });
+  m.style.setProperty('--mv', -e+'ms'); m.classList.add('mv'); setTimeout(function(){ m.classList.remove('mv'); }, 800-e); }
+
 function render(){
   MRC = {};
   try{ checkNotifs(); }catch(e){}
@@ -1911,6 +1947,7 @@ function render(){
   if(S.ui.modal) html += viewModal();
   if(S.ui.toast) html += '<div class="toast" role="status">'+esc(S.ui.toast)+(toast.undo ? '<button type="button" data-act="toast-undo">Вернуть</button>' : '')+'</div>';
   if(S.stale && S.role) html += '<div class="toast" role="status" style="bottom:'+(S.ui.toast && toast.undo ? 124 : 72)+'px">Вышла новая версия кабинета. <button class="btn primary" type="button" data-act="app-reload" style="margin-left:8px">Обновить</button></div>';
+  var mvT = null; try{ mvOff(); mvT = mvTabs().map(function(o){ o.el = null; return o; }); }catch(e){}
   var keepSc = {}; Array.prototype.forEach.call(app.querySelectorAll('[data-keep-scroll][id]'), function(el){ keepSc[el.id] = el.scrollTop; });
   /* раскрытые блоки <details data-keep-open="ключ"> остаются раскрытыми после перерисовки */
   var keepDet = {}; Array.prototype.forEach.call(app.querySelectorAll('details[data-keep-open]'), function(el){ if(el.open) keepDet[el.getAttribute('data-keep-open')] = 1; });
@@ -1934,6 +1971,7 @@ function render(){
   ttFix(); ttPos(ttP); rowFix(rwP); shToday();
   if(S.ro && S.role) roApply();
   if(S.fs) fsUpdate();
+  Promise.resolve().then(function(){ try{ mvRun(mvT); }catch(e){} }); /* после обработчика нажатия: он ещё прокрутит страницу вверх */
   if(aid){ var n = document.getElementById(aid); if(n && n !== document.body){ try{ n.focus({preventScroll:true}); if(ss!=null && n.setSelectionRange) n.setSelectionRange(ss,se); }catch(e){} } }
 }
 
@@ -5413,8 +5451,8 @@ function shGrid(o){ var k = o.k, D = o.days, dt = D[k], t = tmToday(), now = tmN
   var ord = function(x){ return shWork(x) && !x.ab ? 0 : x.ab ? 1 : x.c2.length ? 2 : x.off ? 3 : 4; }, nz = function(v){ return v==null ? 9999 : v; };
   var R = o.L.slice().sort(function(a, b){ var x = a.X[k], y = b.X[k]; return ord(x)-ord(y) || nz(x.from)-nz(y.from) || (x.to||0)-(y.to||0) || String(a.e.name).localeCompare(String(b.e.name), 'ru'); });
   var lo = 9*60, hi = 18*60, ml = 60, sp = function(a, b){ lo = Math.min(lo, Math.floor(a/60)*60); hi = Math.max(hi, Math.ceil((b-5)/60)*60); }; R.forEach(function(r){ var x = r.X[k]; if(shWork(x)){ sp(x.from, x.to); x.lunch.forEach(function(l){ ml = Math.min(ml, l[1]-l[0]); if(!x.ab) sp(l[0], l[1]); }); } x.c2.forEach(function(s){ var a = tmMin(s.from); if(s.from) sp(a, a+plLen(s)); }); });
-  var n = (hi-lo)/60, pos = function(m){ return Math.round((m-lo)/(hi-lo)*1e4)/100; }, box = function(a, b){ return 'left:'+pos(a)+'%;width:'+Math.round((b-a)/(hi-lo)*1e4)/100+'%'; }, nw = dt===t && now>lo && now<hi, hh = '';
-  for(var m = lo; m<hi; m += 60){ var far = nw ? Math.abs(m-now) : 999; hh += '<span'+(far<=38 ? ' class="h0"' : far<=85 ? ' class="h1"' : '')+' style="left:'+pos(m)+'%">'+(Math.floor(m/60)%24)+'</span>'; } if(nw) hh += '<span class="sw-nt" style="left:'+pos(now)+'%">'+tmHm(now)+'</span>';
+  var n = (hi-lo)/60, pos = function(m){ return Math.round((m-lo)/(hi-lo)*1e4)/100; }, box = function(a, b){ return 'left:'+pos(a)+'%;width:'+Math.round((b-a)/(hi-lo)*1e4)/100+'%'; }, nw = dt===t && now>lo && now<hi, hh = '', near = function(m, d){ return nw ? Math.abs(m-Math.max(lo+d, Math.min(hi-d, now))) : 999; }; /* у краёв шкалы метка «сейчас» отодвинута внутрь — часы прячем под ней, а не под чертой */
+  for(var m = lo; m<hi; m += 60){ hh += '<span'+(near(m, 30)<=38 ? ' class="h0"' : near(m, 0)<=85 || near(m, 68)<=85 ? ' class="h1"' : '')+' style="left:'+pos(m)+'%">'+(Math.floor(m/60)%24)+'</span>'; } if(nw) hh += '<span class="sw-nt" style="left:clamp(22px,'+pos(now)+'%,100% - 22px)">'+tmHm(now)+'</span>';
   var lane = function(r){ var x = r.X[k], w = shWork(x);
     return '<div class="sw-x" aria-hidden="true" style="--n:'+n+'"'+(o.tip(x) ? ' title="'+esc(o.tip(x))+'"' : '')+'>'+(w ? '<span class="sw-b'+(x.ab ? ' ab' : '')+'" style="'+box(x.from, x.to)+'"></span>' : '')+(w && !x.ab ? x.lunch.map(function(l){ return '<span class="sw-lu" style="'+box(l[0], l[1])+'">'+tmHm(l[0]%1440)+'</span>'; }).join('') : '')+
       (x.ab ? '<span class="sw-of" style="left:calc('+pos(w ? x.from : lo)+'% + 10px)">'+tmChip(o.abT(x), 'bad')+'</span>' : !w ? '<span class="sw-of">'+(x.off ? 'выходной' : esc(x.none))+'</span>' : !x.lunch.length ? '<span class="sw-of nl" style="left:calc('+pos(x.from)+'% + 10px)">обед не указан</span>' : '')+
@@ -5423,7 +5461,7 @@ function shGrid(o){ var k = o.k, D = o.days, dt = D[k], t = tmToday(), now = tmN
   var say = function(r){ var x = r.X[k], w = shWork(x) && !x.ab, L = x.c2.map(function(s){ return '<span'+(shBad(o, x, s) ? ' class="ck"' : '')+'>2С '+esc(s.from)+(s.resp!==r.rs ? ' '+esc(sn(s.resp)) : '')+'</span>'; }); if(w) L.push(x.lunch.length ? 'обед '+x.lunch.map(plRTxt).join(', ') : 'обед не указан'); else L.unshift(x.ab ? esc(o.abT(x)) : x.off ? 'выходной' : esc(x.none)); return '<div class="sw-m'+(w || x.c2.length ? '' : ' o')+'">'+L.join(' · ')+'</div>'; };
   var usual = function(X){ var c = {}, b = ''; X.forEach(function(x){ if(!shWork(x)) return; var q = shSh(x); c[q] = (c[q]||0)+1; if(!b || c[q]>c[b]) b = q; }); return b; };
   var small = function(r, i, us){ var x = r.X[i], w = shWork(x), q = w ? shSh(x) : ''; return '<td class="sw-d'+(i===rest[0] ? ' sw-d1' : '')+'" title="'+esc(tmDayT(D[i])+': '+(x.none || (x.off ? 'выходной' : plRTxt([x.from, x.to])))+(x.ab ? ', '+o.abT(x).toLowerCase() : '')+(x.alt ? ', в обедах КЦ '+plRTxt(x.alt) : '')+x.c2.map(function(s){ return ', 2С '+s.from+' '+sn(s.resp); }).join('')+(o.tip(x) ? '. '+o.tip(x) : w && !x.ab ? '. Обед не указан' : ''))+'">'+(x.ab ? '<span class="ab">'+esc(o.abT(x).toLowerCase())+'</span>' : w ? '<span'+(q===us ? '' : ' class="df"')+'>'+q+'</span>' : x.off ? 'вых.' : o.got[i] ? '—' : '')+(x.alt && !x.ab ? '<em class="ck">или '+shSh({from:x.alt[0], to:x.alt[1]})+'</em>' : '')+x.c2.map(function(s){ return '<em'+(shBad(o, x, s) ? ' class="ck"' : '')+'>2С '+esc(s.from)+'</em>'; }).join('')+'</td>'; };
-  var btn = function(i){ return '<button type="button" class="sw-db" id="swd-'+D[i]+'" data-act="sh-day" data-d="'+D[i]+'" title="'+(o.got[i] ? 'Показать этот день крупно' : 'График не загружен')+'" aria-label="Показать крупно: '+tmDayT(D[i])+(D[i]===t ? ', сегодня' : '')+(o.got[i] ? ', на смене '+o.on[i] : ', график не загружен')+'"><b>'+TM_DAYS[tmWd(D[i])]+' '+(+D[i].slice(8))+'</b><small>'+(D[i]===t ? 'сегодня' : o.got[i] ? o.on[i]+' чел.' : '—')+'</small></button>'; };
+  var btn = function(i){ return '<button type="button" class="sw-db" id="swd-'+D[i]+'" data-act="sh-day" data-d="'+D[i]+'" title="'+tmDayT(D[i])+(o.got[i] ? ' — показать крупно' : ' — график не загружен')+'" aria-label="Показать крупно: '+tmDayT(D[i])+(D[i]===t ? ', сегодня' : '')+(o.got[i] ? ', на смене '+o.on[i] : ', график не загружен')+'"><b>'+(D[i]===t ? 'сегодня' : TM_DAYS[tmWd(D[i])]+' '+(+D[i].slice(8)))+'</b><small>'+(o.got[i] ? o.on[i]+' чел.' : '—')+'</small></button>'; };
   return '<table class="sw'+(n>13 || ml<45 ? ' tx' : '')+'"><colgroup><col class="w-n"><col class="w-s"><col>'+rest.map(function(){ return '<col class="w-d">'; }).join('')+'</colgroup><thead><tr><th>Сотрудник</th><th>Смена</th><th><div class="sw-hd"><b id="swd-'+dt+'" tabindex="-1">'+tmDayT(dt)+(dt===t ? ', сегодня' : '')+'</b><span class="sw-lg"><span><i></i>смена</span><span><i class="lu"></i>обед</span><span><i class="c2"></i>2С</span></span></div><div class="sw-hh" aria-hidden="true">'+hh+'</div></th>'+rest.map(function(i){ return '<th class="sw-d'+(i===rest[0] ? ' sw-d1' : '')+'">'+btn(i)+'</th>'; }).join('')+'</tr></thead><tbody>'+
     R.map(function(r){ var x = r.X[k], us = usual(r.X), w = shWork(x) && !x.ab; return '<tr><td class="sw-n">'+o.who(r)+'</td><td class="sw-s'+(w ? '' : ' of')+'">'+(shWork(x) ? '<span'+(x.ab ? ' class="sh-x"' : '')+'>'+plRTxt([x.from, x.to])+'</span>' : '—')+(x.alt ? '<div class="sw-al" title="В таблице обедов КЦ указана другая смена">в обедах КЦ<br>'+plRTxt(x.alt)+'</div>' : '')+'</td><td class="sw-l'+(w || x.c2.length ? '' : ' o')+'">'+lane(r)+say(r)+'</td>'+rest.map(function(i){ return small(r, i, us); }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }
 function shStrip(o){ var t = tmToday(); return '<div class="sw-ds" role="group" aria-label="День">'+o.days.map(function(q, i){ return '<button type="button" id="sws-'+q+'" class="'+(i===o.k ? 'on' : '')+'" aria-pressed="'+(i===o.k)+'" data-act="sh-day" data-d="'+q+'" aria-label="'+tmDayT(q)+(q===t ? ', сегодня' : '')+(o.got[i] ? ', на смене '+o.on[i] : ', график не загружен')+'">'+TM_DAYS[tmWd(q)]+' '+(+q.slice(8))+'<small>'+(o.got[i] ? o.on[i] : '—')+'</small></button>'; }).join('')+'</div>'; }
