@@ -615,13 +615,13 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
 .dd-ld{display:flex;align-items:center;gap:14px;padding:14px 20px;background:var(--surface);border:1px solid var(--line);border-radius:16px}.dd-ic{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--muted)}.dd-ld.bad .dd-ic{background:var(--danger-soft);color:var(--danger)}.dd-ld.ok .dd-ic{background:var(--ok-soft);color:var(--ok-ink)}
 .dd-ld p{flex:1 1 0;min-width:0;margin:0;font-size:var(--t4);line-height:1.3;word-spacing:6px}.dd-ld p>*{word-spacing:0}.dd-ld p span{font-size:var(--t3);color:var(--muted)}.dd-ld p small{display:block;margin-top:2px;font-size:var(--t2);color:var(--muted)}.dd-ld .btn{flex:none}
 .dd-ts{display:flex;gap:14px}.dd-t{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;padding:14px 16px 12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;font:inherit;font-size:var(--t2);color:var(--muted);text-align:left}.dd-t.dd-w{flex-grow:1.55}button.dd-t{cursor:pointer}button.dd-t:hover{border-color:var(--ctl)}button.dd-t:hover .dd-lb>span:first-child{color:var(--fg)}
-.dd-lb{display:flex;justify-content:space-between;gap:8px}.dd-lb>span{white-space:nowrap}.dd-lb>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.dd-v{color:var(--fg);line-height:1.15}.dd-v b{font-size:var(--t5);white-space:nowrap}.dd-v small{font-size:var(--t3);color:var(--muted);white-space:nowrap}.dd-r{display:flex;align-items:center;justify-content:space-between;gap:8px}.dd-fl{flex:1}.dd-sb{display:block;min-height:17px;line-height:17px}.dd-sb b{font-weight:700}
+.dd-lb{display:flex;justify-content:space-between;gap:8px}.dd-lb>span{white-space:nowrap}.dd-lb>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.dd-v{color:var(--fg);line-height:1.15}.dd-v b{font-size:var(--t5);white-space:nowrap}.dd-v small{font-size:var(--t3);color:var(--muted);white-space:nowrap}.dd-r{display:flex;align-items:center;justify-content:space-between;gap:8px}.dd-fl{flex:none;height:8px}.dd-sb{display:block;min-height:17px;line-height:17px}.dd-sb b{font-weight:700}
 .dd-m{position:relative;display:block;height:8px;border-radius:4px;background:var(--line)}.dd-m i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--fg)}.dd-m.lo i{background:var(--danger)}.dd-m u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--muted);box-shadow:0 0 0 1px var(--surface)}
 .dd-sg{display:flex;gap:2px;height:20px}.dd-sg i{min-width:22px;padding-left:7px;border-radius:4px;overflow:hidden;font-style:normal;font-size:var(--t1);font-weight:700;line-height:20px}.dd-s1{background:var(--ok-ink);color:var(--surface)}.dd-s2{background:var(--danger);color:var(--surface)}.dd-s3{background:var(--line);color:var(--fg)}
 .dd-lg{display:flex;flex-wrap:wrap;gap:0 12px}.dd-lg span{white-space:nowrap}.dd-lg i{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:2px}.dd-lg .dd-s3{box-shadow:inset 0 0 0 1px var(--ctl)}
-.dd-sp{flex:0 1 104px;min-width:0;height:auto;overflow:visible}.dd-sp path{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dd-sp g circle{fill:var(--muted)}.dd-sp .dd-sl{fill:var(--fg);stroke:var(--surface);stroke-width:2}
-/* в один ряд тонкая полоска опущена на 12px — вровень с низом полоски встреч (20px); строка под полоской может переноситься, полоски при этом остаются на одной линии */
-@media(min-width:1501px){.dd-w:has(.dd-sg)~.dd-t .dd-m{margin-top:12px}}
+.dd-sp{flex:0 1 104px;min-width:0;height:auto;margin:-2px 0;overflow:visible}.dd-sp path{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dd-sp g circle{fill:var(--muted)}.dd-sp .dd-sl{fill:var(--fg);stroke:var(--surface);stroke-width:2}
+/* в один ряд тонкая полоска опущена на 12px — вровень с низом полоски встреч (20px); строка под полоской может переноситься, полоски при этом остаются на одной линии. У плитки без полоски (оценка 2С) на её месте пустая вставка той же высоты (.dd-fl), чтобы нижняя строка стояла на одной линии с соседними */
+@media(min-width:1501px){.dd-w:has(.dd-sg)~.dd-t .dd-m,.dd-w:has(.dd-sg)~.dd-t .dd-fl{margin-top:12px}}
 @media(max-width:1760px){.dd-o{display:none}}
 @media(max-width:1500px){.dd-ts{flex-wrap:wrap}.dd-t{flex:1 1 150px}.dd-t.dd-w{flex:1 1 100%}}
 /* где «за неделю» не помещается в строку подписи (четыре плитки в ряд до 1140px и узкий телефон), оно уходит на вторую строку, а не пропадает */
@@ -1191,7 +1191,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-29c1';
+var BUILD = '2026-12-29c2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
