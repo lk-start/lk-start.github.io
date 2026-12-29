@@ -700,6 +700,7 @@ button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}button.kpi:
 @media(max-width:1000px){.dd-t{flex:1 1 calc(50% - 7px)}}
 @media(max-width:820px){.dd{gap:10px}.dd-ld{flex-wrap:wrap;align-items:flex-start;gap:10px 12px;padding:12px 14px}.dd-ld p span{display:block;margin:2px 0 0}.dd-ld p{align-self:center}.dd-ld .btn{flex:1 1 100%}.dd-ts{gap:10px}.dd-t{flex:1 1 calc(50% - 5px);padding:12px 14px 10px}}
 /* «Сегодня»: список ответственных слева, «День по часам», «Записи по дням» и «Требует внимания» справа (29.12). Цвета те же, что в плитках сверху: зелёное — записана, красное — без записи, пустая точка — впереди, точка в кольце — идёт сейчас. На телефоне порядок другой: главное, «Ответственные», «Требует внимания», плитки недели, день */
+.ys{flex:0 1 auto;font-size:var(--t3);line-height:1.4;font-variant-numeric:tabular-nums;border-left:2px solid var(--line);padding-left:16px}.ys p{margin:0;display:flex;flex-wrap:wrap;gap:0 14px}.ys b{font-weight:600}.ys-n{color:var(--muted)}.ys-n b{color:var(--fg)}.ys-t{font-size:var(--t2);font-weight:500}
 .hr,.hr-my,.hr-a,.hr-r{display:flex;flex-direction:column;gap:14px;min-width:0}.hr-c{display:flex;align-items:flex-start;gap:14px;font-variant-numeric:tabular-nums}.hr-a{flex:2.35 1 0}.hr-r{flex:1 1 0}
 .hr-c>*>.card{border-radius:16px;gap:8px;padding:14px 20px}.hr-c>.hr-a>.hr-l{padding-bottom:6px;gap:2px}.hr-h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 14px}.hr-h h2{margin:0}.hr-h>span,.hr-lg{font-size:var(--t2);color:var(--muted)}
 .tt.hm-tb thead th{padding:6px 14px 7px 0}.tt.hm-tb tbody td{padding-left:0;padding-right:14px}.tt.hm-tb tbody tr:last-child>td{border-bottom:0}.tt.hm-tb .tt-d>td{padding:0}.tt.hm-tb thead th{white-space:nowrap}.tt.hm-tb .w1,.tt.hm-tb .w2{width:18%}.tt.hm-tb .w3{width:16%}.tt.hm-tb td.hr-s{text-align:right;padding-right:4px}.tt.hm-tb td.tt-c{padding-right:0}.tt.hm-tb td{white-space:nowrap}.tt.hm-tb .tt-d td{white-space:normal}.tt.hm-tb .tt-who{line-height:1.25}
@@ -1318,7 +1319,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-30m1';
+var BUILD = '2026-12-30n1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5613,7 +5614,10 @@ function tmWeekView(pre){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, 
   var keys = Object.keys(groups).sort(function(a,b){ return (me && a===me.id ? -1 : me && b===me.id ? 1 : 0) || tmPName(a).localeCompare(tmPName(b),'ru'); });
   /* прошли по плану, а записи нет — тем же счётом, что в «Журнале 2С» */
   var miss = {}; tm2cGap(d, mon).miss.forEach(function(s){ miss[s.emp] = (miss[s.emp]||0)+1; });
-  var sum = function(L){ var o = {p:0, j:0, x:0, g:null}, ds = []; L.forEach(function(id){ var st = stat[id]||{}; o.p += st.plan||0; o.j += st.jr||0; o.x += miss[id]||0; var v = tmGrow(rows[id]); if(v!=null) ds.push(v); }); if(ds.length) o.g = Math.round(ds.reduce(function(a, b){ return a+b; }, 0)/ds.length*10)/10; return o; };
+  /* «вчера +N» (этап 11): записи журнала за прошлый рабочий день этой же недели */
+  var yd = mon===tmCurWeek() ? ysDay(tmToday()) : '', yj = {}; if(yd<mon) yd = ''; if(yd) Object.keys(TM.c2).forEach(function(k){ var c = TM.c2[k]; if(c.date===yd && c.emp) yj[c.emp] = (yj[c.emp]||0)+1; });
+  var yT = function(o){ return o.y ? ', '+(yd===tmAdd(tmToday(), -1) ? 'вчера' : TM_DAYS[tmWd(yd)])+' +'+o.y : ''; };
+  var sum = function(L){ var o = {p:0, j:0, x:0, y:0, g:null}, ds = []; L.forEach(function(id){ var st = stat[id]||{}; o.p += st.plan||0; o.j += st.jr||0; o.x += miss[id]||0; o.y += yj[id]||0; var v = tmGrow(rows[id]); if(v!=null) ds.push(v); }); if(ds.length) o.g = Math.round(ds.reduce(function(a, b){ return a+b; }, 0)/ds.length*10)/10; return o; };
   var no = '<span class="muted">—</span>', gr = function(v){ return v==null ? no : !v ? '<span class="muted">0 п.п.</span>' : (v>0 ? '+' : '')+String(v).replace('-', '−').replace('.', ',')+' п.п.'; };
   var c2 = function(o){ return (!o.p && !o.j ? no : o.p ? o.j+' из '+o.p : o.j+' вне плана')+(o.x ? '<span class="tt-u"><span class="bad-ink">'+(o.x===1 ? '1 не записана' : o.x+' не записано')+'</span></span>' : ''); };
   var pct = function(r){ return r.start==null && r.cur==null ? no : r.start==null || r.cur==null || r.start===r.cur ? tmPct(r.cur!=null ? r.cur : r.start) : '<span class="muted">'+tmPct(r.start)+' →</span> '+tmPct(r.cur); };
@@ -5623,7 +5627,7 @@ function tmWeekView(pre){ var d = tmDept(); var mon = tmWeek(); var w = tmWk(d, 
       return '<tr><td>'+tmEmpLink(id)+'<div class="small muted">'+esc([e.project, res && r.resp ? 'закреплён: '+tmPName(r.resp) : ''].filter(Boolean).join(' · '))+'</div></td><td>'+esc(r.cat||e.cat||'—')+'</td><td>'+pct(r)+'</td><td>'+gr(tmGrow(r))+'</td>'+(fnOn ? '<td data-l="Слабое место">'+fnCell(id)+'</td>' : '')+'<td>'+c2({p:st.plan||0, j:st.jr||0, x:miss[id]||0})+(st.fact!=null ? '<span class="tt-u">факт '+st.fact+'</span>' : '')+'</td></tr>'; }).join('')+'</tbody></table></div>'; };
   var ppl = function(n){ return n+' '+plural(n, 'человек', 'человека', 'человек'); };
   var all = sum(ids.filter(function(id){ return !isRes(id); })), body = '';
-  var sub = !ids.length ? '' : [ppl(ids.length-resList.length)+(own1 ? ' в вашей группе' : ' в группах'), resList.length ? 'в резерве '+resList.length : '', all.p ? '2С записано '+all.j+' из '+all.p : '2С в плане нет', all.g!=null ? 'средний рост '+gr(all.g) : ''].filter(Boolean).join(' · ');
+  var sub = !ids.length ? '' : [ppl(ids.length-resList.length)+(own1 ? ' в вашей группе' : ' в группах'), resList.length ? 'в резерве '+resList.length : '', all.p ? '2С записано '+all.j+' из '+all.p+yT(all) : '2С в плане нет', all.g!=null ? 'средний рост '+gr(all.g) : ''].filter(Boolean).join(' · ');
   if(ed) body = twEditView(d, mon, w, rows, ids, stat, [['Без ответственного', noResp, 'none']].concat(keys.map(function(k){ return [tmPName(k), groups[k], '']; }), [['Резерв', resList, 'res']]));
   else if(!ids.length) body = '<section class="card"><p class="muted" style="margin:0">'+(own1 && Object.keys(rows).length ? 'На эту неделю за вами никто не закреплён.' : 'На эту неделю группы ещё не собраны.')+'</p></section>';
   else if(own1) body = '<section class="card flat">'+tbl(ids.filter(function(id){ return !isRes(id); }).concat(resList), 0)+'</section>';
@@ -7851,6 +7855,39 @@ function hmMine(d, t, mon, gp, ads, rots, me){ var my = gp.slots.filter(function
       (ex.length ? '<p class="small muted" style="margin:0">Ещё записано вне плана: '+ex.map(function(c){ return esc(tmEName(c.emp)); }).join(', ')+'. Если 2С была вместо кого-то из плана — откройте запись и укажите «Вместо какой 2С».</p>' : '')+'</section>'+
     (myAd.length || myRot.length ? '<section class="card hm-c"><h2>Практика и ротации</h2><div>'+myAd.map(function(a){ return '<div class="hm-m two"><span>'+tmEmpLink(a.emp)+'</span><span class="muted">'+esc([a.project, tmAdState(a).t].filter(Boolean).join(' · '))+'</span></div>'; }).join('')+myRot.map(function(r){ return '<div class="hm-m two"><span>'+tmEmpLink(r.emp)+'</span><span class="muted">'+esc([(tmDir(r.dir)||{}).name, 'срез '+tmDM(r.end), tmRotState(r).t].filter(Boolean).join(' · '))+'</span></div>'; }).join('')+'</div></section>' : '')+
     (F ? '<section class="card hm-c"><h2>Моя неделя</h2><div class="hm-fs">'+F+'</div></section>' : ''); }
+/* ---------- «Вчера» (этап 11): что прибавилось за прошлый рабочий день ----------
+   Ничего нового не загружаем: записи журнала, занятия Плутоса, прослушка и чаты уже лежат по дням. Числа — ровно та часть плиток «за неделю», которая пришлась на этот день.
+   Темп — тем же правилом, что метки в таблице «Ответственные»: сравниваем начало того дня и начало сегодняшнего. Имя показываем, только если с этим согласна и сегодняшняя метка: кто уже догнал, в «отстают» не попадёт.
+   % плана здесь нет: сайт хранит только старт недели и «сейчас», вчерашнего значения не существует */
+function ysDay(t){ for(var i = 1; i<11; i++){ var y = tmAdd(t, -i), w = tmWd(y); if(w<5 && nrHolDays(tmMon(y)).indexOf(w)<0) return y; } return ''; }
+function ysName(y, t){ return y===tmAdd(t, -1) ? 'Вчера' : ['В понедельник','Во вторник','В среду','В четверг','В пятницу'][tmWd(y)]+' '+tmDM(y); }
+/* день загружен целиком: последняя загрузка была вечером того дня (после 18:00 КЗ) или позже. Дневная загрузка даёт только часть дня, её за «вчера» не выдаём.
+   Часы 2С ждут ещё и конца последней встречи плана: вечерние 2С приходят только со следующей загрузкой Плутоса */
+function ysFull(k, y, d){ var w = tmMon(y)+'~', a = 0, e = '18:00'; if(k==='h') ((tmWk(d, tmMon(y))||{}).sched||[]).forEach(function(s){ if(!s.cancel && s.date===y && /^\d\d:\d\d$/.test(s.to||'') && s.to>e) e = s.to; }); if(k==='d') opDocs().forEach(function(x){ a = Math.max(a, +x.at||0); }); else Object.keys(TM.nr).forEach(function(q){ if(q.slice(0, 11)===w && q.split('~').length===2) a = Math.max(a, +TM.nr[q][k==='h' ? 'pl' : 'chAt']||0); }); return a>=Date.parse(y+'T'+e+':00+05:00'); }
+/* сколько за дни per: часы 2С (и часы, которые уменьшают норму), прослушка, чаты. NaN — число внесено за неделю без разбивки по дням */
+function ysHrs(p, w, per){ var r = (TM.nr[w+'~'+p.id]||{}).rows||{}, q = {}, o = {c2:0, cut:0}; Object.keys(r).forEach(function(n){ if(tmPerIn(per, r[n].d)) q[n] = r[n]; }); nrRows({rows:q}).forEach(function(x){ if(x.k==='2c') o.c2 += x.min; else if(/^(st|ad|rot|tr)$/.test(x.k)) o.cut += x.min; }); return o; }
+function ysVal(p, w, k, per){ var doc = TM.nr[w+'~'+p.id]||{}, ik = k==='d' ? 'dlg' : 'chat', i = (doc.inp||{})[ik], s = nrDaySum(doc.days, ik), b = k==='d' ? nrBot(doc, per) : null; if(i!=null && i!=='' && Number(i)!==(s||0)) return NaN; return (nrDaySum(doc.days, ik, per)||0)+(b ? b.n : 0); }
+/* 1 — был позади темпа, теперь в темпе; −1 — наоборот (l — по чему отстаёт); 0 — без перемен или сравнить нельзя. В первый рабочий день недели темпа ещё нет.
+   low: 0 — такой нормы у человека нет, null — по дням не разложено; «отстаёт» говорим, только когда известны все его нормы: иначе он мог отставать и раньше */
+function ysPace(p, y, t){ var w = tmMon(y), A = hmPast(w, y), B = hmPast(w, t), o, a = 0, n = 0, m = 0, L = [], no = {v:0, l:[]}; if(!A || w!==tmMon(t)) return no; o = nrCalc(p, w);
+  var now = {h:o.c2!=null && o.need>0 && o.c2 < o.need*B/5-1e-6, d:o.dP!=null && o.dP < B*20-1e-6, c:o.cP!=null && o.cP < B*20-1e-6}, any = now.h || now.d || now.c;
+  var low = function(k, D, pd){ var per = tmPerKey(w, tmAdd(D, -1)), N, v; if(k==='h'){ if(o.c2==null) return 0; v = ysHrs(p, w, per); N = Math.max(0, o.norm-v.cut); return N>0 && v.c2 < N*pd/5-1e-6; } N = k==='d' ? o.dN : o.cN; if(!N || (k==='d' ? o.dF : o.cF)==null) return 0; v = ysVal(p, w, k, per); return isNaN(v) ? null : v < N*pd/5-1e-6; };
+  ['h','d','c'].forEach(function(k){ var q = low(k, y, A), z = low(k, t, B); if(q===0) return; m++; if(q==null || z==null || !ysFull(k, y, p.dept)) return; n++; if(q) a++; if(z) L.push(k); });
+  if(!n) return no; if(a && !L.length && !any) return {v:1, l:[]};
+  L = L.filter(function(k){ return now[k]; }); return !a && n===m && L.length && nrOffDays(p, w).indexOf(tmWd(y))<0 ? {v:-1, l:L} : no; }
+/* строка справа от заголовка «Сегодня»; pid — ответственный видит только своё */
+function ysHead(d, t, pid){ var y = ysDay(t); if(!y) return ''; var w = tmMon(y), gp = tm2cGap(d, w), mine = function(x){ return !pid || x===pid; }, P = nrPeople(w).filter(function(p){ return pid ? p.id===pid : p.dept===d; }), R = nbRows(w, P).filter(function(r){ return !r.skip && r.has; }), N = [];
+  var pl = gp.slots.filter(function(s){ return s.date===y && mine(s.resp); }), rec = pl.filter(function(s){ return gp.done[s.id]; }).length, ex = gp.jr.filter(function(c){ return c.date===y && mine(c.by) && !gp.used[c.id]; }).length;
+  var sum = function(k){ var L = R.filter(function(r){ return r[k].of>0 && r[k].v!=null; }); return !L.length || !ysFull(k, y, d) ? NaN : L.reduce(function(s, r){ return s+(k==='h' ? ysHrs(r.p, w, y+'d').c2 : ysVal(r.p, w, k, y+'d')); }, 0); };
+  var add = function(v, tx, l){ if(!isNaN(v)) N.push('<span><b>'+(v ? '+' : '')+tx+'</b> '+l+'</span>'); }, wd = function(v, a, b, c){ add(v, nrN(v), plural(v, a, b, c)); };
+  if(pl.length || ex) add(rec+ex, rec+ex, plural(rec+ex, 'запись', 'записи', 'записей')+' 2С'+(ex && pl.length ? ', '+ex+' вне плана' : '')); var H = sum('h'); add(H, pid || (H>0 && H<60) ? nrH(H) : nrN(Math.round(H/60)), 'ч 2С'); wd(sum('d'), 'диалог', 'диалога', 'диалогов'); wd(sum('c'), 'чат', 'чата', 'чатов');
+  var Q = tmPeople().filter(function(p){ return pid ? p.id===pid : p.dept===d && p.active!==false; }).sort(function(a, b){ return (a.prio||9)-(b.prio||9); }), X = {}, T = [];
+  /* ответственный видит нормы только свои, поэтому общий выходной от личного отличить не может: в такую неделю про темп молчим */
+  if(!(pid && nrHolDays(w).length && nrPeople(w).filter(function(q){ return q.h && TM.nr[w+'~'+q.id]; }).length<2)) P.forEach(function(p){ X[p.id] = ysPace(p, y, t); });
+  var up = Q.filter(function(p){ return X[p.id] && X[p.id].v>0; }), dn = Q.filter(function(p){ return X[p.id] && X[p.id].v<0; }), nm = function(L){ return dbTop(L.map(function(p){ return esc(String(p.name).split(' ')[0]); }), 3); };
+  if(up.length) T.push('<span class="ok-ink">'+(pid ? 'Теперь вы в темпе' : 'Теперь в темпе: '+nm(up))+'</span>');
+  if(dn.length) T.push('<span class="warn-ink">'+(pid ? 'Теперь вы отстаёте: '+X[pid].l.map(function(k){ return {h:'часы 2С', d:'прослушка', c:'чаты'}[k]; }).join(', ') : (dn.length>1 ? 'Теперь отстают: ' : 'Теперь отстаёт: ')+nm(dn))+'</span>');
+  return N.length || T.length ? '<div class="ys"><p class="ys-n"><b class="ys-d">'+ysName(y, t)+'</b>'+N.join('')+'</p>'+(T.length ? '<p class="ys-t">'+T.join('')+'</p>' : '')+'</div>' : ''; }
 function tmHome(){ var d = tmDept(), me = tmMe(), t = tmToday(), mon = tmMon(t), full = tmNavFull();
   var ads = tmAdList(d, mon); var rots = Object.keys(TM.rot).map(function(k){ return Object.assign({id:k}, TM.rot[k]); }).filter(function(r){ return r.start<=t && (r.end||r.start)>=tmAdd(t,-3); });
   /* «идёт сейчас» — только те, у кого сегодня между стартом и срезом; недавно закончившиеся (до 3 дн.) остаются тренеру в делах, пока не проведён срез */
@@ -7858,7 +7895,7 @@ function tmHome(){ var d = tmDept(), me = tmMe(), t = tmToday(), mon = tmMon(t),
   /* 2С сегодня — тем же счётом, что в «Журнале 2С» (16.12): запись закрывает встречу по плану (или указана «вместо»), остальные — вне плана */
   var gp = tm2cGap(d, mon); var nAd = ads.filter(function(a){ return !tmAdLeft(a); }).length;
   var sub = [tmDayT(t)+'.'+t.slice(0, 4)].concat(!full ? [] : [dbAt(mon) ? 'Плутос загружен '+vaAt(dbAt(mon)) : '', nAd ? 'на практике '+nAd : '', d==='vz' && now ? 'на ротации '+now : '']).filter(Boolean).join(' · ');
-  var h = tmHead('Сегодня · '+tmDeptName(d), sub);
+  var h = tmHead('Сегодня · '+tmDeptName(d), sub, full || me ? ysHead(d, t, full ? '' : me.id) : '');
   if(!full && !me) return h+'<section class="card" style="border-color:var(--amber)"><p style="margin:0">Ваш вход пока не привязан к ответственному. Попросите администратора вписать ваш логин в «Настройке» → «Ответственные».</p></section>'+onCard();
   if(!full){ var A = hmAtt(d, t, mon, gp, ads, rots, me.id); return h+hmAttCard(A)+hmMine(d, t, mon, gp, ads, rots, me)+onCard(); }
   var rt = hmDay(t, gp)+hmDays(t, mon, gp)+hmAttCard(hmAtt(d, t, mon, gp, ads, rots, ''));
@@ -9267,7 +9304,7 @@ Object.assign(A, TMA); Object.assign(CHANGE, TMC);
    Строка: [что, где, слова для поиска, раздел, состояние S.ui, цель на странице, кому].
    Цель: 'd:ключ' — раскрыть <details data-keep-open="ключ">, 'h:текст' — заголовок, 'c:селектор'. Кому: a — администратор, f — администратор и наблюдатель, w — все, кроме наблюдателя, s — ответственный */
 var SF_TEAM = [
-  ['Сводка на сегодня','Сегодня','главная 2с сегодня показатели дашборд дня экран снимок скриншот главные цифры сколько 2С прошло осталось кто не записал','tm-home'],
+  ['Сводка на сегодня','Сегодня','вчера что изменилось за день прибавилось темп главная 2с сегодня показатели дашборд дня экран снимок скриншот главные цифры сколько 2С прошло осталось кто не записал','tm-home'],
   ['Что требует внимания','Сегодня','проблемы не записаны долги','tm-home',null,'c:.hm-a'],
   ['Кто на сайте','Сегодня','онлайн вход заходил активность','tm-home',{onOpen:true},'h:Кто на сайте'],
   ['Моя группа','Неделя','мои сотрудники недели','tm-my',{tmSub_my:'week'},'','s'],
