@@ -1143,7 +1143,8 @@ function isOpen(it, iid){
 }
 function isDone(it, iid){
   var p = P(iid);
-  if(it.type==='test' && it.test){ var r = p.tests && p.tests[it.test]; return !!(r && r.passed); }
+  /* Устный финал отмечает тренер, в прогрессе стажёра записи о нём нет: у самого стажёра он пройден, когда пришёл итог «Прошёл» (29.12). У тренера счёт прежний */
+  if(it.type==='test' && it.test){ var r = p.tests && p.tests[it.test]; return !!(r && r.passed) || (S.role==='intern' && testOral(it) && prof(S.iid).outcome==='passed'); }
   if(p.items && p.items[it.id] && p.items[it.id].status==='done') return true;
   /* Тренажёр с целью «каждый тариф хотя бы раз верно» засчитывается и по уже решённым примерам */
   if(it.type==='sim' && simGoal(it)){ var lf = simGoalLeft(iid, it); return !lf.length; }
@@ -1169,7 +1170,8 @@ function gatePending(iid){ return gateList(iid).filter(function(x){ return isOpe
 function syncAbsent(gid){ if(S.role!=='trainer' || !gid || !S.groups[gid]) return; MRC = {}; var ds = days();
   gStream(gid).forEach(function(sg){ internsOf(sg).forEach(function(i){ var cur = i.absent || {}; var nx = {}, ch = false;
     ds.forEach(function(d){ var a = attOf(i.id, d.id)==='no'; nx[d.id] = a; if(a !== !!cur[d.id]) ch = true; });
-    if(ch) S.db.doc('interns/'+i.id).update({absent:nx}).catch(function(){}); }); }); }
+    if(ch) S.db.doc('interns/'+i.id).update({absent:nx}).catch(function(){});
+    if(prof(i.id).outcome==='passed') resSync(i.id).catch(function(){}); }); }); }
 function gateScreen(m, g){
   var b = brand(); var tt = test(g.it.test); var n = (tt.questions||[]).length;
   return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-gate"><div class="login-card roll-card">'+
@@ -1258,7 +1260,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-29h1';
+var BUILD = '2026-12-29i1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1295,9 +1297,9 @@ function wrData(){ var iid = S.iid, it = me()||{}, g = S.groups[it.groupId]||{},
   var start = recs.length ? recs[0].first : null, end = finPct(iid)!=null ? finPct(iid) : (recs.length ? recs[recs.length-1].r.best : null);
   var hard = recs.filter(function(x){ return x.r.passed && (x.r.best||0) > x.first; }).sort(function(a,b){ return a.first-b.first; })[0];
   var slides = 0; allItems(iid).forEach(function(x){ if(x.deck && isDone(x, iid)) slides += Math.max(1, (Number(x.slideTo)||Number(x.slide)||1)-(Number(x.slide)||1)+1); });
-  var rk = riskOf(iid); var rv = revStats(iid);
+  var rk = attSum(iid); var rv = revStats(iid);
   return {name:it.name, dir:dirName(gDir(it.groupId)), start:g.start, n:days().length, s0:start, s1:end, hard:hard, slides:slides, passed:recs.filter(function(x){ return x.r.passed; }).length, tests:recs.length,
-    held:rk.held||0, onTime:(rk.held||0)-(rk.missed||0), fixed:rv.fixed, ach:achList(iid).filter(function(x){ return x.ok; }).map(function(x){ return x.t; })}; }
+    held:rk.held, onTime:rk.held-rk.missed, fixed:rv.fixed, ach:achList(iid).filter(function(x){ return x.ok; }).map(function(x){ return x.t; })}; }
 function wrBanner(){ if(S.role!=='intern' || !wrReady()) return ''; return '<section class="wr-ban" aria-label="Итоги стажировки"><div class="stack" style="gap:2px"><b style="font-size:var(--t4)">Твои итоги стажировки готовы</b><span style="color:var(--side-muted)">Стажировка в цифрах — посмотри, каким был твой путь</span></div><button class="btn amber" type="button" data-act="wr-open">Смотреть</button></section>'; }
 function wrView(){
   var k = S.ui.wr; if(k==null) return ''; var d = wrData(); var N = 5; k = Math.max(0, Math.min(N-1, k));
@@ -1306,7 +1308,7 @@ function wrView(){
   var body;
   if(k===0) body = '<div class="stack" style="gap:10px;margin-top:20px"><span style="font-size:22px;color:#EDE7DA">'+esc(firstName(d.name))+', это было</span><b class="wr-big" style="font-size:96px;color:#D4B06A">'+d.n+'</b><span style="font-size:22px;color:#EDE7DA">'+plural(d.n,'день','дня','дней')+' стажировки</span><span style="font-size:17px;color:#B5AFA3;margin-top:10px">Листай дальше — покажем, как ты вырос.</span></div>';
   else if(k===1) body = (d.s0!=null && d.s1!=null) ? '<div class="stack" style="gap:6px;margin-top:20px"><span style="font-size:20px;color:#EDE7DA">Ты начал с</span><b class="wr-big" style="font-size:64px;color:#C8A96A">'+d.s0+'%</b><span style="font-size:20px;color:#EDE7DA">а закончил на</span><b class="wr-big" style="font-size:92px;color:#D4B06A">'+d.s1+'%</b><span style="font-size:17px;color:#EDE7DA">'+(d.s1>d.s0?'Это +'+(d.s1-d.s0)+' '+plural(d.s1-d.s0,'пункт','пункта','пунктов')+' роста.':'Ты держал высокий уровень всю стажировку.')+'</span></div>' : '<div class="stack" style="margin-top:20px"><b class="wr-big" style="font-size:48px">Ты прошёл весь путь</b></div>';
-  else if(k===2) body = '<div class="wr-g" style="margin-top:12px"><div><b>'+d.slides+'</b><span class="small" style="color:#B5AFA3">слайдов изучено</span></div><div><b>'+d.passed+' / '+d.tests+'</b><span class="small" style="color:#B5AFA3">тестов сдано</span></div><div><b>'+d.onTime+' / '+d.held+'</b><span class="small" style="color:#B5AFA3">перекличек вовремя</span></div><div><b>'+d.fixed+'</b><span class="small" style="color:#B5AFA3">ошибок исправлено</span></div></div>';
+  else if(k===2) body = '<div class="wr-g" style="margin-top:12px"><div><b>'+d.slides+'</b><span class="small" style="color:#B5AFA3">слайдов изучено</span></div><div><b>'+d.passed+' / '+d.tests+'</b><span class="small" style="color:#B5AFA3">тестов сдано</span></div><div><b>'+(d.held ? d.onTime+' / '+d.held : d.n)+'</b><span class="small" style="color:#B5AFA3">'+(d.held ? 'перекличек вовремя' : plural(d.n,'день','дня','дней')+' стажировки')+'</span></div><div><b>'+d.fixed+'</b><span class="small" style="color:#B5AFA3">ошибок исправлено</span></div></div>';
   else if(k===3) body = d.hard ? '<div class="stack" style="gap:10px;margin-top:20px"><span style="font-size:20px;color:#EDE7DA">Самая трудная тема</span><b class="wr-big" style="font-size:40px;line-height:1.15">«'+esc(d.hard.title)+'»</b><span style="font-size:20px;color:#EDE7DA">и ты её взял:</span><b class="wr-big" style="font-size:54px;color:#D4B06A">'+d.hard.first+'% → '+d.hard.r.best+'%</b></div>' : '<div class="stack" style="margin-top:20px"><b class="wr-big" style="font-size:40px">Ни одна тема не устояла</b></div>';
   else body = '<div class="stack" style="gap:12px;margin-top:12px"><b class="wr-big" style="font-size:38px;line-height:1.15">Поздравляем!</b><span style="font-size:17px;color:#EDE7DA">Достижения:</span><div class="badges">'+(d.ach.length?d.ach.map(function(a){ return '<span class="badge-a" style="background:#2A2C32;color:#fff">'+esc(a)+'</span>'; }).join(''):'<span style="color:#B5AFA3">впереди — на линии</span>')+'</div></div>';
   var nav = '<div class="row" style="gap:10px;margin-top:auto;flex-wrap:nowrap">'+(k>0?'<button class="btn" type="button" data-act="wr-go" data-k="'+(k-1)+'" style="flex:1">Назад</button>':'<button class="btn" type="button" data-act="wr-img" style="flex:1">Сохранить картинку</button>')+
@@ -1529,11 +1531,11 @@ function myPtsCard(){
 }
 
 /* ---------- достижения и сертификат ---------- */
-function achList(iid){ iid = iid || S.iid; var p = P(iid), t = p.tests||{}, ds = days(iid), r = riskOf(iid), rv = revStats(iid), fin = finPct(iid);
+function achList(iid){ iid = iid || S.iid; var p = P(iid), t = p.tests||{}, ds = days(iid), r = attSum(iid), rv = revStats(iid), fin = finPct(iid);
   var tk = Object.keys(t).map(function(k){ return t[k]; }).filter(Boolean);
   return [
     {id:'d1', t:'Первый день пройден', ok: ds[0] ? dayState(ds[0], iid)==='done' : false},
-    {id:'roll', t:'Все переклички вовремя', ok: (r.held||0) >= 3 && !r.missed},
+    {id:'roll', t:'Все переклички вовремя', ok: r.held >= 3 && !r.missed},
     {id:'first', t:'Тест с первой попытки', ok: tk.some(function(x){ return x.passed && x.attempts===1; })},
     {id:'ace', t:'Отличник · средний балл от 90%', ok: (avgBest(iid)||0) >= 90 && tk.length >= 2},
     {id:'rev', t:'Исправил 5 ошибок', ok: rv.fixed >= 5},
@@ -1545,9 +1547,10 @@ function achNote(x, iid){ var ds = days(iid), t = P(iid).tests||{}, n;
   if(x.id==='d1' && ds[0]){ var L = (ds[0].items||[]).filter(function(i){ return trkOk(i, iid); }); n = L.filter(function(i){ return isDone(i, iid); }).length; return n<L.length ? n+' из '+L.length : ''; }
   if(x.id==='rev') return revStats(iid).fixed+' из 5';
   if(x.id==='ace'){ n = avgBest(iid); return Object.keys(t).filter(function(k){ return t[k]; }).length<2 ? 'нужно два теста' : n!=null ? 'сейчас '+Math.floor(n)+'%' : ''; }
+  if(x.id==='fin') return 'итог ставит тренер';
   return ''; }
-/* Стажёру не отдаются переклички группы и его карточка у тренера (правила базы): то, что посчитать нельзя, ему не показываем — иначе значок «ещё нет» висел бы всегда */
-function achSee(x, iid){ return x.id==='roll' ? Object.keys(S.rolls||{}).length>0 : x.id==='fin' ? !!(S.profiles||{})[iid] : true; }
+/* Переклички стажёру не отдаются (правила базы), его явка приходит вместе с итогом «Прошёл». Пока её нет, значок про переклички не показываем — иначе «ещё нет» висел бы зря */
+function achSee(x, iid){ return x.id!=='roll' || attSum(iid).held >= 3; }
 /* Значки — только стажёру; в карточке стажёра у тренера остаётся короткий список */
 function achCard(iid, title){ var own = S.role==='intern', a = achList(iid).filter(function(x){ return !own || achSee(x, iid); }), n = a.filter(function(x){ return x.ok; }).length;
   var h = '<section class="card"><div class="row between"><h2 style="font-size:var(--t4)">'+(title||'Мои достижения')+'</h2><span class="small muted num">'+n+' из '+a.length+'</span></div>';
@@ -1582,8 +1585,9 @@ function confetti(el){
   var step = function(now){ if(!c.parentNode) return; t0 = t0 || now; var ms = now-t0, s = ms/1000; if(ms>T) return off(); x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, (T-ms)/500);
     A.forEach(function(p){ var dr = (1-Math.exp(-1.6*s))/1.6; x.save(); x.translate(x0+p.vx*dr, y0+p.vy*dr+330*s*s); x.rotate(p.r+p.vr*s); x.fillStyle = p.c; x.fillRect(-p.w/2, -p.h/2, p.w, p.h); x.restore(); }); requestAnimationFrame(step); };
   requestAnimationFrame(step); setTimeout(off, T+800); }
-function certOpen(){
-  var iid = S.iid, it = me(); if(!it) return; var g = S.groups[it.groupId]||{}, pr = prof(iid);
+/* Стажёр открывает свой, тренер — любого, кто прошёл (доступ у стажёра к этому времени часто уже закрыт). Дата — день, когда поставлен итог: у обоих один и тот же сертификат */
+function certOpen(id){
+  var iid = S.role==='intern' ? S.iid : id, it = S.interns[iid]; if(!it) return; var g = S.groups[it.groupId]||{}, pr = prof(iid); if(pr.outcome!=='passed') return;
   var no = ('ST-'+String(g.start||'').replace(/-/g,'').slice(2)+'-'+String(iid).replace(/[^a-z0-9]/gi,'').slice(0,6)).toUpperCase();
   var e = function(x){ return esc(String(x==null?'':x)); };
   var html = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Сертификат — '+e(it.name)+'</title>'+
@@ -1592,7 +1596,7 @@ function certOpen(){
     'h1{font-family:Unbounded,sans-serif;font-size:44px;margin:0;color:#16171B}.n{font-family:Unbounded,sans-serif;font-size:36px;margin:8mm 0 4mm}.m{color:#5F5B53;font-size:16px}.row{display:flex;justify-content:space-between;align-items:flex-end;font-size:15px}@media print{.np{display:none}}</style></head><body>'+
     '<div class="c"><div><div class="m">'+e(brand().name)+' · отдел обучения</div><h1>Сертификат</h1><div class="m" style="margin-top:4mm">подтверждает, что</div><div class="n">'+e(it.name)+'</div>'+
     '<div style="font-size:var(--t4);line-height:1.5">успешно прошёл(-ла) стажировку по направлению «'+e(dirName(gDir(it.groupId)))+'»'+(g.start?' в потоке от '+e(fmtDay0(g.start)):'')+(finPct(iid)!=null?'<br>Результат финального тестирования: <b>'+finPct(iid)+'%</b>':'')+'</div></div>'+
-    '<div class="row"><div>Тренер: <b>'+e(g.trainer||'')+'</b></div><div class="m">№ '+e(no)+' · '+e(fmtDay0(new Date().toISOString().slice(0,10)))+'</div></div></div>'+
+    '<div class="row"><div>Тренер: <b>'+e(g.trainer||'')+'</b></div><div class="m">№ '+e(no)+' · '+e(fmtDay0(dkey(pr.ocAt||Date.now())))+'</div></div></div>'+
     '<p class="np" style="text-align:center;font:14px sans-serif;color:#5F5B53">Чтобы сохранить PDF: в окне печати выберите «Сохранить как PDF».</p>'+
     '<scr'+'ipt>setTimeout(function(){ window.print(); }, 700);</scr'+'ipt></body></html>';
   var w = window.open('', '_blank'); if(!w){ toast('Разрешите всплывающие окна, чтобы открыть сертификат'); return; }
@@ -1759,7 +1763,7 @@ function tIntern(){
         (rv.total?'<span>'+rv.total+' '+plural(rv.total,'вопрос','вопроса','вопросов')+' на повтор · исправлено '+rv.fixed+' · осталось '+(rv.total-rv.fixed)+'</span><div class="revbar"><i style="width:'+Math.round(rv.fixed/rv.total*100)+'%"></i></div>':'<span class="muted">Ошибок в тестах пока нет — повторять нечего.</span>')+'</section>'+
     '</div><div class="stack" style="flex:1 1 280px;max-width:380px;gap:16px">'+
       '<section class="card"><label class="field" style="color:var(--fg);font-size:var(--t4);font-weight:700">Заметки тренера<textarea id="card-note" data-keep rows="5" class="input" style="padding:10px 12px;min-height:110px">'+esc(f('card-note', pr.tnote||''))+'</textarea></label><button class="btn sm" type="button" data-act="card-note-save" data-id="'+esc(iid)+'" style="align-self:flex-start">Сохранить заметку</button>'+(pr.tnoteAt?'<span class="small muted">сохранено '+esc(fmtTime(pr.tnoteAt))+'</span>':'')+'</section>'+
-      '<section class="card"><h2 style="font-size:var(--t4)">Итог стажировки</h2><button class="btn sm" type="button" data-act="oc-open" data-id="'+esc(iid)+'" style="align-self:flex-start">'+(pr.outcome?'Изменить итог':'Проставить итог')+'</button></section>'+
+      '<section class="card"><h2 style="font-size:var(--t4)">Итог стажировки</h2><div class="row" style="gap:8px"><button class="btn sm" type="button" data-act="oc-open" data-id="'+esc(iid)+'">'+(pr.outcome?'Изменить итог':'Проставить итог')+'</button>'+certBtn(iid)+'</div></section>'+
       achCard(iid, 'Достижения')+phCard(iid)+
     '</div></div>';
 }
@@ -2051,7 +2055,7 @@ function personMini(p){ return '<div class="row" style="gap:12px;flex-wrap:nowra
 function statusChip(it){
   if(!isOpen(it)) return '<span class="chip">Закрыто</span>';
   if(it.type==='test' && it.test){
-    if(it.oral) return '<span class="chip">Проводит тренер</span>';
+    if(it.oral){ var fp = finPct(S.iid); return prof(S.iid).outcome==='passed' ? '<span class="chip ok num">Сдан'+(fp!=null ? ' · '+fp+'%' : '')+'</span>' : '<span class="chip">Проводит тренер</span>'; }
     var r = P().tests && P().tests[it.test];
     if(r && r.passed) return '<span class="chip ok num">'+r.best+'%</span>';
     if(r) return '<span class="chip bad num">'+r.best+'% · не сдан'+(attOut(test(it.test), r) ? '' : ' · обязательно пройти')+'</span>';
@@ -2152,9 +2156,9 @@ function testItems(iid){ var seen = {}; return allItems(iid).filter(function(i){
 function testOral(it){ var tt = test(it.test); return !!(it.oral || (tt && tt.oral)); }
 function testNow(){ return allItems().filter(function(it){ var tt = it.type==='test' && it.test && test(it.test); return tt && isOpen(it) && !testOral(it) && !isDone(it) && !attOut(tt, (P().tests||{})[it.test]); })[0] || null; }
 var TS_IC = {ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', bad:'<path d="M12 6v7"/><circle cx="12" cy="17.5" r=".7" fill="currentColor"/>', now:'<path d="M9 6.5v11l8.5-5.5z" fill="currentColor"/>', on:'<circle cx="12" cy="12" r="3" fill="currentColor"/>', no:'<rect x="6" y="11" width="12" height="8.5" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>'};
-function testStep(it, i, L, now, t){ var o = isOpen(it), tt = test(it.test), r = (P().tests||{})[it.test], or = testOral(it), dn = !or && isDone(it), cur = !!now && it.id===now.id, fail = !or && !dn && !!r, out = !or && attOut(tt, r), n = tt ? (tt.questions||[]).length : 0;
-  var st = dn ? 'ok' : fail ? 'bad' : !o ? 'no' : cur ? 'now' : 'on', pv = i>0 && !testOral(L[i-1]) && isDone(L[i-1]);
-  var chip = dn ? '<span class="chip ok num">Сдан · '+r.best+'%</span>' : fail ? '<span class="chip bad num">Не сдан · '+r.best+'%</span>' : !o ? '' : or ? '<span class="chip">Проводит тренер</span>' : cur ? '<span class="chip ts-now">Сейчас</span>' : '<span class="chip">Не начат</span>';
+function testStep(it, i, L, now, t){ var o = isOpen(it), tt = test(it.test), r = (P().tests||{})[it.test], or = testOral(it), op = or && prof(S.iid).outcome==='passed', fp = op ? finPct(S.iid) : null, dn = !or && isDone(it), cur = !!now && it.id===now.id, fail = !or && !dn && !!r, out = !or && attOut(tt, r), n = tt ? (tt.questions||[]).length : 0;
+  var st = dn || op ? 'ok' : fail ? 'bad' : !o ? 'no' : cur ? 'now' : 'on', pv = i>0 && !testOral(L[i-1]) && isDone(L[i-1]);
+  var chip = op ? '<span class="chip ok num">Сдан'+(fp!=null ? ' · '+fp+'%' : '')+'</span>' : dn ? '<span class="chip ok num">Сдан · '+r.best+'%</span>' : fail ? '<span class="chip bad num">Не сдан · '+r.best+'%</span>' : !o ? '' : or ? '<span class="chip">Проводит тренер</span>' : cur ? '<span class="chip ts-now">Сейчас</span>' : '<span class="chip">Не начат</span>';
   return '<li class="ts-r ts-'+st+(cur && !t ? ' cur' : '')+(t && t.tid===it.test ? ' sel' : '')+'"'+(cur ? ' aria-current="step"' : '')+'><span class="ts-l'+(pv ? ' pv' : '')+'" aria-hidden="true"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+TS_IC[st]+'</svg></i></span>'+
     '<span class="ts-t"><b>'+esc(it.title)+'</b><span class="small muted">'+(o ? '' : dn || fail ? 'Закрыто · ' : 'Впереди · ')+'День '+(it.dayIdx+1)+' · '+(!tt ? 'тест не найден' : or ? 'устно с тренером' : n+' '+plural(n, 'вопрос', 'вопроса', 'вопросов')+' · проходной\u00a0'+tt.pass+'%')+'</span>'+(out && o ? '<span class="small bad-ink">Попытки закончились, обратитесь к тренеру</span>' : '')+'</span>'+
     (chip ? '<span class="ts-b">'+chip : '')+(o && tt && !or && !(t && t.tid===it.test) ? '<button class="btn sm'+(cur && !t ? ' primary' : '')+'" type="button" data-act="open-item" data-id="'+esc(it.id)+'">'+(dn || out ? 'Открыть' : fail ? 'Пройти ещё раз' : 'Начать')+'</button>' : '')+(chip ? '</span>' : '')+'</li>'; }
@@ -2464,13 +2468,13 @@ function vProgress(){
   var st = internStats(S.iid);
   var fb = ((S.feedback[S.iid] && S.feedback[S.iid].entries) || []).slice().sort(function(a,b){ return b.at-a.at; });
   var notes = P().notes || {}; var noteKeys = Object.keys(notes).filter(function(k){ return notes[k] && String(notes[k]).trim(); });
-  var allDone = days().every(function(d){ return dayState(d)==='done'; });
+  var ps = prof(S.iid).outcome==='passed', fp = finPct(S.iid), allDone = ps || days().every(function(d){ return dayState(d)==='done'; });
   return head(tabTitle('progress'),'Вся стажировка в одном месте','<span class="chip '+(allDone?'ok':'warn')+'" style="padding:8px 14px">'+(allDone?'Стажировка пройдена':'Стажировка идёт')+'</span>')+
     '<div class="grid pg-st" style="--min:220px">'+
       '<div class="card tight stat"><span class="small muted">Программа пройдена</span><span class="v num">'+st.pct+'%</span><div class="meter"><i style="width:'+st.pct+'%"></i></div><span class="small muted num">'+st.done+' из '+st.total+' тем</span></div>'+
       '<div class="card tight stat"><span class="small muted">Средний балл тестов</span><span class="v num" style="color:var(--accent-ink)">'+(st.avg==null?'—':st.avg+'%')+'</span><span class="small muted">'+st.testsDone+' из '+st.testsTotal+' тестов</span></div>'+
       (simsShown(st) ? '<div class="card tight stat"><span class="small muted">Тренажёры</span><span class="v num">'+st.simsDone+' / '+st.simsTotal+'</span><span class="small muted">пройдено</span></div>' : '')+
-      '<div class="card tight stat"><span class="small muted">Финальный тест</span><span class="v num">'+(st.final?st.final.best+'%':'—')+'</span><span class="small muted">'+(st.final?(st.final.passed?'сдан':'не сдан'):'ещё не проходили')+'</span></div>'+
+      '<div class="card tight stat"><span class="small muted">Финальный тест</span><span class="v num">'+(st.final?st.final.best+'%':ps&&fp!=null?fp+'%':'—')+'</span><span class="small muted">'+(st.final?(st.final.passed?'сдан':'не сдан'):ps?'сдан':'ещё не проходили')+'</span></div>'+
     '</div>'+
     '<section class="card" aria-labelledby="h-days"><h2 id="h-days">По дням</h2><div class="table-wrap"><table><thead><tr><th>День</th><th>Тема</th><th>Пройдено</th><th>Тест</th><th>Статус</th></tr></thead><tbody>'+
       days().map(function(d,i){ var s=dayState(d); var dn=(d.items||[]).filter(function(x){return isDone(x);}).length; var t=(d.items||[]).filter(function(x){return x.type==='test'&&x.test;})[0]; var r=t&&P().tests&&P().tests[t.test];
@@ -3134,15 +3138,31 @@ function tPres(){
 }
 
 /* ---------- trainer: results ---------- */
-/* trainer-only intern data: profiles/<iid> (interns cannot read this collection) */
-function prof(iid){ return (S.profiles && S.profiles[iid]) || {}; }
+/* trainer-only intern data: profiles/<iid> (interns cannot read this collection).
+   Стажёру база эту карточку не отдаёт: в ней заметки тренера, причина отказа, телеграм. Он видит только итог из feedback/<id>.res — см. resFor */
+function prof(iid){ return S.role==='intern' ? resOwn(iid) : (S.profiles && S.profiles[iid]) || {}; }
+function resRaw(iid){ var r = ((S.feedback && S.feedback[iid]) || {}).res; return r && r.passed ? r : null; }
+function resOwn(iid){ var r = resRaw(iid); return r ? {outcome:'passed', finQ:r.finQ, finOk:r.finOk, ocAt:r.at} : {}; }
 function manAtt(iid, dayId){ var a = prof(iid).att; var v = a && a[dayId]; return v==='yes'||v==='no' ? v : ''; }
 /* Если день не отмечен вручную — берём утреннюю перекличку этого дня (N-й день = N-я дата с перекличкой) */
 function autoAtt(iid, dayId){ var it = S.interns[iid]; if(!it) return ''; var ix = days().map(function(d){ return d.id; }).indexOf(dayId); if(ix<0) return '';
   var ds = mrDates(it.groupId); var d = ds[ix]; if(!d || d.roll.live) return ''; var e = (d.roll.list||[]).filter(function(x){ return x.iid===iid; })[0]; if(!e || e.live) return ''; return e.at ? 'yes' : 'no'; }
 function attOf(iid, dayId){ return manAtt(iid, dayId) || autoAtt(iid, dayId); }
 function attCount(iid){ var y=0, n=0; days().forEach(function(d){ var v = attOf(iid, d.id); if(v==='yes') y++; else if(v==='no') n++; }); return {y:y, n:n}; }
-function saveProfile(iid, patch){ return upsert('profiles/'+iid, S.profiles[iid], patch).catch(writeErr); }
+function saveProfile(iid, patch){ return upsert('profiles/'+iid, S.profiles[iid], patch).then(function(r){ if('outcome' in patch || 'finQ' in patch || 'finOk' in patch) resSync(iid).catch(writeErr); return r; }).catch(writeErr); }
+/* Явка по утренним перекличкам: сколько провели и сколько из них пропущено. Переклички стажёру не отдаются — у него эти числа приходят вместе с итогом */
+function attSum(iid){ if(S.role==='intern'){ var o = resRaw(iid); return {held:(o && o.held)||0, missed:(o && o.missed)||0}; }
+  var it = S.interns[iid]; if(!it) return {held:0, missed:0}; var ds = days(iid), md = mrDates(it.groupId).filter(function(x){ return !x.roll.live; });
+  return {held:md.length, missed:md.filter(function(x){ var d = ds[x.n-1]; return d && attOf(iid, d.id)==='no'; }).length}; }
+/* Итог для стажёра (29.12): feedback/<id>.res = {passed, finQ, finOk, held, missed, at}. Свой feedback стажёр читает, писать может только тренер (RLS).
+   Пишем только при итоге «Прошёл успешно». Отказ, причина, заметки и отметки по вопросам сюда не попадают НИКОГДА; сняли итог — res:null, и у стажёра всё пропадает.
+   До итога «прошёл» не отдаём и счёт финала: отметки ставятся по ходу опроса, стажёр увидел бы неготовый результат. */
+function resFor(iid){ var p = prof(iid); if(p.outcome!=='passed') return null; var a = attSum(iid);
+  return {passed:true, finQ:p.finQ==null?null:p.finQ, finOk:p.finOk==null?null:p.finOk, held:a.held, missed:a.missed, at:p.ocAt||null}; }
+function resSync(iid){ if(S.role!=='trainer' || S.ro || !S.interns[iid]) return Promise.resolve(); MRC = {};
+  var cur = S.feedback[iid], was = (cur && cur.res) || null, nx = resFor(iid);
+  if(nx ? (was && Object.keys(nx).every(function(k){ return was[k]===nx[k]; })) : !was) return Promise.resolve();
+  return upsert('feedback/'+iid, cur, {res:nx}); }
 function attBtn(iid, d, di, big){ var v = attOf(iid, d.id); var auto = v && !manAtt(iid, d.id); var lbl = v==='yes'?'✓':(v==='no'?'✕':'—');
   return '<button type="button" class="att '+v+(auto?' auto':'')+'" data-act="att-cycle" data-i="'+esc(iid)+'" data-d="'+esc(d.id)+'" title="'+esc('День '+(di+1)+': '+(v==='yes'?'присутствовал':(v==='no'?'отсутствовал':'не отмечено'))+(auto?' (по утренней перекличке)':'')+' — нажмите, чтобы изменить')+'" aria-label="'+esc('День '+(di+1)+': '+(v==='yes'?'присутствовал':(v==='no'?'отсутствовал':'не отмечено')))+'">'+(big?'<small>День '+(di+1)+'</small>':'')+lbl+'</button>'; }
 function attText(v){ return v==='yes'?'присутствовал':(v==='no'?'отсутствовал':''); }
@@ -3298,7 +3318,7 @@ function rIntern(gid){
     '<datalist id="geo-list">'+['Молдова','Россия','Украина','Беларусь','Казахстан','Узбекистан','Кыргызстан','Таджикистан','Армения','Грузия','Азербайджан','Польша','Румыния','Латвия','Литва','Эстония','Германия'].map(function(c){ return '<option value="'+c+'">'; }).join('')+'</datalist>'+
     '<label class="field">Общая характеристика<textarea id="'+pk('note')+'" data-keep rows="5" placeholder="Сильные стороны, на что обратить внимание, впечатление тренера">'+esc(f(pk('note'), pf.note||''))+'</textarea></label>'+
     '<button class="btn outline" type="submit" style="align-self:flex-start">Сохранить данные</button>'+(pf.updatedAt?'<span class="small muted">Обновлено '+esc(fmtDT(pf.updatedAt))+'</span>':'')+
-    '<div class="stack" style="gap:10px;padding-top:12px;border-top:1px solid var(--line2)"><b>Итог стажировки и финальное тестирование</b>'+ocForm(sel, 'ocp-'+sel+'-')+'<button class="btn" type="button" data-act="oc-save-card" data-id="'+esc(sel)+'" style="align-self:flex-start">Сохранить итог</button></div>'+
+    '<div class="stack" style="gap:10px;padding-top:12px;border-top:1px solid var(--line2)"><b>Итог стажировки и финальное тестирование</b>'+ocForm(sel, 'ocp-'+sel+'-')+'<div class="row" style="gap:8px"><button class="btn" type="button" data-act="oc-save-card" data-id="'+esc(sel)+'">Сохранить итог</button>'+certBtn(sel).replace('btn sm', 'btn')+'</div></div>'+
     '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)"><div class="row between"><b>Присутствие на стажировке</b><span class="small muted num">был '+ac.y+' · не был '+ac.n+'</span></div><div class="attdays">'+days().map(function(d, di){ return attBtn(sel, d, di, true); }).join('')+'</div><span class="small muted">Нажмите на день: — → ✓ → ✕.</span></div></form>';
   var side = '<form class="card" style="display:flex" data-form="feedback" aria-labelledby="h-fbf"><h2 id="h-fbf">Обратная связь</h2><label class="field">Комментарий для стажёра<textarea id="fb-text" data-keep placeholder="Что получилось, на что обратить внимание">'+esc(f('fb-text'))+'</textarea></label><button class="btn primary" type="submit">Отправить стажёру</button>'+
     fb.map(function(e){ return '<div class="stack" style="gap:4px;padding-top:10px;border-top:1px solid var(--line2)"><span class="small muted">'+fmtTime(e.at)+'</span><p style="margin:0" class="small">'+esc(e.text)+'</p></div>'; }).join('')+
@@ -3398,6 +3418,7 @@ function trainersList(){ return trainerLines().map(function(s){ return s.replace
 function trainerTgOf(name){ name = String(name||'').trim(); if(!name) return ''; var hit = ''; trainerLines().forEach(function(s){ var m = s.match(TR_TG_RE); if(m && s.replace(TR_TG_RE, '').trim()===name) hit = m[1]; }); return hit; }
 function refList(kind){ var v = settings()[kind==='us'?'refUs':'refSelf']; return (v && v.length) ? v : (kind==='us' ? REF_US_DEF : REF_SELF_DEF); }
 function finPct(iid){ var p = prof(iid); var q = Number(p.finQ), ok = Number(p.finOk); return q>0 && ok>=0 ? Math.round(ok/q*100) : null; }
+function certBtn(iid){ return prof(iid).outcome==='passed' ? '<button class="btn sm" type="button" data-act="cert" data-id="'+esc(iid)+'">Сертификат</button>' : ''; }
 function ocNeeds(iid){ var p = prof(iid); return !p.outcome && days().some(function(d){ return manAtt(iid, d.id)==='no'; }); }
 function ocChip(iid){ var p = prof(iid); var k = p.outcome; var t = k ? OC[k] : (ocNeeds(iid) ? 'Укажите итог' : '—');
   return '<button type="button" class="oc '+(k||(ocNeeds(iid)?'need':'none'))+'" data-act="oc-open" data-id="'+esc(iid)+'" title="'+esc((p.reason?'Причина: '+p.reason:'Итог прохождения — нажмите, чтобы изменить'))+'">'+esc(t)+'</button>'+(p.reason && k!=='passed' ? '<br><span class="small muted">'+esc(p.reason)+'</span>' : ''); }
@@ -4286,7 +4307,7 @@ var A = {
   'h-deck': function(el){ streamDeck(el.dataset.g); },
   'plan-mode': function(el){ S.ui.planMode = el.dataset.m; render(); },
   'q-day': function(el){ var i = Number(el.dataset.i); S.ui.qDay = (S.ui.qDay===i ? -1 : i); render(); },
-  cert: function(){ certOpen(); },
+  cert: function(el){ certOpen(el.dataset.id); },
   'p-per': function(el){ S.ui.pPer = el.dataset.v==='all' ? 'all' : Number(el.dataset.v); render(); },
   'p-xl': function(){ pultExcel(); },
   'card-open': function(el){ S.ui.cardBack = S.view && S.view!=='t-intern' ? S.view : 't-risk'; S.ui.cardIid = el.dataset.id; delete S.form['card-note']; S.view = 't-intern'; render(); window.scrollTo(0,0); },
@@ -4317,7 +4338,7 @@ var A = {
     var id = el.dataset.id; var on = el.dataset.on==='1'; var it = S.interns[id];
     sb.rpc('admin_set_suspended', {target:id, flag:on}).then(function(r){
       if(r.error){ toast('Не удалось: '+r.error.message); return; }
-      var d = JSON.parse(JSON.stringify(S.interns[id]||{})); d.suspended = on; setLocal('interns/'+id, d);
+      var d = JSON.parse(JSON.stringify(S.interns[id]||{})); d.suspended = on; setLocal('interns/'+id, d); if(!on) resSync(id).catch(function(){}); /* итог могли поставить до 29.12, когда стажёру он ещё не отдавался */
       toast(on ? 'Доступ «'+(it&&it.name||'')+'» приостановлен. Данные сохранены.' : 'Доступ «'+(it&&it.name||'')+'» возобновлён.');
     });
   },
@@ -9252,7 +9273,7 @@ document.addEventListener('keydown', function(e){
 var RO_ACT = {};
 ('nav nav-tg xl-open sf-open sf-close sf-bg sf-go theme logout copy modal-close modal-close-bg n-toggle n-sound n-go n-readall app-reload app-refresh tab-claim tm-mode '+
  'g-go arch-toggle '+
- 'attn-toggle rsel rmode rgo rsv '+
+ 'attn-toggle rsel rmode rgo rsv cert '+
  'r-hide p-per p-xl plan-mode q-day card-open oc-goto oc-open pts-card attn-go '+
  'xl-rolls xl-group xl-all xl-intern xl-track xl-track-all xl-surveys roll-view fin-open fin-close tp-day tfs-next tfs-prev pres-fs pres-fs-exit '+
  'sim-preview sim-dl pl-close article kb-cat crit-cat ed-open confirm-no ph-load ph-restore-no brk-hide brk-show '+
