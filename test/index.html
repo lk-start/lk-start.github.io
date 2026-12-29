@@ -1172,7 +1172,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-29b4';
+var BUILD = '2026-12-29b5';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7526,8 +7526,8 @@ function fnCnt(r, k){ return k==='kon' ? [r.zk||0, r.nk||0] : k==='k3' ? [r.z3||
 /* тот же результат шага, но в час: кто набирает вдвое больше, у того доля ниже, а дозвонов больше — это не слабое место */
 function fnAbs(r, k){ var c = fnCnt(r, k), h = r.h||0; return c && h ? c[0]/h : null; }
 function fnMed(a){ a = a.filter(function(v){ return v!=null && v===v; }).sort(function(x, y){ return x-y; }); var n = a.length; return !n ? null : n%2 ? a[(n-1)/2] : (a[n/2-1]+a[n/2])/2; }
-/* отчёт старше FN_OLD дней не показываем вовсе: загрузка встала, а вывод месячной давности выглядел бы как сегодняшний */
-function fnIdx(){ var D = TM.imp['funnel-vz']; if(!D || !D.rows || !D.rows.length || !/^\d{4}-\d\d-\d\d$/.test(D.to||'') || tmAdd(D.to, FN_OLD)<tmToday()) return null; if(FN_C && FN_C.D===D) return FN_C;
+/* отчёт старше FN_OLD дней, без периода или с концом в будущем не показываем вовсе: загрузка встала, а вывод месячной давности выглядел бы как сегодняшний */
+function fnIdx(){ var D = TM.imp['funnel-vz'], dt = /^\d{4}-\d\d-\d\d$/, t = tmToday(); if(!D || !D.rows || !D.rows.length || !dt.test(D.from||'') || !dt.test(D.to||'') || D.to>t || tmAdd(D.to, FN_OLD)<t) return null; if(FN_C && FN_C.D===D) return FN_C;
   var R = D.rows.map(function(r){ return {r:r, v:fnVals(r), p:fnProj(r.dep), k:r.b+'|'+fnDep(r.dep), ok:(r.s||0)>=FN_S && (r.h||0)>=FN_H}; }).filter(function(x){ return x.p; }), by = {};
   R.forEach(function(x){ var m = String(x.r.m); (by[m] = by[m] || []).push(x); }); FN_C = {D:D, R:R, by:by}; return FN_C; }
 /* с кем сравнивать: первая из трёх групп, где набралось FN_MIN человек со сменами */
@@ -7544,7 +7544,7 @@ function fnOf(id){ var e = tmEmp(id), I = fnIdx(); if(!e || !I || (e.dept||'vz')
   /* обещания и списания копятся к концу периода: у кого смен заметно меньше, чем в отделе, эти два шага занижены и слабыми не считаются */
   var part = (x.r.s||0) < FN_PART*(fnMed(B.L.map(function(y){ return y.r.s||0; }))||0);
   var S = FN_STEPS.map(function(st){ var k = st[0], v = x.v[k], G = B.L.map(function(y){ return y.v[k]; }).filter(function(z){ return z!=null && z===z; }), m = G.length>=FN_MIN ? fnMed(G) : null, o = {k:k, t:st[1], w:st[2], u:st[3], side:st[4], x:st[5], v:v, m:m, rt:null, low:false};
-    if(v!=null && m){ o.rt = v/m; var c = fnCnt(x.r, k), E = c ? m*c[1] : 0, a = fnAbs(x.r, k), ma = a==null ? null : fnMed(B.L.map(function(y){ return fnAbs(y.r, k); }));
+    if(v!=null && m){ o.rt = v/m; var c = fnCnt(x.r, k), E = c ? m*c[1] : 0, a = fnAbs(x.r, k), ma = a==null ? null : fnMed(B.L.filter(function(y){ var z = y.v[k]; return z!=null && z===z; }).map(function(y){ return fnAbs(y.r, k); }));
       /* слабый шаг: ниже отдела на четверть; у долей — ещё и дальше случайного разброса и меньше результата в час; одинаковые на вид числа не отмечаем */
       o.low = o.rt<FN_LOW && (!c || E-c[0]>2*Math.sqrt(E)) && !(ma!=null && a>=ma) && !(part && (k==='cv' || k==='sp')) && fnNum(o, v)!==fnNum(o, m); } return o; }).filter(function(o){ return o.m!=null && (o.m || o.v); });
   return {S:S, W:S.filter(function(o){ return o.low; }).sort(function(p, q){ return p.side-q.side || p.rt-q.rt; }), base:B.t, n:B.L.length}; }
@@ -7559,21 +7559,35 @@ function fnTbl(o, L){ return '<div class="table-wrap tt-w"><table class="tt tt-m
     return '<tr><td>'+esc(x.t)+'</td><td data-l="Сотрудник"><b'+(x.low ? ' class="bad-ink"' : '')+'>'+fnNum(x, x.v)+'</b></td><td data-l="Отдел">'+fnNum(x, x.m)+'</td><td data-l="Разница">'+fnDiff(x)+'</td></tr>'; }).join('')+'</tbody></table></div>'; }
 /* в карточке на виду только слабые шаги, все шаги — по нажатию: меньше цифр на экране */
 function fnSec(o){ var D = TM.imp['funnel-vz']; if(!o || o.few || !D) return ''; var low = o.S.filter(function(x){ return x.low; });
-  return cdSec('Работа по шагам · '+tmDM(D.from)+'–'+tmDM(D.to), (low.length ? fnTbl(o, low) : '<p class="muted" style="margin:0">Все шаги на уровне отдела.</p>')+
+  return cdSec(esc('Работа по шагам · '+tmDM(D.from)+'–'+tmDM(D.to)), (low.length ? fnTbl(o, low) : '<p class="muted" style="margin:0">Все шаги на уровне отдела.</p>')+
     '<p class="small muted" style="margin:8px 0">Сравнение с серединой отдела «'+esc(o.base)+'»: '+o.n+' '+plural(o.n, 'человек', 'человека', 'человек')+'. Отчёт меты 4215, загружен '+vaAt(D.at)+'.</p>'+
     '<details data-keep-open="cd-fn-all"><summary class="small" style="cursor:pointer">Все шаги · '+o.S.length+'</summary>'+fnTbl(o, o.S)+'</details>'+opHelp('cd-fn', FN_HELP)); }
 /* подсказка в форме 2С: с чем идти на встречу. Для записей задним числом её нет: отчёт — про последние недели */
 function fnBefore(id, date){ var o = date && date<tmCurWeek() ? null : fnOf(id); if(!o || o.few) return ''; var w = o.W[0]; if(!w) return '<span class="small muted">По шагам работы отставаний от отдела «'+esc(o.base)+'» нет.</span>';
   return '<span class="small"><b>Слабое место:</b> '+esc(w.w)+' — '+fnNum(w, w.v)+esc(w.x)+', в отделе «'+esc(o.base)+'» '+fnNum(w, w.m)+(o.W.length>1 ? '. Ещё: '+esc(fnMore(o.W)) : '')+'.</span>'; }
 function fnCell(id){ var o = fnOf(id); return !o || o.few ? '<span class="muted">—</span>' : o.W.length ? esc(o.W[0].w)+(o.W.length>1 ? '<span class="tt-u">и ещё '+(o.W.length-1)+'</span>' : '') : '<span class="muted">нет</span>'; }
-/* плановая загрузка отчёта 4215: D = {from, to, rows} с меты. Пустой, урезанный или без одного из брендов отчёт не записываем: вчерашние данные лучше дырявых. В документ идут только известные поля */
-var FN_F = ['s','h','q','nk','zk','d45','n3','z3','cd','dg','dv','mk','m3','sp'];
-function fnImport(D){ var dt = /^\d{4}-\d\d-\d\d$/; if(!tmAdmin()) return Promise.reject(new Error('загрузка только у администратора'));
-  if(!D || !dt.test(D.from||'') || !dt.test(D.to||'') || D.from>D.to) return Promise.reject(new Error('в отчёте 4215 нет периода'));
-  var R = (D.rows||[]).filter(function(r){ return r && r.m!=null && r.m!=='' && (r.b===1 || r.b===3) && fnProj(r.dep); }).map(function(r){ var o = {m:String(r.m), b:r.b, dep:String(r.dep).trim()}; FN_F.forEach(function(k){ o[k] = typeof r[k]==='number' && isFinite(r[k]) ? r[k] : null; }); return o; });
-  if(R.length<30 || !R.some(function(r){ return r.b===1; }) || !R.some(function(r){ return r.b===3; })) return Promise.reject(new Error('отчёт 4215 неполный: строк '+R.length));
+/* плановая загрузка отчёта 4215, её вызывает плановая задача из консоли: tmFnImport({from, to, rows}). Сомнительный отчёт не записываем — вчерашние данные лучше дырявых:
+   период 3–5 недель, конец не позже сегодня и не старше FN_OLD дней; в полях числа; строки не повторяются; у каждого бренда не меньше 70% строк прошлой загрузки.
+   opt.force снимает только сравнение с прошлой загрузкой. В документ идут только известные поля */
+var FN_F = ['s','h','q','nk','zk','d45','n3','z3','cd','dg','dv','mk','m3','sp'], FN_CORE = ['s','h','nk','zk','n3','z3','cd','dg','dv'];
+function fnDate(x){ return typeof x==='string' && /^\d{4}-\d\d-\d\d$/.test(x) && tmS(tmD(x))===x; }
+window.tmFnImport = function(D, opt){ opt = opt || {}; var no = function(why){ return Promise.reject(new Error('отчёт 4215 не записан: '+why)); }, t = tmToday(), old = TM.imp['funnel-vz'];
+  if(!tmAdmin()) return no('нужны права администратора');
+  if(!D || !fnDate(D.from) || !fnDate(D.to)) return no('нет периода');
+  if(D.to>t || tmAdd(D.to, FN_OLD)<t || tmAdd(D.from, 20)>D.to || tmAdd(D.from, 34)<D.to) return no('период '+D.from+' – '+D.to+' не подходит: нужны 3–5 недель, конец не позже сегодня и не старше '+FN_OLD+' дней');
+  var bad = '', seen = {}, R = [];
+  (D.rows||[]).forEach(function(r){ if(bad || !r || r.m==null || r.m==='' || (r.b!==1 && r.b!==3) || !fnProj(r.dep)) return; var o = {m:String(r.m), b:r.b, dep:String(r.dep).trim()}, key = o.m+'|'+o.b+'|'+fnDep(o.dep);
+    if(seen[key]){ bad = 'строка повторяется: учётка '+o.m; return; } seen[key] = 1;
+    FN_F.forEach(function(k){ var v = r[k]; if(typeof v==='string' && v.trim()!=='') v = Number(v.replace(',', '.')); if(v==null || v==='') o[k] = null; else if(typeof v==='number' && isFinite(v) && v>=0) o[k] = v; else bad = bad || 'в поле '+k+' не число (учётка '+o.m+')'; });
+    R.push(o); });
+  if(bad) return no(bad);
+  var miss = FN_CORE.filter(function(k){ return R.some(function(o){ return o[k]==null; }); }); if(miss.length) return no('пустые значения в столбцах: '+miss.join(', '));
+  var cnt = function(L, b){ return L.filter(function(o){ return o.b===b; }).length; }, P = (old && old.rows) || [];
+  if([1, 3].some(function(b){ var c = cnt(R, b); return c<(b===1 ? 30 : 8) || (!opt.force && c<cnt(P, b)*0.7); })) return no('мало строк: Алем '+cnt(R, 1)+', К24 '+cnt(R, 3)+(P.length ? ', в прошлой загрузке '+cnt(P, 1)+' и '+cnt(P, 3) : ''));
+  if(!opt.force && old && fnDate(old.to) && D.to<old.to) return no('в базе отчёт свежее: по '+old.to);
+  var okN = R.filter(function(o){ return o.s>=FN_S && o.h>=FN_H; }).length; if(okN<R.length*0.4) return no('у большинства строк мало смен: '+okN+' из '+R.length);
   var doc = {kind:'funnel', dept:'vz', src:'4215', from:D.from, to:D.to, at:Date.now(), rows:R};
-  return tmBackup('tmimp/funnel-vz').then(function(){ return tmSave('tmimp/funnel-vz', doc); }).then(function(){ TM.imp['funnel-vz'] = doc; render(); return 'записано строк '+R.length+' за '+tmDM(D.from)+'–'+tmDM(D.to); }); }
+  return tmBackup('tmimp/funnel-vz').then(function(){ return tmSave('tmimp/funnel-vz', doc); }).then(function(){ return 'отчёт 4215 записан: строк '+R.length+' (Алем '+cnt(R, 1)+', К24 '+cnt(R, 3)+') за '+tmDM(D.from)+'–'+tmDM(D.to); }); };
 function cdFig(l, v, s){ return '<div><span>'+l+'</span><b>'+v+'</b>'+(s ? '<small>'+s+'</small>' : '')+'</div>'; }
 function tmCardView(){ var id = S.ui.tmCard; var e = tmEmp(id); if(!e) return '<section class="card"><p class="muted" style="margin:0">Сотрудник не найден.</p><button class="btn" type="button" data-act="tm-back">Назад</button></section>';
   var d = e.dept||'vz', t = tmToday(), w = tmMon(t), now = tmNowMin(); var c2 = tm2cOf(id).reverse(); var ads = Object.keys(TM.ad).filter(function(k){ return TM.ad[k].emp===id; }).map(function(k){ return Object.assign({id:k}, TM.ad[k]); }).sort(function(a,b){ return a.week<b.week?1:-1; });
