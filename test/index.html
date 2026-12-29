@@ -1172,7 +1172,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-29b2';
+var BUILD = '2026-12-29b3';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5888,8 +5888,8 @@ function tm2cForm(d, mon, me, adm, m){ var ed = S.ui.tm2cEd ? TM.c2[S.ui.tm2cEd]
     (byF || '<div class="stack" style="gap:2px"><span class="small muted">Проводит</span><b>'+esc(me.name)+'</b></div>')+
     tmFld('Сотрудник', tmSel(k+'emp', empOpts, emp, 'выберите', ' data-act-change="tm-rr"'), 260)+'</div>';
   var card = !emp ? '' : '<div class="ed j2c">'+(chg ? '<b>Перед 2С: '+esc(tmEName(emp))+'</b>' : '<div class="j2w"><span><b>'+esc(tmEName(emp))+'</b> <span class="muted">· '+tmDayT(date)+(date===tmToday() ? ', сегодня' : '')+(byF || (me && by===me.id) ? '' : ' · проводит '+esc(tmPName(by)))+'</span></span><button class="btn sm" type="button" data-act="tm-2c-chg">Изменить</button></div>')+
-    (prev ? '<span class="small">Прошлая 2С '+tmDMY(prev.date)+' · '+esc(tmPName(prev.by))+'</span><span class="small"><b>Ошибка:</b> '+esc(prev.err||'—')+'</span><span class="small"><b>ДЗ:</b> '+esc(prev.hw||'—')+'</span>' : '<span class="small">Это первая 2С сотрудника.</span>')+
-    (!own ? '<span class="small bad-ink">Сотрудник не из вашей группы на этой неделе (ответственный: '+esc(tmPName(wk[emp].resp))+').</span>' : '')+'<button type="button" class="linkbtn small" data-act="tm-card" data-id="'+esc(emp)+'" style="align-self:flex-start">Вся история сотрудника</button>'+opBefore(emp, date)+fnBefore(emp)+'</div>';
+    (prev ? '<span class="small">Прошлая 2С '+tmDMY(prev.date)+' · '+esc(tmPName(prev.by))+'</span><span class="small"><b>Ошибка:</b> '+esc(prev.err||'—')+'</span><span class="small"><b>ДЗ:</b> '+esc(prev.hw||'—')+'</span>' : '<span class="small">Это первая 2С сотрудника.</span>')+fnBefore(emp)+
+    (!own ? '<span class="small bad-ink">Сотрудник не из вашей группы на этой неделе (ответственный: '+esc(tmPName(wk[emp].resp))+').</span>' : '')+'<button type="button" class="linkbtn small" data-act="tm-card" data-id="'+esc(emp)+'" style="align-self:flex-start">Вся история сотрудника</button>'+opBefore(emp, date)+'</div>';
   var rec = f(k+'rec', ed ? ed.rec : '');
   /* привязка к плану (16.12): сотрудник есть в плане проводящего на этот день — запись закрывает его 2С; нет — можно выбрать, вместо какой 2С из плана она проведена */
   var sl = tm2cSlotFor(d, date, by, emp, ed ? S.ui.tm2cEd : null); var slotV = f(k+'slot', ed && ed.slot && !sl.match ? ed.slot : ''); if(!sl.repl.some(function(s){ return s.id===slotV; })) slotV = '';
@@ -7516,7 +7516,7 @@ function tmNowMin(){ try{ var s = new Date().toLocaleTimeString('sv-SE', {timeZo
    Шаг слабый, когда он ниже FN_LOW середины (главным показываем шаг в звонках, переписку и списания — после них); для редких событий (дозвон, договорённости, обещания) ещё и дальше случайного разброса: не хватает больше двух корней из ожидаемого числа.
    Меньше FN_S смен или FN_H часов за период — не сравниваем и в середину не берём. ---------- */
 var FN_MIN = 5, FN_LOW = 0.75, FN_S = 5, FN_H = 30, FN_C = null;
-var FN_STEPS = [['nab','Наборов в час','мало наборов'],['kon','Дозвон до клиента','редко дозванивается до клиента','%'],['k3','Дозвон до 3-х лиц','редко дозванивается до 3-х лиц','%'],['d45','Разговоры от 45 секунд','короткие разговоры','%'],['qh','Качественных отработок в час','мало качественных отработок'],['cdh','Целевых действий в час','мало целевых действий'],['dgc','Договорённостей на 100 ЦД','мало договорённостей'],['cv','Обещаний выполнено','обещания не выполняют','%'],['mk','Сообщений клиенту на сделку','мало пишет клиентам','',1],['m3','Сообщений 3-м лицам на сделку','мало пишет 3-м лицам','',1],['sp','Списания от нормы','мало списаний','%',1]];
+var FN_STEPS = [['nab','Наборов в час','мало наборов','',0,' в час'],['kon','Дозвон до клиента','редко дозванивается до клиента','%',0,''],['k3','Дозвон до 3-х лиц','редко дозванивается до 3-х лиц','%',0,''],['d45','Разговоры от 45 секунд','короткие разговоры','%',0,' от 45 секунд'],['qh','Качественных отработок в час','мало качественных отработок','',0,' в час'],['cdh','Целевых действий в час','мало целевых действий','',0,' в час'],['dgc','Договорённостей на 100 ЦД','мало договорённостей','',0,' на 100 ЦД'],['cv','Обещаний выполнено','обещания не выполняют','%',0,' выполнено'],['mk','Сообщений клиенту на сделку','мало пишет клиентам','',1,' на сделку'],['m3','Сообщений 3-м лицам на сделку','мало пишет 3-м лицам','',1,' на сделку'],['sp','Списания от нормы','мало списаний','%',1,' от нормы']];
 var FN_HELP = ['Слабое место — шаг, где сотрудник ниже середины своего отдела больше чем на четверть. Такие шаги отмечены красным, самый слабый вынесен наверх карточки.', 'Сравниваем с людьми того же отдела в мете. Если их меньше пяти — с проектом целиком. Кто отработал за период меньше пяти смен, в сравнение не входит.', 'ЦД — целевое действие, записанное анкетой в СРМ. Качественная отработка — сделка с заполненным чек-листом. Обещание выполнено — до срока (плюс сутки) оплачено не меньше 90% обещанной суммы.', 'Свежие договорённости ещё не дошли до срока, поэтому «Обещаний выполнено» у всех немного занижено.', 'Отставание — повод разобрать этот шаг на 2С, а не оценка: причина может быть в базе или в графике.'];
 function fnProj(dep){ var s = String(dep||'').toLowerCase(); return /хард|hard/.test(s) ? 'Хард' : /софт\s*\+/.test(s) ? 'Софт+' : /софт/.test(s) ? 'Софт' : /бп/.test(s) ? 'БП' : ''; }
 function fnDep(dep){ return String(dep||'').toLowerCase().replace(/^тим\s*лид\s+/, '').replace(/\s*\+/g, '+').replace(/\s+/g, ' ').trim(); }
@@ -7535,20 +7535,23 @@ function fnBase(I, x){ var geo = / кз$/.test(x.k) ? ' КЗ' : / ру$/.test(x.
 function fnOf(id){ var e = tmEmp(id), I = fnIdx(); if(!e || !I || (e.dept||'vz')!=='vz' || !e.mid) return null; var b = twIsK24(e) ? 3 : 1;
   var x = (I.by[String(e.mid)]||[]).slice().sort(function(p, q){ return q.ok-p.ok || (q.r.b===b)-(p.r.b===b) || (q.r.s||0)-(p.r.s||0); })[0];
   if(!x || !x.ok) return {few:1}; var B = fnBase(I, x); if(!B) return {few:1, alone:1};
-  var S = FN_STEPS.map(function(st){ var k = st[0], v = x.v[k], G = B.L.map(function(y){ return y.v[k]; }).filter(function(z){ return z!=null && z===z; }), m = G.length>=FN_MIN ? fnMed(G) : null, o = {k:k, t:st[1], w:st[2], u:st[3]||'', side:st[4]||0, v:v, m:m, rt:null, low:false};
+  var S = FN_STEPS.map(function(st){ var k = st[0], v = x.v[k], G = B.L.map(function(y){ return y.v[k]; }).filter(function(z){ return z!=null && z===z; }), m = G.length>=FN_MIN ? fnMed(G) : null, o = {k:k, t:st[1], w:st[2], u:st[3], side:st[4], x:st[5], v:v, m:m, rt:null, low:false};
     if(v!=null && m){ o.rt = v/m; var c = fnCnt(x.r, k), E = c ? m*c[1] : 0; o.low = o.rt<FN_LOW && (!c || E-c[0]>2*Math.sqrt(E)); } return o; }).filter(function(o){ return o.m!=null && (o.m || o.v); });
   return {S:S, W:S.filter(function(o){ return o.low; }).sort(function(p, q){ return p.side-q.side || p.rt-q.rt; }), base:B.t, n:B.L.length}; }
 function fnNum(o, v){ if(v==null || v!==v) return '—'; var x = o.u==='%' ? v*100 : v; return String(x>=20 ? Math.round(x) : Math.round(x*10)/10).replace('.', ',')+o.u; }
 function fnMore(W){ return W.slice(1, 3).map(function(x){ return x.w; }).join(', '); }
 function fnFig(o){ if(!o) return ''; if(o.few) return cdFig('Слабое место', '—', o.alone ? 'не с кем сравнить' : 'мало смен за 4 недели'); var W = o.W, w = W[0];
   return cdFig('Слабое место', w ? esc(w.w.charAt(0).toUpperCase()+w.w.slice(1)) : 'нет', W.length>1 ? 'ещё: '+esc(fnMore(W)) : w ? 'ниже отдела на '+Math.round((1-w.rt)*100)+'%' : 'шаги на уровне отдела'); }
-function fnSec(o){ var D = TM.imp['funnel-vz']; if(!o || o.few || !D) return '';
-  var rows = o.S.map(function(x){ var d = x.rt==null ? null : Math.round((x.rt-1)*100); return '<tr><td>'+esc(x.t)+'</td><td data-l="Сотрудник"><b'+(x.low ? ' class="bad-ink"' : '')+'>'+fnNum(x, x.v)+'</b></td><td data-l="Отдел">'+fnNum(x, x.m)+'</td><td data-l="Разница">'+(d==null ? '<span class="muted">—</span>' : '<span class="'+(x.low ? 'bad-ink' : 'muted')+'">'+(d>0 ? '+' : d<0 ? '−' : '')+Math.abs(d)+'%</span>')+'</td></tr>'; }).join('');
-  return cdSec('Работа по шагам · '+tmDM(D.from)+'–'+tmDM(D.to), '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Шаг</th><th>Сотрудник</th><th>'+esc(o.base)+'</th><th>Разница</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p class="small muted" style="margin:8px 0">Сравнение с серединой отдела «'+esc(o.base)+'»: '+o.n+' '+plural(o.n, 'человек', 'человека', 'человек')+'. Отчёт меты 4215, загружен '+vaAt(D.at)+'.</p>'+opHelp('cd-fn', FN_HELP)); }
+function fnTbl(o, L){ return '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>Шаг</th><th>Сотрудник</th><th>'+esc(o.base)+'</th><th>Разница</th></tr></thead><tbody>'+L.map(function(x){ var d = x.rt==null ? null : Math.round((x.rt-1)*100);
+    return '<tr><td>'+esc(x.t)+'</td><td data-l="Сотрудник"><b'+(x.low ? ' class="bad-ink"' : '')+'>'+fnNum(x, x.v)+'</b></td><td data-l="Отдел">'+fnNum(x, x.m)+'</td><td data-l="Разница">'+(d==null ? '<span class="muted">—</span>' : '<span class="'+(x.low ? 'bad-ink' : 'muted')+'">'+(d>0 ? '+' : d<0 ? '−' : '')+Math.abs(d)+'%</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }
+/* в карточке на виду только слабые шаги, все шаги — по нажатию: меньше цифр на экране */
+function fnSec(o){ var D = TM.imp['funnel-vz']; if(!o || o.few || !D) return ''; var low = o.S.filter(function(x){ return x.low; });
+  return cdSec('Работа по шагам · '+tmDM(D.from)+'–'+tmDM(D.to), (low.length ? fnTbl(o, low) : '<p class="muted" style="margin:0">Все шаги на уровне отдела.</p>')+
+    '<p class="small muted" style="margin:8px 0">Сравнение с серединой отдела «'+esc(o.base)+'»: '+o.n+' '+plural(o.n, 'человек', 'человека', 'человек')+'. Отчёт меты 4215, загружен '+vaAt(D.at)+'.</p>'+
+    '<details data-keep-open="cd-fn-all"><summary class="small" style="cursor:pointer">Все шаги · '+o.S.length+'</summary>'+fnTbl(o, o.S)+'</details>'+opHelp('cd-fn', FN_HELP)); }
 /* подсказка в форме 2С: с чем идти на встречу */
 function fnBefore(id){ var o = fnOf(id); if(!o || o.few) return ''; var w = o.W[0]; if(!w) return '<span class="small muted">По шагам работы отставаний от отдела нет.</span>';
-  return '<span class="small"><b>Слабое место:</b> '+esc(w.w)+' — '+esc(w.t.charAt(0).toLowerCase()+w.t.slice(1))+' '+fnNum(w, w.v)+', в отделе '+fnNum(w, w.m)+(o.W.length>1 ? '. Ещё: '+esc(fnMore(o.W)) : '')+'.</span>'; }
+  return '<span class="small"><b>Слабое место:</b> '+esc(w.w)+': '+fnNum(w, w.v)+esc(w.x)+', в отделе '+fnNum(w, w.m)+(o.W.length>1 ? '. Ещё: '+esc(fnMore(o.W)) : '')+'.</span>'; }
 function fnCell(id){ var o = fnOf(id); return !o || o.few ? '<span class="muted">—</span>' : o.W.length ? esc(o.W[0].w)+(o.W.length>1 ? '<span class="tt-u">и ещё '+(o.W.length-1)+'</span>' : '') : '<span class="muted">нет</span>'; }
 function cdFig(l, v, s){ return '<div><span>'+l+'</span><b>'+v+'</b>'+(s ? '<small>'+s+'</small>' : '')+'</div>'; }
 function tmCardView(){ var id = S.ui.tmCard; var e = tmEmp(id); if(!e) return '<section class="card"><p class="muted" style="margin:0">Сотрудник не найден.</p><button class="btn" type="button" data-act="tm-back">Назад</button></section>';
