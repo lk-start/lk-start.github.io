@@ -1172,7 +1172,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-29b5';
+var BUILD = '2026-12-29b6';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -7876,21 +7876,23 @@ function tmImpStatus(d){ var t = tmToday(), mon = tmMon(t), days = tmWeekDays(mo
   /* факт 3917 не обязателен (решение 18.12): без него норма по факту считается по записям в журнале */
   ok(!past.length || (lastF && lastF >= past[past.length-1]) ? 'ok' : 'opt', 'Факт 2С (3917)', !past.length ? 'дни недели ещё не прошли' : lastF ? 'есть по '+tmDM(lastF)+(lastF < past[past.length-1] ? ' · остальные дни считаются по записям в журнале' : '') : 'не обязательно: факт считается по записям в журнале');
   return '<section class="card"><h2>Что пора загрузить · неделя '+tmDM(mon)+'–'+tmDM(days[4])+'</h2>'+it.join('')+'<p class="hint" style="margin:6px 0 0">Порядок недели: график смен → группы недели → % на старт (145) → «Раздать автоматически» → план 2С.</p></section>'+tmAutoCard(d, src); }
-/* «Обновляется само» (21.12): когда последний раз пришли данные по расписанию и не пропущен ли запуск; время — КЗ, days: 5 — пн–пт, 7 — каждый день */
+/* «Обновляется само» (21.12): когда последний раз пришли данные по расписанию и не пропущен ли запуск; время — КЗ, days: 5 — пн–пт, 7 — каждый день; шестое поле строки true — данные свежие, даже если загружены не по расписанию */
 function tmAutoDue(times, wdays){ var now = Date.now(), t = tmToday(); for(var i = 0; i<8; i++){ var dt = tmAdd(t, -i); if(wdays===5 && tmWd(dt)>4) continue; for(var j = times.length-1; j>=0; j--){ var ts = Date.parse(dt+'T'+times[j]+':00+05:00'); if(ts + 30*60000 <= now) return {ts:ts, d:dt, txt:tmDM(dt)+' в '+times[j]}; } } return null; }
-function tmAutoLate(x){ var due = tmAutoDue(x[2], x[3]); return due && (x[1] ? x[1] < due.ts - 5*60000 : !x[4]) ? due : null; }
+function tmAutoLate(x){ if(x[5]) return null; var due = tmAutoDue(x[2], x[3]); return due && (x[1] ? x[1] < due.ts - 5*60000 : !x[4]) ? due : null; }
 /* 28.12: запуск сверяем с неделей, в которую он был по расписанию. Раньше искали только в новой неделе, и каждый понедельник до первой загрузки горело ложное «не обновились».
    Чаты и Плутос в понедельник пишут и в прошлую неделю, поэтому время прихода — самое позднее за неделю запуска и неделю до неё */
 function tmAutoList(d, src){ var top = function(L){ return L.reduce(function(m, v){ return v && (!m || v>m) ? v : m; }, 0); };
-  var T = {pct:['11:31','15:31','19:31'], chat:['11:35','15:35','19:35'], pl:['11:47','15:47','19:47']}; var wkOf = function(k){ var u = tmAutoDue(T[k], 5); return u ? tmMon(u.d) : tmCurWeek(); };
+  var T = {pct:['11:31','15:31','19:31'], chat:['11:35','15:35','19:35'], pl:['11:47','15:47','19:47'], fn:['11:40']}; var wkOf = function(k){ var u = tmAutoDue(T[k], 5); return u ? tmMon(u.d) : tmCurWeek(); };
   var nrOf = function(k){ var w = tmAdd(wkOf(k), -7); return Object.keys(TM.nr).filter(function(x){ return x.split('~')[0]>=w; }).map(function(x){ return TM.nr[x]; }); };
   var st = (TM.imp['mbstat-'+d]||{}).wk || {}, w0 = wkOf('pct'), ch = nrOf('chat'), pn = nrOf('pl');
+  /* отчёт 4215 грузится раз в день, в первом запуске; свежий — если данные доходят до дня перед последним плановым запуском */
+  var fd = TM.imp['funnel-vz'], fdu = tmAutoDue(T.fn, 5);
   var chDay = top([].concat.apply([], ch.map(function(x){ return Object.keys(x.days||{}).filter(function(dt){ return x.days[dt].chat!=null; }); }))); var pl = top(pn.map(function(x){ return x.last; }));
   return [
     ['% плана ('+src+')', top(Object.keys(st).filter(function(w){ return w>=w0; }).map(function(w){ return (st[w]||{}).cur; })), T.pct, 5, ''],
     ['Проверки чатов (4371)', top(ch.map(function(x){ return x.chAt; })), T.chat, 5, chDay ? 'данные по '+tmDM(chDay) : ''],
     ['Звонки и оценка 2С (Voice Analyzer)', top(opDocs().map(function(x){ return x.at; })), ['11:14','15:14','19:14','23:43'], 7, ''],
-    ['Часы 2С (Плутос)', top(pn.map(function(x){ return x.pl; })), T.pl, 5, pl ? 'занятия по '+tmDM(pl.slice(0, 10))+' '+pl.slice(11) : '']];
+    ['Часы 2С (Плутос)', top(pn.map(function(x){ return x.pl; })), T.pl, 5, pl ? 'занятия по '+tmDM(pl.slice(0, 10))+' '+pl.slice(11) : '']].concat(d==='vz' ? [['Шаги работы (4215)', fd && fd.at, T.fn, 5, fd && fd.to ? 'данные по '+tmDM(fd.to) : '', !!(fd && fdu && fd.to>=tmAdd(fdu.d, -1))]] : []);
 }
 function tmAutoCard(d, src){
   return '<section class="card"><h2>Обновляется само</h2>'+tmAutoList(d, src).map(function(x){ var due = tmAutoLate(x), late = !!due; var c = late ? 'warn' : 'ok';
