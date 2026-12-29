@@ -917,6 +917,11 @@ tr.rk-r td{background:var(--danger-soft)}
 .badge-a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:var(--t2);font-weight:600;background:var(--accent-soft);color:var(--accent-ink)}
 .badge-a.off{background:transparent;color:var(--faint);border:1px dashed var(--line);font-weight:500}
 @media (max-width:640px){.pod{grid-template-columns:1fr}}
+/* значки достижений, серия дней, конфетти (29.12) */
+.acv{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.acv li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:var(--accent-soft)}.acv li>span{display:flex;flex-direction:column;gap:2px;min-width:0}.acv b{font-weight:600;line-height:1.3}.acv .small{color:var(--accent-ink)}
+.acv i{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--amber);color:var(--on-amber)}.acv .off{background:none;border:1px dashed var(--line)}.acv .off b,.acv .off .small{color:var(--muted)}.acv .off i{background:var(--line2);color:var(--muted)}
+.stk{display:flex;align-items:center;gap:12px}.stk>span{display:block;line-height:1.4}.stk .sub{display:block}.stk i{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--amber);color:var(--on-amber)}.stk.off i{background:rgba(128,128,128,.28);color:inherit}.stk b{font-size:var(--t4)}
+#cft{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
 
 /* ---------- итоги стажировки и карта ---------- */
 .wr{position:fixed;inset:0;z-index:85;background:rgba(10,10,12,.86);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -1253,7 +1258,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-29g1';
+var BUILD = '2026-12-29h1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1534,10 +1539,49 @@ function achList(iid){ iid = iid || S.iid; var p = P(iid), t = p.tests||{}, ds =
     {id:'rev', t:'Исправил 5 ошибок', ok: rv.fixed >= 5},
     {id:'fin', t:'Финал сдан', ok: fin!=null && prof(iid).outcome==='passed'}
   ]; }
-function achCard(iid, title){ var a = achList(iid); var n = a.filter(function(x){ return x.ok; }).length;
-  return '<section class="card"><div class="row between"><h2 style="font-size:var(--t4)">'+(title||'Мои достижения')+'</h2><span class="small muted num">'+n+' из '+a.length+'</span></div><div class="badges">'+
-    a.map(function(x){ return '<span class="badge-a'+(x.ok?'':' off')+'">'+(x.ok?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>':'')+esc(x.t)+'</span>'; }).join('')+'</div>'+
-    (S.role==='intern' && prof(S.iid).outcome==='passed' ? '<button class="btn primary" type="button" data-act="cert" style="align-self:flex-start">Скачать сертификат</button>' : '')+'</section>'; }
+/* Значки достижений (29.12): получено / ещё нет, у счётных — сколько уже есть. Условия — в achList, здесь только вид */
+var ACH_IC = {d1:'<path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/>', roll:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', first:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>', ace:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>', rev:'<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5v4.5h-4.5"/><path d="M8.8 12.2l2.3 2.3 4.2-4.5"/>'};
+function achNote(x, iid){ var ds = days(iid), t = P(iid).tests||{}, n;
+  if(x.id==='d1' && ds[0]){ var L = (ds[0].items||[]).filter(function(i){ return trkOk(i, iid); }); n = L.filter(function(i){ return isDone(i, iid); }).length; return n<L.length ? n+' из '+L.length : ''; }
+  if(x.id==='rev') return revStats(iid).fixed+' из 5';
+  if(x.id==='ace'){ n = avgBest(iid); return Object.keys(t).filter(function(k){ return t[k]; }).length<2 ? 'нужно два теста' : n!=null ? 'сейчас '+Math.floor(n)+'%' : ''; }
+  return ''; }
+/* Стажёру не отдаются переклички группы и его карточка у тренера (правила базы): то, что посчитать нельзя, ему не показываем — иначе значок «ещё нет» висел бы всегда */
+function achSee(x, iid){ return x.id==='roll' ? Object.keys(S.rolls||{}).length>0 : x.id==='fin' ? !!(S.profiles||{})[iid] : true; }
+/* Значки — только стажёру; в карточке стажёра у тренера остаётся короткий список */
+function achCard(iid, title){ var own = S.role==='intern', a = achList(iid).filter(function(x){ return !own || achSee(x, iid); }), n = a.filter(function(x){ return x.ok; }).length;
+  var h = '<section class="card"><div class="row between"><h2 style="font-size:var(--t4)">'+(title||'Мои достижения')+'</h2><span class="small muted num">'+n+' из '+a.length+'</span></div>';
+  if(!own) return h+'<div class="badges">'+a.map(function(x){ return '<span class="badge-a'+(x.ok?'':' off')+'">'+(x.ok?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>':'')+esc(x.t)+'</span>'; }).join('')+'</div></section>';
+  return h+'<ul class="acv">'+
+    a.map(function(x){ var p = x.t.split(' · '), nt = x.ok ? '' : achNote(x, iid);
+      return '<li class="'+(x.ok ? 'on' : 'off')+'"><i aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(ACH_IC[x.id] || EMP_IC.cup)+'</svg></i><span><b>'+esc(p[0])+'</b><span class="small">'+(x.ok ? 'Получено' : 'Ещё нет'+(nt ? ' · '+nt : ''))+(p[1] ? ' · '+esc(p[1]) : '')+'</span></span></li>'; }).join('')+'</ul>'+
+    (prof(S.iid).outcome==='passed' ? '<button class="btn primary" type="button" data-act="cert" style="align-self:flex-start">Скачать сертификат</button>' : '')+'</section>'; }
+/* Серия (29.12): сколько учебных дней подряд пройдено полностью. «Пройден» — тот же dayState, что у полосок дней, поэтому числа рядом не спорят. Выходные ни при чём.
+   Рвёт серию только день, где стажёр не сделал открытое; закрытые, пустые дни и день, где остался лишь устный финал (его ставит тренер), не считаются и серию не рвут.
+   Догнал пропущенный день — серия соединилась. Показывается только стажёру, тренеру — нет.
+   n — длина серии до последнего пройденного дня (last); day — какой день пройти, чтобы стало больше: только если всё в нём открыто и попытки есть; to — сколько станет. */
+function streakOf(iid){ iid = iid || S.iid;
+  var ts = P(iid).tests||{}, no = {}, st = days(iid).map(function(d, k){ var s = dayState(d, iid); if(s!=='cur') return s==='done' ? s : '';
+    var todo = (d.items||[]).filter(function(i){ return trkOk(i, iid) && !isDone(i, iid); }), now = todo.filter(function(i){ return isOpen(i, iid) && !testOral(i); });
+    no[k] = now.length<todo.length || now.some(function(i){ var tt = i.type==='test' && i.test && test(i.test); return tt && attOut(tt, ts[i.test]); });
+    return now.length ? 'cur' : ''; });
+  var run = function(a){ var i = a.lastIndexOf('done'), n = 0; for(; i>=0 && a[i]!=='cur'; i--) if(a[i]==='done') n++; return n; };
+  var n = run(st), day = -1, to = n; st.forEach(function(s, i){ if(s!=='cur' || no[i]) return; var b = st.slice(); b[i] = 'done'; var k = run(b); if(k>to){ to = k; day = i; } });
+  return {n:n, last:st.lastIndexOf('done'), day:day, to:to}; }
+function streakRow(){ var s = streakOf(); if(!s.n && s.day<0) return '';
+  var D = 'день '+(s.day+1), t = s.n>1 ? '<b class="num">'+s.n+'</b> '+plural(s.n, 'учебный день', 'учебных дня', 'учебных дней')+' подряд всё пройдено' : s.n ? 'Серия началась: день '+(s.last+1)+' пройден полностью' : 'Пройдите '+D+', и начнётся серия';
+  return '<div class="stk'+(s.n ? '' : ' off')+'"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.8 3.6 5.5 5.4 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2 .9-3.4 2-4.4.2 1.5.9 2.3 1.9 2.5C10 8.5 10.4 5.5 12 3z"/></svg></i><span>'+t+(s.n && s.day>=0 ? '<span class="small sub">Пройдите '+D+' — станет '+s.to+'</span>' : '')+'</span></div>'; }
+/* Конфетти после сданного теста: полторы секунды из кольца итога, свой рисунок без библиотек. Не показываем, если на устройстве включено «уменьшить движение» */
+function confetti(el){
+  if(document.hidden || document.getElementById('cft') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var c = document.createElement('canvas'), x = c.getContext && c.getContext('2d'); if(!x) return;
+  var W = window.innerWidth, H = window.innerHeight, k = Math.min(2, window.devicePixelRatio||1), r = el && el.getBoundingClientRect(), x0 = r ? r.left+r.width/2 : W/2, y0 = r ? r.top+r.height/2 : H/3, T = 1700, t0 = 0;
+  var C = ['#C8A96A','#E3CC98','#2E9E5B','#8FD3A8','#B5AFA3'], A = []; for(var i = 0; i<70; i++){ var a = -Math.PI/2+(Math.random()-.5)*2.6, v = 260+Math.random()*420; A.push({vx:Math.cos(a)*v, vy:Math.sin(a)*v, w:6+Math.random()*5, h:4+Math.random()*3, r:Math.random()*6.3, vr:(Math.random()-.5)*14, c:C[i%C.length]}); }
+  c.id = 'cft'; c.setAttribute('aria-hidden', 'true'); c.width = W*k; c.height = H*k; x.scale(k, k); document.body.appendChild(c);
+  var off = function(){ if(c.parentNode) c.parentNode.removeChild(c); };
+  var step = function(now){ if(!c.parentNode) return; t0 = t0 || now; var ms = now-t0, s = ms/1000; if(ms>T) return off(); x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, (T-ms)/500);
+    A.forEach(function(p){ var dr = (1-Math.exp(-1.6*s))/1.6; x.save(); x.translate(x0+p.vx*dr, y0+p.vy*dr+330*s*s); x.rotate(p.r+p.vr*s); x.fillStyle = p.c; x.fillRect(-p.w/2, -p.h/2, p.w, p.h); x.restore(); }); requestAnimationFrame(step); };
+  requestAnimationFrame(step); setTimeout(off, T+800); }
 function certOpen(){
   var iid = S.iid, it = me(); if(!it) return; var g = S.groups[it.groupId]||{}, pr = prof(iid);
   var no = ('ST-'+String(g.start||'').replace(/-/g,'').slice(2)+'-'+String(iid).replace(/[^a-z0-9]/gi,'').slice(0,6)).toUpperCase();
@@ -2054,7 +2098,7 @@ function vHome(){
     '<section class="hero" aria-label="Прогресс стажировки"><div style="flex:1 1 340px;display:flex;flex-direction:column;gap:14px">'+
       '<span class="sub">Стажировка · '+days().length+' дней · пройдено '+doneDays+'</span>'+
       '<div class="row" style="align-items:baseline;gap:12px"><span class="big">День '+(di+1)+'</span><span class="sub" style="font-size:var(--t4)">'+esc(d.title)+'</span></div>'+
-      '<div class="bars" aria-label="Пройдено дней: '+doneDays+' из '+days().length+'">'+bars+'</div>'+
+      '<div class="bars" aria-label="Пройдено дней: '+doneDays+' из '+days().length+'">'+bars+'</div>'+streakRow()+
     '</div>'+
     (next ? '<div class="next"><span class="small sub">Следующий шаг · '+esc(TYPE[next.type]||'')+'</span><b style="font-size:var(--t4);line-height:1.35">'+esc(next.title)+'</b><button class="btn amber" style="align-self:flex-start" type="button" data-act="open-item" data-id="'+esc(next.id)+'">Продолжить</button></div>'
           : '<div class="next"><b style="font-size:var(--t4)">Все открытые темы пройдены</b><span class="small sub">Новые темы откроет тренер.</span></div>')+
@@ -2134,7 +2178,8 @@ function ansReview(tt, ans, reveal){
 function trRing(p, m, st, ms){ var R = 52, C = 2*Math.PI*R, v = Math.max(0, Math.min(100, p));
   return '<div class="tr-g '+st+'" role="img" aria-label="Результат '+p+'%, проходной балл '+m+'%"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="'+R+'"/>'+(v ? '<circle class="v'+(ms<700 ? ' an" style="animation-delay:-'+ms+'ms' : '')+'" cx="60" cy="60" r="'+R+'" stroke-dasharray="'+(C*v/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 60 60)"/>' : '')+(m>0 && m<100 ? '<path d="M60 1v14" transform="rotate('+(m*3.6)+' 60 60)"/>' : '')+'</svg><b class="num" aria-hidden="true">'+p+'%</b></div>'; }
 /* Итог должен попасть на глаза: если верх карточки ушёл за экран, подвигаем страницу к нему */
-function testShow(){ var t = S.ui.test, el = t && t.result && document.getElementById('t-res'); if(!el) return; t.shown = Date.now(); var y = el.getBoundingClientRect().top; if(y<0 || y>window.innerHeight/2) window.scrollTo(0, Math.max(0, y+window.pageYOffset-16)); }
+function testShow(){ var t = S.ui.test, el = t && t.result && document.getElementById('t-res'); if(!el) return; t.shown = Date.now(); var y = el.getBoundingClientRect().top; if(y<0 || y>window.innerHeight/2) window.scrollTo(0, Math.max(0, y+window.pageYOffset-16));
+  var tt = test(t.tid); if(S.role==='intern' && tt && t.result.pct>=tt.pass) confetti(el.querySelector('.tr-g')); }
 /* Таймер теста: секунд на каждый вопрос (по умолчанию 30; 0 — без таймера). */
 function qSec(tt){ var v = tt && tt.qsec; if(v==='' || v==null) return 30; v = Number(v)||0; return v>0 ? Math.max(5, Math.round(v)) : 0; }
 /* Подсчёт и сохранение попытки — общий для «Завершить», конца времени и незаконченной попытки. */
