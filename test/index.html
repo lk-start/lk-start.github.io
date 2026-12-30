@@ -1031,7 +1031,7 @@ function colOf(p){ return String(p).split('/')[0]; }
 function idOf(p){ return String(p).split('/')[1]; }
 function snapDoc(p){ var v = CACHE[p]; return {id:idOf(p), exists:v!==undefined, data:function(){ return v; }, metadata:{}}; }
 function notify(p){ LST.forEach(function(l){ if(l.path===p || (l.col && l.col===colOf(p))) l.fire(); }); }
-function setLocal(p, v){ if(!eyeCan(p)) return; /* «глазами сотрудника»: чужое не показываем */
+function setLocal(p, v){ if(EYE){ if(v===undefined) delete EYE.cache[p]; else EYE.cache[p] = v; if(!eyeCan(p)) return; } /* «глазами сотрудника»: чужое не показываем, но данные администратора остаются свежими */
   /* Свой прогресс: поверх данных с сервера всегда накладываем ещё не отправленные изменения, чтобы они не «пропадали» с экрана */
   if(v!==undefined && S.iid && p==='progress/'+S.iid && PEND.iid===S.iid && (PFLY || pendHas())) v = deepMerge(deepMerge(clone(v), clone(PFLY||{})), clone(PEND.p));
   if(v===undefined) delete CACHE[p]; else CACHE[p] = v; notify(p);
@@ -1057,15 +1057,17 @@ function setTests(p, v){ var ep = examPath(p); var prevP = CACHE[p], prevE = CAC
     .catch(function(e){ setLocal(ep, prevE); setLocal(p, prevP); throw dbErr(e); }); }
 function deepMerge(t, s){ Object.keys(s).forEach(function(k){ var v = s[k]; if(v && typeof v==='object' && !Array.isArray(v)){ if(!t[k] || typeof t[k]!=='object' || Array.isArray(t[k])) t[k] = {}; deepMerge(t[k], v); } else t[k] = v; }); return t; }
 function dbErr(e){ var m = (e && e.message) || ''; return {code: /row-level security|permission|violates/i.test(m) ? 'invalid_argument' : 'unavailable', message:m}; }
+var WR_N = 0; /* сколько записей в базу ещё не закончились: пока идут, под чужие глаза не пускаем — следующие шаги сохранения не прошли бы */
+function wrHold(p){ WR_N++; var d = function(){ setTimeout(function(){ WR_N--; }, 0); }; p.then(d, d); return p; }
 function docRef(p){
   var ref = {
     id: idOf(p), path: p,
     get: function(){ return Promise.resolve(snapDoc(p)); },
-    set: function(d){ if(EYE) return Promise.reject(eyeErr()); var v = JSON.parse(JSON.stringify(d)); if(isTestsPath(p) && S.role==='trainer') return setTests(p, v); var prev = CACHE[p]; setLocal(p, v);
-      return sb.from('docs').upsert({path:p, data:v, updated_at:new Date().toISOString()}).then(function(r){ if(r.error){ setLocal(p, prev); throw dbErr(r.error); } }); },
+    set: function(d){ if(EYE) return Promise.reject(eyeErr()); var v = JSON.parse(JSON.stringify(d)); if(isTestsPath(p) && S.role==='trainer') return wrHold(setTests(p, v)); var prev = CACHE[p]; setLocal(p, v);
+      return wrHold(sb.from('docs').upsert({path:p, data:v, updated_at:new Date().toISOString()}).then(function(r){ if(r.error){ setLocal(p, prev); throw dbErr(r.error); } })); },
     update: function(d){ if(CACHE[p]===undefined) return Promise.reject({code:'invalid_argument', message:'missing'}); return ref.set(deepMerge(JSON.parse(JSON.stringify(CACHE[p])), JSON.parse(JSON.stringify(d)))); },
     delete: function(){ if(EYE) return Promise.reject(eyeErr()); var prev = CACHE[p]; setLocal(p, undefined);
-      return sb.from('docs').delete().eq('path', p).then(function(r){ if(r.error){ setLocal(p, prev); throw dbErr(r.error); } }); },
+      return wrHold(sb.from('docs').delete().eq('path', p).then(function(r){ if(r.error){ setLocal(p, prev); throw dbErr(r.error); } })); },
     onSnapshot: function(n){ var l = {path:p, fire:function(){ try{ n(snapDoc(p)); }catch(e){ console.error(e); } }}; LST.push(l); l.fire(); return function(){ LST = LST.filter(function(x){ return x!==l; }); }; }
   };
   return ref;
@@ -1075,13 +1077,13 @@ var DB = {
   collection: function(c){ return {
     doc: function(id){ return docRef(c+'/'+(id||uid('x'))); },
     add: function(d){ if(EYE) return Promise.reject(eyeErr()); var p = c+'/'+uid('x'); var v = JSON.parse(JSON.stringify(d));
-      return sb.from('docs').insert({path:p, data:v}).then(function(r){ if(r.error) throw dbErr(r.error); return docRef(p); }); },
+      return wrHold(sb.from('docs').insert({path:p, data:v}).then(function(r){ if(r.error) throw dbErr(r.error); return docRef(p); })); },
     onSnapshot: function(n){ var l = {col:c, fire:function(){ var docs = Object.keys(CACHE).filter(function(k){ return colOf(k)===c; }).map(snapDoc); try{ n({docs:docs, size:docs.length, empty:!docs.length, docChanges:function(){ return []; }, metadata:{}}); }catch(e){ console.error(e); } }}; LST.push(l); l.fire(); return function(){ LST = LST.filter(function(x){ return x!==l; }); }; }
   }; }
 };
 var VER = {}; /* path -> updated_at для программы/тестов/тренажёров: их перекачиваем только при изменении */
 function loadAll(){
-  S.lastLoad = Date.now(); var eye0 = EYE, need = [];
+  S.lastLoad = Date.now(); var eyeN = EYE_N, need = [];
   var out = {};
   Object.keys(CACHE).forEach(function(k){ if(k.indexOf('backup/')===0) out[k] = CACHE[k]; }); /* копии версий грузятся отдельно, только в «Истории версий» */
   function pages(build, from, each){ return build().range(from, from+499).then(function(r){ if(r.error) throw r.error; r.data.forEach(each); if(r.data.length===500) return pages(build, from+500, each); }); }
@@ -1093,7 +1095,7 @@ function loadAll(){
     Object.keys(meta).forEach(function(p){ if(need.indexOf(p)<0 && eyeCan(p)) out[p] = CACHE[p]; });
     var chunks = []; for(var i=0; i<need.length; i+=15) chunks.push(need.slice(i, i+15));
     return Promise.all(chunks.map(function(c){ return sb.from('docs').select('path,data,updated_at').in('path', c).then(function(r){ if(r.error) throw r.error; r.data.forEach(function(row){ out[row.path] = row.data; VER[row.path] = row.updated_at; }); }); }));
-  }).then(function(){ if(EYE!==eye0){ need.forEach(function(p){ delete VER[p]; }); return loadAll(); } /* пока грузилось, сменились глаза: набор данных уже не тот */ CACHE = out; LST.forEach(function(l){ l.fire(); }); });
+  }).then(function(){ if(EYE_N!==eyeN){ need.forEach(function(p){ delete VER[p]; }); return loadAll(); } /* пока грузилось, сменились глаза: набор данных уже не тот */ CACHE = out; LST.forEach(function(l){ l.fire(); }); });
 }
 var ASSETS = {
   upload: function(file){
@@ -1325,7 +1327,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-30q1';
+var BUILD = '2026-12-30r1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -4517,8 +4519,8 @@ var A = {
   'intern-del-no': function(){ S.ui.confirmDel=null; render(); },
   'intern-del-yes': function(el){ var id=el.dataset.id; S.ui.confirmDel=null; sb.rpc('admin_delete_user', {target:id}).then(function(r){ if(r.error){ toast('Не удалось удалить: '+r.error.message); return; } ['interns/','progress/','feedback/'].forEach(function(p){ setLocal(p+id, undefined); }); toast('Доступ удалён'); }); },
   'intern-pw': function(el){
-    var id = el.dataset.id; var it = S.interns[id]; var pw = genPw();
-    sb.rpc('admin_set_password', {target:id, new_password:pw}).then(function(r){ if(r.error){ toast('Не удалось сменить пароль: '+r.error.message); return; } S.ui.created = {name:it.name, login:it.login, pw:pw, reset:true}; render(); });
+    var id = el.dataset.id; var it = S.interns[id]; var pw = genPw(), ui = S.ui;
+    sb.rpc('admin_set_password', {target:id, new_password:pw}).then(function(r){ if(r.error){ toast('Не удалось сменить пароль: '+r.error.message); return; } ui.created = {name:it.name, login:it.login, pw:pw, reset:true}; render(); });
   },
 
   acc: function(el){
@@ -4574,8 +4576,8 @@ var A = {
   rmode: function(el){ S.ui.rmode = el.dataset.m; render(); },
 
   'tab-claim': function(){ claimTab(); startRealtime(); loadAll().then(function(){ render(); }, function(){}); render(); },
-  'ph-load': function(el){ var iid = el.dataset.id; S.ui.ph = {iid:iid, loading:true}; S.ui.phConfirm = null; render();
-    sb.rpc('progress_history_list', {target:iid}).then(function(r){ S.ui.ph = r.error ? {iid:iid, err:'Не удалось загрузить историю: '+r.error.message} : {iid:iid, list:r.data||[]}; render(); }); },
+  'ph-load': function(el){ var iid = el.dataset.id, ui = S.ui; ui.ph = {iid:iid, loading:true}; S.ui.phConfirm = null; render();
+    sb.rpc('progress_history_list', {target:iid}).then(function(r){ ui.ph = r.error ? {iid:iid, err:'Не удалось загрузить историю: '+r.error.message} : {iid:iid, list:r.data||[]}; render(); }); },
   'ph-restore': function(el){ S.ui.phConfirm = Number(el.dataset.id); render(); },
   'ph-restore-no': function(){ S.ui.phConfirm = null; render(); },
   'ph-restore-yes': function(el){ var id = Number(el.dataset.id), iid = el.dataset.i;
@@ -4981,7 +4983,7 @@ function startRealtime(){
   var ch = sb.channel('docs-live-'+Date.now());
   var m = S.role==='intern' ? me() : null; S.rtGid = m ? m.groupId : null;
   var paths = ['content/settings'];
-  if(S.role==='trainer' || S.role==='staff') paths = null;
+  if(EYE || S.role==='trainer' || S.role==='staff') paths = null; /* под чужими глазами слушаем всё, как администратор: лишнее отсечёт setLocal */
   else if(m) paths = paths.concat(['live/'+m.groupId, 'groups/'+m.groupId, 'progress/'+S.iid, 'interns/'+S.iid, 'feedback/'+S.iid]);
   else if(S.uid) paths = paths.concat(['interns/'+S.uid, 'requests/'+S.uid]);
   if(!paths) ch.on('postgres_changes', {event:'*', schema:'public', table:'docs'}, h);
@@ -5120,7 +5122,7 @@ function tmSaveTests(doc){ return tmBackup('tmset/tests').then(function(){ retur
 /* загрузка по расписанию: копии с меткой «день и час» перезаписываются через неделю, чтобы база не росла */
 var BK_ROT = ''; window.tmBkRot = function(s){ BK_ROT = s || ''; };
 function tmBackup(path){ var cur = CACHE[path]; if(cur===undefined) return Promise.resolve(); var key = 'backup/'+path.replace('/','~')+'~'+(BK_ROT ? 'auto'+BK_ROT : Date.now().toString(36));
-  return sb.from('docs').upsert({path:key, data:{src:path, at:Date.now(), data:cur}, updated_at:new Date().toISOString()}).then(function(){}, function(){}); }
+  return wrHold(sb.from('docs').upsert({path:key, data:{src:path, at:Date.now(), data:cur}, updated_at:new Date().toISOString()}).then(function(){}, function(){})); }
 
 /* ---------- элементы интерфейса ---------- */
 function tmOpts(list, cur, empty){ return (empty!=null ? '<option value="">'+esc(empty)+'</option>' : '')+list.map(function(o){ var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="'+esc(v)+'"'+(String(v)===String(cur==null?'':cur)?' selected':'')+'>'+esc(l)+'</option>'; }).join(''); }
@@ -5336,9 +5338,9 @@ function tmSetGen(){ var m = tmMain(); var n = m.norms;
       linesL('ts-dec', TM_SYS.adDecisions, m.adDecisions, 'Решения по практике')+lines('ts-call', m.calls, 'Оценки контрольного звонка')+lines('ts-rec', m.rec, '2С: записали?')+lines('ts-prev', m.prevDone, '2С: прошлое ДЗ')+lines('ts-res', m.res, '2С: итог')+
     '</div><div class="row"><button class="btn primary" type="button" data-act="tm-set-gen">Сохранить правила и списки</button></div></section>'; }
 /* пароли ответственных: хранятся в отдельной таблице, читает только администратор (sql/10_team_creds.sql) */
-function tmCredsLoad(force){ if(!tmAdmin() || (S.ui.tmCredLoad && !force)) return; S.ui.tmCredLoad = true;
-  sb.rpc('admin_team_creds').then(function(r){ if(r.error){ S.ui.tmCredErr = /could not find|PGRST202|does not exist/i.test(r.error.message||'') ? 'на сервере ещё не запущен sql/10_team_creds.sql' : r.error.message; S.ui.tmCredMap = null; }
-    else { var m = {}; (r.data||[]).forEach(function(x){ m[x.login] = x.pw; }); S.ui.tmCredMap = m; S.ui.tmCredErr = ''; } render(); }); }
+function tmCredsLoad(force){ var ui = S.ui; if(!tmAdmin() || (ui.tmCredLoad && !force)) return; ui.tmCredLoad = true;
+  sb.rpc('admin_team_creds').then(function(r){ if(r.error){ ui.tmCredErr = /could not find|PGRST202|does not exist/i.test(r.error.message||'') ? 'на сервере ещё не запущен sql/10_team_creds.sql' : r.error.message; ui.tmCredMap = null; }
+    else { var m = {}; (r.data||[]).forEach(function(x){ m[x.login] = x.pw; }); ui.tmCredMap = m; ui.tmCredErr = ''; } render(); }); }
 function tmCredSave(login, pw){ return sb.rpc('admin_save_cred', {new_login:login, new_pw:pw}).then(function(r){ if(r.error) return r.error.message || 'ошибка'; (S.ui.tmCredMap = S.ui.tmCredMap || {})[login] = pw; return ''; }, function(e){ return (e && e.message) || 'ошибка'; }); }
 /* проекты ответственного галочками (решение 14.12): строка projects собирается из отмеченных, чтобы автораздача не теряла людей из-за опечаток */
 function tmPjOpts(p){ var d = p.dept||tmDept(); return tmProjects(d).concat(d==='kc' ? [] : ['К24']); }
@@ -9470,6 +9472,7 @@ function sfHit(to){ if(!to) return; var k = to.slice(0, 1), v = to.slice(2), el 
 function sfGo(id){ var x = sfAll().concat(sfPeople()).filter(function(o){ return o.id===id; })[0]; if(!x) return;
   if(x.g && gDir(x.g)!==activeDir()){ if(Object.keys(S.dirty).some(function(k){ return S.dirty[k]; })){ toast('Сначала сохраните или отмените изменения в настройке'); return; } S.ui.dir = gDir(x.g); S.draft = {}; S.dirty = {}; S.ui.rsel = null; applyDir(); }
   if(!x.p && !EYE){ try{ localStorage.setItem('start-lk-sf', JSON.stringify([id].concat(sfMem().filter(function(y){ return y!==id; })).slice(0, 8))); }catch(e){} }
+  if(x.ui && x.ui.eyeL){ A['eye-open'](); return; } /* окно открывается поверх текущего экрана */
   var from = S.view; if(S.role==='trainer' && tmMode()!==x.m) tmModeSet(x.m);
   S.ui.sf = null; S.ui.navOpen = false; S.ui.modal = null; S.ui.confirm = null; S.ui.nrAll = S.ui.vaAll = false; S.view = x.v; if(x.ui) Object.assign(S.ui, x.ui);
   var d = x.d || (x.v==='tm-rot' ? 'vz' : ''); if(d && sfFree()){ if(d!==tmDept()) tmDeptClr(); S.ui.tmDept = d; }
@@ -9497,6 +9500,7 @@ document.addEventListener('keydown', function(e){
    1) Данные отбираются по тем же правилам, что и в базе (eyeCan ↔ docs_select, docs_norms_read, docs_viewer_read): чужих норм ответственный не увидит и здесь.
    2) Записать ничего нельзя: кнопки, которые меняют данные, отвечают отказом (eyeOk), docRef и saveProgress не пишут, roWrap не пропускает запись в базу.
    3) Человек об этом не узнает: «онлайн», «последний вход», попытки тестов и уведомления не трогаем. Обновили страницу — снова администратор. */
+var EYE_N = 0; /* сколько раз сменились глаза: по нему loadAll видит, что набор данных уже не тот */
 var EYE = null; /* {who, s — состояние администратора, cache — его данные, list, on, y, dbv, skip} */
 var EYE_KEEP = ['role','adm','ro','email','uid','iid','view','ui','form','draft','dirty','pendingDel','dormant'];
 var EYE_ROLE = {trainer:'Тренер', sv:'СВ', ruk:'Рук', view:'Наблюдатель', intern:'Стажёр'};
@@ -9549,9 +9553,9 @@ function eyeBar(){ var el = document.getElementById('eye-bar'); document.body.cl
     (lk && !EYE.skip ? '<button type="button" data-act="eye-skip">Показать кабинет</button>' : '')+'<button type="button" data-act="eye-open">Сменить</button><button type="button" class="on" data-act="eye-off">Вернуться</button>';
   if(el._h!==h){ el._h = h; el.innerHTML = h; } }
 /* данные поменялись целиком: разложить их заново и слушать то, что положено этой роли */
-function eyeSwap(){ VA = {}; S.mtAck = false; MRC = {}; toast.undo = null; LST.forEach(function(l){ l.fire(); }); applyDir(); startRealtime(); render(); }
+function eyeSwap(){ EYE_N++; VA = {}; S.mtAck = false; MRC = {}; toast.undo = null; LST.forEach(function(l){ l.fire(); }); applyDir(); startRealtime(); render(); }
 function eyeOn(id){ if(!EYE && !tmAdmin()) return;
-  if(!EYE && ['busy','nrBusy','tmXBusy','gDelBusy','splitBusy','mtBusy'].some(function(k){ return S.ui[k]; })){ S.ui.eyeL = false; toast('Дождитесь, пока сохранятся изменения'); return; } /* сохранение идёт по шагам: под чужими глазами оставшиеся шаги не прошли бы */
+  if(!EYE && (WR_N || MT_P || S.ui.uploading || (S.ui.imp && /^(running|reading)$/.test(S.ui.imp.status)) || ['busy','nrBusy','tmXBusy','gDelBusy','splitBusy','mtBusy'].some(function(k){ return S.ui[k]; }))){ S.ui.eyeL = false; toast('Дождитесь, пока сохранятся изменения'); return; } /* сохранение идёт по шагам: под чужими глазами оставшиеся шаги не прошли бы */
   if(!EYE && Object.keys(S.dirty).some(function(k){ return S.dirty[k]; })){ S.ui.eyeL = false; toast('Сначала сохраните или отмените изменения в настройке'); return; }
   var old = EYE, L = old ? old.list : eyeList(), w = L.filter(function(x){ return x.id===id; })[0]; if(!w){ toast('У этого человека нет входа на сайт'); return; }
   var on = old ? old.on : onWho(), y = old ? old.y : window.pageYOffset, dbv = old ? old.dbv : DB_V, md = old ? old.md : tmMode()==='intern' ? 'intern' : 'team', dp = old ? old.dp : tmDept();
