@@ -1344,7 +1344,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-31a1';
+var BUILD = '2026-12-31a2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -8750,9 +8750,11 @@ function plHas(d, mon, act){ var h = plHeld(d, mon), o = Object.assign({}, h.nx)
 var PL_STK = 240;
 function plStuck(d, mon){ var o = {}, W = [tmAdd(mon, -14), tmAdd(mon, -7)], st = (TM.imp['mbstat-'+d]||{}).wk||{};
   if(!W.every(function(w){ var at = (st[w]||{}).cur; return at && plStartPeriod(w)[0].slice(0, 7)===tmAdd(new Date(at+5*3600000).toISOString().slice(0, 10), -1).slice(0, 7); })) return o;
-  var R = W.map(function(w){ return tmWeekRows(d, w); }), H = null, num = function(v){ return v!=null && v!=='' && !isNaN(v); };
-  Object.keys(R[1]).forEach(function(e){ var a = R[0][e], b = R[1][e]; if(!a || !a.resp || !b.resp || (TM.emp[e]||{}).status==='Уволен' || plDone(b) || !num(a.start) || !num(a.cur) || !num(b.start) || !num(b.cur) || +a.cur>+a.start || +b.cur>+b.start) return;
-    H = H || W.map(function(w){ return plHeld(d, w).m; }); if((H[0][e]||0)<PL_STK || (H[1][e]||0)<PL_STK) return; o[e] = {h:[H[0][e], H[1][e]], from:+a.start, to:+b.cur, resp:b.resp}; }); return o; }
+  var R = W.map(function(w){ return tmWeekRows(d, w); }), C = tmWeekRows(d, mon), H = null, num = function(v){ return v!=null && v!=='' && !isNaN(v); };
+  Object.keys(R[1]).forEach(function(e){ var a = R[0][e], b = R[1][e], c = C[e];
+    /* на самой неделе уже растёт, сделал план, сменил учётку или остался без ответственного — подсказка устарела; старт 0 — новая учётка, сравнивать не с чем */
+    if(c && (!c.resp || plDone(c) || !num(c.start) || (num(c.cur) && +c.cur>+c.start)) || !(a && +a.start>0 && +b.start>0)) return; if(!a || !a.resp || !b.resp || (TM.emp[e]||{}).status==='Уволен' || plDone(b) || !num(a.start) || !num(a.cur) || !num(b.start) || !num(b.cur) || +a.cur>+a.start || +b.cur>+b.start) return;
+    H = H || W.map(function(w){ return plHeld(d, w).m; }); if((H[0][e]||0)<PL_STK || (H[1][e]||0)<PL_STK) return; o[e] = {h:[H[0][e], H[1][e]], from:+a.start, to:+b.cur, resp:(c||b).resp}; }); return o; }
 /* занятость ответственного на день: смена, обед, брифы, практика (часы) */
 function plRespDay(d, mon, p, dt){ var sh = plRespShift(p, dt); if(!sh || sh.off) return null; var c = plRespCfg(p) || {};
   var start = sh.from + (p.role==='trainer' ? 0 : PL_SV_OFF); var busy = sh.busy.map(function(r){ return [r[0], r[1], 'обед']; }).concat(plBriefs(d, dt, plProj(p.projects)));
@@ -8896,12 +8898,15 @@ function plBuild(d, mon, abs, fromDt){ var absOn = function(who, id, dt){ return
     Object.keys(grp).forEach(function(k){ var g = grp[k].slice().sort(function(a, b){ return tmMin(a.from) - tmMin(b.from); }); var resp = g[0].resp, dt = g[0].date;
       var ents = [], by = {}; g.forEach(function(s){ var en = by[s.emp]; if(en && en.n < 3){ en.n++; en.extra.push(s); return; } if(en) return; en = by[s.emp] = {s:s, n:1, extra:[]}; ents.push(en); });
       if(!ents.some(function(en){ return en.n > 1; })) return; var r = RD[resp] && RD[resp][dt]; if(!r) return;
-      var put = [], res = []; var fit = ents.every(function(en){ var len = en.n * L; var e = (ED[en.s.emp] && ED[en.s.emp][dt]) || plEmpDay(d, en.s.emp, dt); if(!e) return false;
+      var put = [], res = []; var seq = function(E){ put = []; res = []; return E.every(function(en){ var len = en.n * L; var e = (ED[en.s.emp] && ED[en.s.emp][dt]) || plEmpDay(d, en.s.emp, dt); if(!e) return false;
         var oth = slots.filter(function(o){ return !o.cancel && o.emp===en.s.emp && o.date===dt && o.resp!==resp; }).map(function(o){ var a = tmMin(o.from); return [a, a + plLen(o, L)]; });
         for(var t = Math.max(r.start, e.from); t + len <= Math.min(r.to, e.to); t += 5){ var b = t + len;
           if(r.busy.some(function(x){ return plOver(t, b, x[0], x[1]); }) || e.busy.some(function(x){ return plOver(t, b, x[0], x[1]); })) continue;
           if(put.concat(oth).some(function(x){ return plOver(t - PL_GAP, b + PL_GAP, x[0], x[1]); })) continue; if(!plWinOk(r.win, put.concat([[t, b]]))) continue;
-          put.push([t, b]); res.push({en:en, t:t, b:b}); return true; } return false; });
+          put.push([t, b]); res.push({en:en, t:t, b:b}); return true; } return false; }); };
+      /* по порядку не легло — пробуем другой порядок встреч (31.12): длинный блок часто встаёт только до обеда или только после */
+      var mix = function(L0, R0){ return R0.length ? R0.some(function(x, i){ return mix(L0.concat([x]), R0.slice(0, i).concat(R0.slice(i+1))); }) : seq(L0); };
+      var fit = seq(ents) || (ents.length < 6 && mix([], ents));
       if(!fit){ ents.filter(function(en){ return en.n > 1; }).forEach(function(en){ nomerge.push({resp:resp, date:dt, emp:en.s.emp, n:en.n}); }); return; }
       res.forEach(function(x){ var s = x.en.s; s.from = tmHm(x.t); s.to = tmHm(x.b % 1440);
         if(x.en.n > 1){ s.rep = false; s.blk = x.en.n; s.note = (s.note ? s.note+'; ' : '')+'повтор — одним блоком '+x.en.n+' ч'; x.en.extra.forEach(function(o){ o.drop = true; }); } }); });
