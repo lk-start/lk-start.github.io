@@ -1344,7 +1344,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-31a3';
+var BUILD = '2026-12-31a4';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -8740,9 +8740,9 @@ function plLags(rows, L, stk){ var g = {}, u = {}, o = {}, av = function(a){ ret
 /* чья очередь: меньше число — раньше. Часы делятся пропорционально отставанию: у кого оно вдвое больше, у того и часов вдвое больше */
 function plTurn(h, lag){ return (h+0.5)/lag; }
 /* проведённые 2С недели: запись в журнале или занятие в Плутосе (как во вкладке «План 2С»). m — минуты по людям; nx — у кого 2С ещё впереди; wt — прошла сегодня или вчера, а Плутос с тех пор не загружали: запись вносят вечером;
-   lost — встречи, где с этим человеком не работали; sw — из них те, где вместо него провели с другим (в журнале это видно) */
+   lost — встречи, где с этим человеком не работали; sw — из них те, где в журнале стоит другой сотрудник (кто именно) */
 function plHeld(d, mon){ var gp = tm2cGap(d, mon), t = tmToday(), o = {m:{}, nx:{}, wt:{}, lost:{}, sw:{}}, add = function(e, n){ o.m[e] = (o.m[e]||0)+n; }, y = ysDay(t), yw = !!y && dbAt(mon)<Date.parse(tmAdd(y, 1)+'T00:00:00+05:00');
-  gp.slots.forEach(function(s){ var q = tgSt(s, gp), c = q==='ok' ? TM.c2[gp.done[s.id]] : null; if(c && c.emp && c.emp!==s.emp){ add(c.emp, plLen(s)); o.lost[s.id] = o.sw[s.id] = 1; } else if(q==='ok' || q==='pl') add(s.emp, plLen(s)); else if(q==='ah') o.nx[s.emp] = 1; else if(s.date===t || (yw && s.date===y)) o.wt[s.emp] = 1; else o.lost[s.id] = 1; });
+  gp.slots.forEach(function(s){ var q = tgSt(s, gp), c = q==='ok' ? TM.c2[gp.done[s.id]] : null; if(c && c.emp && c.emp!==s.emp){ add(c.emp, plLen(s)); o.lost[s.id] = 1; o.sw[s.id] = c.emp; } else if(q==='ok' || q==='pl') add(s.emp, plLen(s)); else if(q==='ah') o.nx[s.emp] = 1; else if(s.date===t || (yw && s.date===y)) o.wt[s.emp] = 1; else o.lost[s.id] = 1; });
   gp.jr.forEach(function(c){ if(!gp.used[c.id] && c.emp) add(c.emp, tmMain().slot || 60); }); return o; }
 /* с кем на этой неделе 2С уже была или ещё стоит впереди; act — встречи черновика, если план ещё не утверждён */
 function plHas(d, mon, act){ var h = plHeld(d, mon), o = Object.assign({}, h.nx, h.wt), t = tmToday(); Object.keys(h.m).forEach(function(e){ o[e] = 1; }); (act||[]).forEach(function(s){ if(s.date>=t) o[s.emp] = 1; }); return o; }
@@ -9203,7 +9203,7 @@ function cvData(d){ var t = tmToday(), mon = tmMon(t), w = tmWk(d, mon) || {}, r
     var my = all.filter(function(s){ return s.emp===e; }), last = my.filter(function(s){ return !s.cancel && s.date<t; }).sort(function(a, b){ return a.date<b.date ? 1 : -1; })[0];
     /* день, на который встречу сняли (не вышел, попросили), и отсутствие любого из двоих не предлагаем */
     var D = W5.filter(function(x, i){ return x>t && offOf(p).indexOf(i)<0 && !plAbsOf(dr, {date:x, emp:e, resp:r.resp}) && !my.some(function(s){ return s.date===x && s.cancel && !/^План выполнен/.test(s.note||''); }); });
-    L.push({e:e, resp:r.resp, pct:r.cur!=null && r.cur!=='' ? +r.cur : r.start!=null && r.start!=='' ? +r.start : null, why:last ? (h.sw[last.id] ? 'в '+tmDayT(last.date)+' провели с другим' : 'стояла в '+tmDayT(last.date)+', записи нет') : my.length ? 'встречу сняли' : 'в плане не было', D:D}); });
+    L.push({e:e, resp:r.resp, pct:r.cur!=null && r.cur!=='' ? +r.cur : r.start!=null && r.start!=='' ? +r.start : null, why:last ? (h.sw[last.id] ? tmDayT(last.date)+' в журнале другой: '+tmEName(h.sw[last.id]) : 'стояла '+tmDayT(last.date)+', записи нет') : my.length ? 'встречу сняли' : 'в плане не было', D:D}); });
   if(!L.length) return null; var lg = plLags(rows, L.map(function(x){ return {emp:x.e, resp:x.resp}; }));
   L.sort(function(a, b){ return lg[b.e]-lg[a.e] || (a.e<b.e ? -1 : 1); }); return {d:d, mon:mon, rows:rows, L:L, room:room, why0:why0, act:all.filter(function(s){ return !s.cancel; })}; }
 /* ближайшее свободное время обоих в каждый из оставшихся дней; встречи раскладываем по очереди, чтобы двое не встали на одно время. Выбор администратора — S.ui.cv */
