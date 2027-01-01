@@ -174,6 +174,7 @@ button.rtd:hover{border-color:var(--accent)}
 .roll-card h1{font-size:var(--t6)}
 .roll-ico{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent-ink);font-size:36px}
 .roll-ico.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.login-card.rg-card{max-width:680px}
 .roll-btn{min-height:64px;font-size:var(--t4);padding:0 40px;border-radius:16px}
 .rollrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--line2)}
 .att{min-width:44px;height:36px;border-radius:10px;border:1px dashed var(--line);background:var(--surface);cursor:pointer;font-weight:700;font-size:var(--t3);color:var(--faint);display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
@@ -479,9 +480,10 @@ html[data-theme=dark] .tone-crm{--tone:#7893B2;--tone-soft:#232A33;--tone-ink:#B
 .progress{height:10px;border-radius:999px;background:var(--line2);overflow:hidden}
 .progress i{display:block;height:100%;background:var(--amber);transition:width .2s}
 .player{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
-.player-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--side);color:var(--side-fg)}
+.player-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:calc(84px + env(safe-area-inset-right,0px));background:var(--side);color:var(--side-fg)}
 .player-bar b{font-size:var(--t3);flex:1 1 200px;min-width:0}
 .player-bar .btn{min-height:40px}
+@media (max-width:700px){.player-bar{padding-right:calc(66px + env(safe-area-inset-right,0px));gap:8px}.player-bar b{flex-basis:100%}.player-bar .btn{order:2}.player-bar .small{order:3;flex:1 1 90px;min-width:0;font-size:var(--t1);line-height:1.25}}
 .player-frame{flex:1;width:100%;border:0;background:#fff;display:block}
 /* 28.12: одна шапка на все разделы — заголовок 24, выбранная вкладка подчёркнута, нажатый переключатель в рамке; чёрная кнопка на экране одна, главная.
    Кнопка без класса в ряду вкладок — «+ Добавить». dbf — «Подробно»: его снимают для руководства, там всё как было */
@@ -1365,7 +1367,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2027-01-02a3';
+var BUILD = '2027-01-02b1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -1881,22 +1883,52 @@ function revAll(iid){ var rv = P(iid).rev || {}; var out = [];
   return out; }
 /* Повтор ошибок назначается на 9:00 МСК через addDays дней (не ночью). */
 function revMorning(addDays){ var m = new Date(Date.now() + 3*3600000); return Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate() + addDays, 6); }
+/* Утро начинается с прошлых ошибок: перед утренним тестом стажёр ещё раз отвечает на вопросы, где ошибся раньше (до RV_MAX, сначала старые), пока не ответит верно на каждый.
+   Ответ засчитывается этому утру (rev[k].g = id темы теста), поэтому обновление страницы не начинает повтор заново. Вопросы самого сегодняшнего теста сюда не попадают.
+   Тренер может пропустить повтор: interns/<id>.gateSkip['rev~'+id темы]. */
+var RV_MAX = 10;
+function revGate(g, iid){ if(!g) return []; var id = g.it.id, m = S.interns[iid||S.iid]; if(m && m.gateSkip && m.gateSkip['rev~'+id]) return [];
+  var a = revAll(iid).filter(function(x){ return x.tid!==g.it.test; }), n = a.filter(function(x){ return x.e.g===id; }).length;
+  return a.filter(function(x){ return !x.e.fixed && x.e.g!==id; }).sort(function(p, q){ return (p.e.at||0)-(q.e.at||0) || p.qi-q.qi; }).slice(0, Math.max(0, RV_MAX-n)); }
+function revGateOn(g){ var r = S.ui.rg; return !!(r && r.it===g.it.id && r.chk) || revGate(g).length>0; } /* разбор последнего ответа ещё на экране */
+/* Два верных ответа на повторе подряд — вопрос исправлен */
+function revMark(x, ok, gid){ var st = ok ? (x.e.st||0)+1 : 0, e = {st:st, due:Date.now()}; if(st>=2){ e.fixed = true; e.fixedAt = Date.now(); } if(ok && gid) e.g = gid; var patch = {rev:{}}; patch.rev[x.k] = e; return saveProgress(patch); }
+function revNext(){ return gateList().some(function(x){ return !gateDone(x.it) && !gateAbsent(x) && !(prof(S.iid).outcome==='passed'); }); } /* впереди есть утренний тест */
+function revFrom(x){ return (test(x.tid)||{}).title || ((allItems().filter(function(i){ return i.test===x.tid; })[0]||{}).title) || ''; }
+function revOpts(q, name, act, sel, chk){ return '<div class="stack" style="gap:8px">'+(q.options||[]).map(function(o, i){ var cls = chk ? (i===q.correct ? ' ok' : (i===sel ? ' bad' : '')) : (sel===i ? ' sel' : ''); return '<label class="q-opt'+cls+'"><input type="radio" name="'+name+'" data-act="'+act+'" data-i="'+i+'"'+(sel===i ? ' checked' : '')+(chk ? ' disabled' : '')+'>'+esc(o)+'</label>'; }).join('')+'</div>'; }
+function revGateScreen(m, g){
+  var b = brand(), L = revGate(g), n = L.length, r = S.ui.rg;
+  if(!r || r.it!==g.it.id) r = S.ui.rg = {it:g.it.id, go:false, ord:[], k:null, pick:null, chk:false};
+  var top = '<div class="brand" style="align-self:stretch"><div class="mark">'+esc(b.name[0]||'С')+'</div><div style="text-align:left"><b>'+esc(b.name)+'</b><small>'+esc(m.name)+'</small></div></div>';
+  if(!r.go) return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-rg"><div class="login-card roll-card">'+top+
+    '<div class="roll-ico" aria-hidden="true">↻</div><h1 id="h-rg">Доброе утро! Сначала повторим ошибки</h1>'+
+    '<p style="margin:0;line-height:1.55">'+n+' '+plural(n,'вопрос','вопроса','вопросов')+', где вы ошиблись в прошлых тестах. Ответьте верно на '+(n===1 ? 'него' : 'каждый')+', и откроется утренний тест. Времени сколько нужно.</p>'+
+    '<button class="btn primary roll-btn" type="button" data-act="rg-go">Повторить ошибки</button>'+
+    '<button class="linkbtn small" type="button" data-act="logout">Выйти из кабинета</button></div></div>';
+  if(!r.chk && !L.some(function(x){ return x.k===r.k; })){ r.ord = L.map(function(x){ return x.k; }); r.k = r.ord[0]; r.pick = null; }
+  var x = revAll().filter(function(y){ return y.k===r.k; })[0]; if(!x){ S.ui.rg = null; return revGateScreen(m, g); }
+  var q = x.q, ok = r.pick===q.correct;
+  return '<div class="login" role="dialog" aria-modal="true" aria-labelledby="h-rg"><div class="login-card rg-card">'+top+
+    '<span class="small muted" style="font-weight:600">Повтор ошибок · '+(n ? 'осталось '+n : 'готово')+' · из теста «'+esc(revFrom(x))+'»</span>'+
+    '<h1 id="h-rg" style="font-size:var(--t4);line-height:1.4">'+esc(q.q)+'</h1>'+revOpts(q, 'rgq', 'rg-pick', r.pick, r.chk)+
+    (r.chk ? '<b role="status" style="color:'+(ok ? 'var(--ok-ink)' : 'var(--danger)')+'">'+(ok ? 'Верно!' : 'Неверно. Правильный ответ: «'+esc((q.options||[])[q.correct]||'')+'». Вопрос вернётся в конце.')+'</b><button class="btn primary" type="button" data-act="rg-next" style="align-self:flex-start">'+(n ? 'Дальше' : 'К утреннему тесту')+'</button>'
+           : '<button class="btn primary" type="button" data-act="rg-check" style="align-self:flex-start"'+(r.pick==null ? ' disabled' : '')+'>Проверить</button>')+'</div></div>';
+}
 function revStats(iid){ var a = revAll(iid); var pend = a.filter(function(x){ return !x.e.fixed; }); var due = pend; /* повтор доступен сразу, без ожидания до утра */
   var next = null;
   return {total:a.length, fixed:a.length-pend.length, pend:pend.length, due:due, next:next}; }
 function revCard(lite){
   if(S.role!=='intern' || S.ui.rev) return ''; var st = revStats(); if(!st.pend) return '';
-  return '<section class="rev" aria-label="Работа над ошибками"><div class="stack" style="gap:2px"><b>Работа над ошибками · необязательно</b><span class="small">'+(st.due.length ? st.due.length+' '+plural(st.due.length,'вопрос','вопроса','вопросов')+', где вы ошиблись в тестах, '+(st.due.length%10===1 && st.due.length%100!==11?'ждёт':'ждут')+' повтора — ответьте ещё раз, чтобы запомнить' : st.pend+' '+plural(st.pend,'вопрос','вопроса','вопросов')+', где вы ошиблись в тестах, '+(st.pend%10===1 && st.pend%100!==11?'вернётся':'вернутся')+' на повтор '+fmtTime(st.next))+'. На сдачу тестов не влияет · исправлено '+st.fixed+' из '+st.total+'</span></div>'+
+  return '<section class="rev" aria-label="Работа над ошибками"><div class="stack" style="gap:2px"><b>Работа над ошибками</b><span class="small">'+st.pend+' '+plural(st.pend,'вопрос','вопроса','вопросов')+', где вы ошиблись в тестах, '+(revNext() ? (st.pend%10===1 && st.pend%100!==11?'вернётся':'вернутся')+' утром перед тестом. Можно повторить уже сейчас' : (st.pend%10===1 && st.pend%100!==11?'ждёт':'ждут')+' повтора — ответьте ещё раз, чтобы запомнить')+' · исправлено '+st.fixed+' из '+st.total+'</span></div>'+
     (st.due.length?'<button class="btn'+(lite ? '' : ' primary')+'" type="button" data-act="rev-start">Повторить</button>':'')+'</section>';
 }
 function revView(){
   var r = S.ui.rev; var x = r.list[r.idx];
   if(!x){ var ok = r.list.filter(function(y){ return r.res[y.k]; }).length;
-    return head('Работа над ошибками','')+'<section class="card" style="align-items:flex-start"><h2>Готово: '+ok+' из '+r.list.length+' верно</h2><p class="muted" style="margin:0">'+(ok===r.list.length?'Отлично — эти вопросы вернутся ещё раз через 2 дня, в 9:00 МСК, для закрепления.':'Вопросы с ошибкой вернутся завтра в 9:00 МСК.')+'</p><button class="btn primary" type="button" data-act="rev-close">Готово</button></section>'; }
+    return head('Работа над ошибками','')+'<section class="card" style="align-items:flex-start"><h2>Готово: '+ok+' из '+r.list.length+' верно</h2><p class="muted" style="margin:0">'+(ok===r.list.length?'Отлично.':'Вопросы с ошибкой можно повторить ещё раз.')+' Вопрос считается исправленным после двух верных ответов подряд.'+'</p><button class="btn primary" type="button" data-act="rev-close">Готово</button></section>'; }
   var q = x.q, sel = r.pick, chk = r.checked;
-  return head('Работа над ошибками', 'Вопрос '+(r.idx+1)+' из '+r.list.length+' · из теста «'+esc((test(x.tid)||{}).title||((allItems().filter(function(i){ return i.test===x.tid; })[0]||{}).title)||'')+'»')+
-    '<section class="card"><h2 style="font-size:var(--t4);line-height:1.4">'+esc(q.q)+'</h2><div class="stack" style="gap:8px">'+
-    (q.options||[]).map(function(o,i){ var cls = chk ? (i===q.correct?' ok':(i===sel?' bad':'')) : (sel===i?' sel':''); return '<label class="q-opt'+cls+'"><input type="radio" name="rq" data-act="rev-pick" data-i="'+i+'"'+(sel===i?' checked':'')+(chk?' disabled':'')+'>'+esc(o)+'</label>'; }).join('')+'</div>'+
+  return head('Работа над ошибками', 'Вопрос '+(r.idx+1)+' из '+r.list.length+' · из теста «'+esc(revFrom(x))+'»')+
+    '<section class="card"><h2 style="font-size:var(--t4);line-height:1.4">'+esc(q.q)+'</h2>'+revOpts(q, 'rq', 'rev-pick', sel, chk)+
     (chk ? '<b style="color:'+(sel===q.correct?'var(--ok-ink)':'var(--danger)')+'">'+(sel===q.correct?'Верно!':'Неверно. Правильный ответ: «'+esc((q.options||[])[q.correct]||'')+'»')+'</b><button class="btn primary" type="button" data-act="rev-next" style="align-self:flex-start">Дальше</button>'
          : '<button class="btn primary" type="button" data-act="rev-check" style="align-self:flex-start"'+(sel==null?' disabled':'')+'>Проверить</button>')+'</section>';
 }
@@ -2137,7 +2169,7 @@ function viewShell(){
     var stt = m.simTest;
     if(S.player && S.player.lock && !(stt && stt.id===S.player.test)) closePlayer();
     var gp = eyeSkip() ? null : gatePending();
-    if(gp && !(S.view==='tests' && S.ui.test && S.ui.test.itemId===gp.it.id)){ if(S.player) closePlayer(); S.ui.modal = null; S.ui.test = null; return gateScreen(m, gp); }
+    if(gp && !(S.view==='tests' && S.ui.test && S.ui.test.itemId===gp.it.id)){ if(S.player) closePlayer(); S.ui.modal = null; S.ui.test = null; return revGateOn(gp) ? revGateScreen(m, gp) : gateScreen(m, gp); }
     if(tabHidden(S.view) || (S.view==='crit' && !critAvail())) S.view = 'home';
     var lv = liveOf(m.groupId);
     var liveTag = lv.active ? '<span class="live-tag">идёт</span>' : null;
@@ -2315,8 +2347,10 @@ function trRing(p, m, st, ms){ var R = 52, C = 2*Math.PI*R, v = Math.max(0, Math
 /* Итог должен попасть на глаза: если верх карточки ушёл за экран, подвигаем страницу к нему */
 function testShow(){ var t = S.ui.test, el = t && t.result && document.getElementById('t-res'); if(!el) return; t.shown = Date.now(); var y = el.getBoundingClientRect().top; if(y<0 || y>window.innerHeight/2) window.scrollTo(0, Math.max(0, y+window.pageYOffset-16));
   var tt = test(t.tid); if(S.role==='intern' && tt && t.result.pct>=tt.pass) confetti(el.querySelector('.tr-g')); }
-/* Таймер теста: секунд на каждый вопрос (по умолчанию 30; 0 — без таймера). */
-function qSec(tt){ var v = tt && tt.qsec; if(v==='' || v==null) return 30; v = Number(v)||0; return v>0 ? Math.max(5, Math.round(v)) : 0; }
+/* Таймер теста: секунд на каждый вопрос (по умолчанию 30; 0 — без таймера). У вопроса может быть своё время (q.qsec) — для расчётов; в тесте без таймера оно не действует. */
+function qSec(tt, i){ var v = tt && tt.qsec; if(v==='' || v==null) v = 30; v = Number(v)||0; if(v<=0) return 0; var q = i==null ? null : (tt.questions||[])[i], o = q ? Number(q.qsec)||0 : 0; return Math.max(5, Math.round(o>0 ? o : v)); }
+/* Самое большое время на вопрос, если у каких-то вопросов оно больше общего; иначе 0 */
+function qSecMax(tt){ var b = qSec(tt), m = 0; if(b) (tt.questions||[]).forEach(function(q, i){ var s = qSec(tt, i); if(s>b && s>m) m = s; }); return m; }
 /* Подсчёт и сохранение попытки — общий для «Завершить», конца времени и незаконченной попытки. */
 function testFinalize(tid, itemId, answers, abandoned){
   var tt = test(tid); if(!tt) return null; var right=0, wrong=[];
@@ -2361,9 +2395,9 @@ function fixStaleRuns(){
 setInterval(function(){
   var t = S.ui.test; if(!t || !t.started || t.result || !t.qAt || S.dormant) return;
   if(!runAlive(t)){ S.ui.test = null; if(S.view==='tests') render(); return; }
-  var tt = test(t.tid); var sec = qSec(tt); if(!sec) return;
-  var ms = sec*1000, now = Date.now(), moved = false;
-  while(S.ui.test===t && !t.result && now >= t.qAt + ms){ moved = true; testAdvance(t.qAt + ms); }
+  var tt = test(t.tid); if(!qSec(tt)) return;
+  var ms = qSec(tt, t.idx)*1000, now = Date.now(), moved = false;
+  while(S.ui.test===t && !t.result && now >= t.qAt + ms){ moved = true; testAdvance(t.qAt + ms); ms = qSec(tt, t.idx)*1000; }
   if(moved){ if(S.view==='tests'){ render(); testShow(); } return; }
   var left = t.qAt + ms - now, el = document.getElementById('tq-left'), bar = document.getElementById('tq-tbar');
   if(el) el.textContent = Math.ceil(left/1000);
@@ -2387,9 +2421,9 @@ function testPanel(t){
   }
   if(!t.started){
     return '<section class="card" style="flex:999 1 440px;min-width:0"><span class="lbl">Тест</span><h2>'+esc(tt.title)+'</h2>'+
-      '<p style="margin:0" class="muted">'+tt.questions.length+' вопросов · проходной балл '+tt.pass+'% · '+(unl ? (nAtt ? 'попыток: '+nAtt : 'попытки без ограничений') : 'попыток осталось '+Math.max(0,attemptsLeft))+'</p>'+
+      '<p style="margin:0" class="muted">'+tt.questions.length+' '+plural(tt.questions.length,'вопрос','вопроса','вопросов')+' · проходной балл '+tt.pass+'% · '+(unl ? (nAtt ? 'попыток: '+nAtt : 'попытки без ограничений') : 'попыток осталось '+Math.max(0,attemptsLeft))+'</p>'+
       (mustPass ? '<p class="err" style="margin:0">Тест не сдан — обязательно пройдите его ещё раз'+(unl ? ', попытки без ограничений' : '')+'.</p>' : '')+
-      (qSec(tt) ? '<p style="margin:0" class="small">⏱ На каждый вопрос — <b>'+qSec(tt)+' секунд</b>. Время вышло — тест сам переходит к следующему вопросу, вопрос без ответа считается ошибкой. Вернуться к прошлому вопросу нельзя.</p>' : '')+
+      (qSec(tt) ? '<p style="margin:0" class="small">⏱ На каждый вопрос — <b>'+qSec(tt)+' секунд</b>'+(qSecMax(tt) ? ', на вопрос с расчётом — <b>'+qSecMax(tt)+' секунд</b>' : '')+'. Время вышло — тест сам переходит к следующему вопросу, вопрос без ответа считается ошибкой. Вернуться к прошлому вопросу нельзя.</p>' : '')+
       '<p style="margin:0" class="small muted">Если закрыть или обновить страницу посреди теста, попытка засчитается с теми ответами, что вы успели дать.</p>'+
       (rec ? '<p style="margin:0">Ваш лучший результат: <b class="num">'+rec.best+'%</b>'+(rec.passed?' — тест сдан.':'.')+'</p>' : '')+
       (attemptsLeft>0 ? '<button class="btn primary" style="align-self:flex-start" type="button" data-act="test-start">Начать тест</button>' : '<p class="err" style="margin:0">Попытки закончились. Обратитесь к тренеру.</p>')+
@@ -2400,7 +2434,7 @@ function testPanel(t){
   }
   var q = tt.questions[t.idx]; var sel = t.answers[t.idx];
   var bar = tt.questions.map(function(_,i){ return '<span class="'+(i<t.idx?'done':(i===t.idx?'cur':''))+'"></span>'; }).join('');
-  var sec = qSec(tt), left = sec ? Math.max(0, (t.qAt||Date.now()) + sec*1000 - Date.now()) : 0;
+  var sec = qSec(tt, t.idx), left = sec ? Math.max(0, (t.qAt||Date.now()) + sec*1000 - Date.now()) : 0;
   var timer = sec ? '<div class="row" style="gap:10px;align-items:center"><div class="qtimer'+(left<=10000?' low':'')+'" aria-hidden="true"><span id="tq-tbar" style="width:'+(left/(sec*10))+'%"></span></div>'+
     '<span class="small" style="font-weight:600;min-width:64px;text-align:right">⏱ <span id="tq-left" class="num">'+Math.ceil(left/1000)+'</span> сек</span></div>' : '';
   return '<section class="card" style="flex:999 1 440px;min-width:0" aria-labelledby="h-q">'+
@@ -2781,8 +2815,8 @@ function gateCard(gid){
   var it = cur.it; var tt = test(it.test) || {};
   var list = internsOf(gid).filter(function(i){ return !i.suspended; });
   var rowsHtml = list.map(function(i){ var r = P(i.id).tests && P(i.id).tests[it.test]; var sk = i.gateSkip && i.gateSkip[it.id];
-    var pe = gatePending(i.id);
-    var st = (pe && pe.it.id!==it.id) ? '<span class="small muted">сначала сдаёт «'+esc(pe.it.title||'')+'» (день '+(pe.day+1)+')</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(pe.it.id)+'" data-on="1">Пропустить тот тест</button>' :
+    var pe = gatePending(i.id), rg = revGate(pe, i.id).length;
+    var st = rg ? '<span class="small muted">повторяет прошлые ошибки: осталось '+rg+'</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="rev~'+esc(pe.it.id)+'" data-on="1">Пропустить повтор</button>' : (pe && pe.it.id!==it.id) ? '<span class="small muted">сначала сдаёт «'+esc(pe.it.title||'')+'» (день '+(pe.day+1)+')</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(pe.it.id)+'" data-on="1">Пропустить тот тест</button>' :
       (!gateTried(r) && gateAbsent(cur, i.id)) ? '<span class="small muted">пропустил(а) '+cur.day+'-й день — тест не обязателен</span>' : gateTried(r) ? '<span class="chip '+(r.passed?'ok':'bad')+'">'+r.last+'%'+(r.passed?'':' · ниже '+(tt.pass||0)+'%')+'</span>' : (sk ? '<span class="chip">пропущен тренером</span> <button class="linkbtn small" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="0">Вернуть</button>' : '<span class="small muted">'+(r && r.abd ? 'бросил тест, проходит заново' : 'ещё не сдал')+'</span> <button class="btn sm" type="button" data-act="gate-skip" data-id="'+esc(i.id)+'" data-it="'+esc(it.id)+'" data-on="1">Пропустить тест</button>');
     return '<div class="rollrow"><b>'+esc(i.name)+'</b><span class="row" style="gap:8px">'+st+'</span></div>'; }).join('');
   var done = list.filter(function(i){ return gateDone(it, i.id) || gateAbsent(cur, i.id); }).length;
@@ -2792,7 +2826,7 @@ function gateCard(gid){
   return '<section class="card" aria-labelledby="h-gt"><div class="row between"><div class="stack" style="gap:4px"><h2 id="h-gt">Утренний тест · '+esc(it.title||tt.title||'')+'</h2><span class="small muted">День '+(cur.day+1)+' · '+esc(sum)+'</span></div><span class="num" style="font-family:var(--f-display);font-size:var(--t5)">'+done+' / '+list.length+'</span></div>'+
     '<div class="meter"><i style="width:'+(list.length?Math.round(done/list.length*100):0)+'%"></i></div>'+
     (list.length ? '<button class="linkbtn" type="button" style="align-self:flex-start" data-act="ed-open" data-id="gt:'+esc(gid)+'" aria-expanded="'+op+'">'+(op?'Скрыть список ▴':'Показать по стажёрам ▾')+'</button>'+
-      (op ? '<p class="small muted" style="margin:0">Пока стажёр не пройдёт тест до конца, остальной кабинет у него закрыт. «Пропустить тест» открывает кабинет без теста.</p><div>'+rowsHtml+'</div>' : '') : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
+      (op ? '<p class="small muted" style="margin:0">Сначала стажёр повторяет прошлые ошибки, потом проходит тест. Пока не закончит, остальной кабинет у него закрыт. «Пропустить» снимает только этот шаг.</p><div>'+rowsHtml+'</div>' : '') : '<p class="muted" style="margin:0">В группе нет активных стажёров.</p>')+'</section>';
 }
 /* Сообщение по последней завершённой сегодня перекличке — для Rocket.Chat, чтобы HR искали отсутствующих.
    Утренний отчёт отправляется из «Отчёты и доступы», здесь — только «после перерыва». */
@@ -3470,20 +3504,20 @@ function rIntern(gid){
   /* Тренажёры: сколько примеров решено, где ошибки. Данные приходят из тренажёров, которые умеют их передавать. */
   var smI = simItems(sel);
   var simT = smI.length ? '<section class="card"><h2>Тренажёры</h2>'+smI.map(function(i){ var s = simSum(sel, i.id); var dn = isDone(i, sel); var done = ((P(sel).items||{})[i.id])||{};
-      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+(s.n?' · последний пример '+esc(fmtDT(s.last)):'')+'</span></div>'+(dn?'<span class="chip ok">Выполнено'+(done.auto==='sim'?' · цель '+SIM_GOAL+' подряд':(simGoal(i) && done.status!=='done'?' · '+simUnit(i).all.toLowerCase()+' верно':(done.auto==='sim-tar'?' · '+simUnit(i).all.toLowerCase()+' верно':'')))+'</span>':(s.n?'<span class="chip warn">В процессе</span>':'<span class="chip">Не начат</span>'))+'</div>'+
+      var hd = '<div class="row between"><div class="stack" style="gap:2px"><b>'+esc(i.title)+'</b><span class="small muted">День '+(i.dayIdx+1)+(s.n?' · последний пример '+esc(fmtDT(s.last)):'')+'</span></div>'+(dn?'<span class="chip ok">Выполнено'+(done.auto==='sim'?' · цель '+SIM_GOAL+' подряд':(simGoal(i) && done.status!=='done'?simDoneTxt(i):(done.auto==='sim-tar'?simDoneTxt(i):'')))+'</span>':(s.n?'<span class="chip warn">В процессе</span>':'<span class="chip">Не начат</span>'))+'</div>'+
         (simGoal(i) ? (function(){ var lf = simGoalLeft(sel, i); return '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="small muted">'+simUnit(i).lbl+':</span>'+simGoal(i).map(function(t){ var ok = lf.indexOf(t)<0; return '<span class="chip'+(ok?' ok':'')+'">'+(ok?'✓ ':'')+esc(t)+'</span>'; }).join('')+'</div>'; })() : '');
       if(!s.n) return '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)">'+hd+'<p class="small muted" style="margin:0">Результатов пока нет'+(dn?' — тема отмечена вручную':'')+'.</p></div>';
       var cats = Object.keys(s.cats).sort();
       var open = !!S.ui.edOpen['sm:'+i.id]; var wr = s.wrong.slice(-30).reverse();
       return '<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line2)">'+hd+
         '<div class="pfacts"><span>Примеров <b>'+s.n+'</b></span><span>Верно <b>'+s.ok+' ('+Math.round(s.ok/s.n*100)+'%)</b></span><span>Лучшая серия <b>'+s.best+' подряд</b></span><span>Сейчас <b>'+s.run+' подряд</b></span></div>'+
-        '<div class="table-wrap"><table><thead><tr><th>Ситуация · тариф</th><th>Примеров</th><th>Верно</th></tr></thead><tbody>'+cats.map(function(c){ var x = s.cats[c]; var pc = Math.round(x.ok/x.n*100);
+        '<div class="table-wrap"><table><thead><tr><th>Что решал</th><th>Примеров</th><th>Верно</th></tr></thead><tbody>'+cats.map(function(c){ var x = s.cats[c]; var pc = Math.round(x.ok/x.n*100);
           return '<tr><td>'+esc(c)+'</td><td class="num">'+x.n+'</td><td class="num '+(pc>=80?'ok-ink':(pc<50?'bad-ink':''))+'">'+x.ok+' · '+pc+'%</td></tr>'; }).join('')+'</tbody></table></div>'+
         (wr.length ? '<button class="linkbtn small" type="button" style="align-self:flex-start" data-act="ed-open" data-id="sm:'+esc(i.id)+'" aria-expanded="'+open+'">'+(open?'Скрыть ошибки':'Ошибки ('+s.wrong.length+(s.wrong.length>30?', последние 30':'')+')')+'</button>' : '')+
         (open && wr.length ? '<div class="table-wrap"><table><thead><tr><th>Когда</th><th>Пример</th><th>Где ошибся</th></tr></thead><tbody>'+wr.map(function(e){
           var ws = (e.w||[]).map(function(x){ return esc(x.l)+': <span class="bad-ink">'+esc(x.a||'—')+'</span> → верно '+esc(x.r); }).join('<br>');
           return '<tr><td class="small" style="white-space:nowrap">'+esc(fmtDT(e.at))+'</td><td><span class="small muted">'+esc(e.cat||'')+'</span>'+(e.q?'<br>'+esc(e.q):'')+'</td><td class="small">'+(ws || (e.sh?'смотрел решение до проверки':'—'))+(ws && e.sh?'<br><span class="muted">смотрел решение до проверки</span>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>' : '')+
-        '</div>'; }).join('')+'<span class="small muted">«Посчитай займ» отмечается выполненным сам, когда стажёр верно и без подсказки решает хотя бы один пример по каждому тарифу: Голд, Платиновый, Премиальный. За выполненный тренажёр +1 балл.</span></section>' : '';
+        '</div>'; }).join('')+'<span class="small muted">Тренажёр отмечается выполненным сам, когда стажёр достиг цели. За выполненный тренажёр +1 балл.</span></section>' : '';
   S.ui.rsel = sel;
   return pick+info+'<div class="cols"><div class="wide stack" style="gap:20px">'+finCard(sel)+daysT+tests+simT+revT+svs+'</div><div class="narrow stack" style="gap:20px">'+profCard+ptsCard(sel)+side+phCard(sel)+'</div></div>';
 }
@@ -3881,7 +3915,8 @@ function stTests(){
       '<label class="field">Источник / комментарий — видит только тренер'+inp('tq-'+cur+'-'+i+'-s','tests',p+'.src','например, Слайд 12')+'</label></div>' :
       '<div class="ed-more ed-q"><label class="field">Варианты ответа — каждый с новой строки'+area('tq-'+cur+'-'+i+'-o','tests',p+'.options','lines','Вариант 1\nВариант 2\nВариант 3',4).replace('<textarea ','<textarea data-rerender="1" ')+'</label>'+
       '<label class="field">Правильный ответ'+(opts.length ? sel('tq-'+cur+'-'+i+'-c','tests',p+'.correct',opts) : '<span class="small muted">Сначала впишите варианты</span>')+'</label>'+
-      '<label class="field">Источник / комментарий — видит только тренер'+inp('tq-'+cur+'-'+i+'-s','tests',p+'.src','например, Слайд 12')+'</label></div>';
+      '<label class="field">Источник / комментарий — видит только тренер'+inp('tq-'+cur+'-'+i+'-s','tests',p+'.src','например, Слайд 12')+'</label>'+
+      '<label class="field">Своё время на вопрос, секунд<input id="tq-'+cur+'-'+i+'-sec" class="input" type="number" min="0" max="600" placeholder="как у теста"'+bind('tests',p+'.qsec',' data-fmt="num"')+' value="'+esc(Number(q.qsec)>0 ? q.qsec : '')+'"></label></div>';
     return '<div class="ed"><div class="ed-row"><span class="n num">'+(i+1)+'</span><span class="t">'+inp('tq-'+cur+'-'+i+'-q','tests',p+'.q','Текст вопроса')+'</span>'+
       '<span class="acts">'+(conf ? '<button class="btn sm danger" type="button" data-act="q-del-yes" data-i="'+i+'">Удалить</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' :
         '<button class="iconbtn" type="button" data-act="q-mv" data-i="'+i+'" data-dir="-1" aria-label="Выше"'+(i===0?' disabled':'')+'>↑</button><button class="iconbtn" type="button" data-act="q-mv" data-i="'+i+'" data-dir="1" aria-label="Ниже"'+(i===t.questions.length-1?' disabled':'')+'>↓</button><button class="iconbtn danger" type="button" data-act="confirm" data-c="q:'+esc(cur)+':'+i+'" aria-label="Удалить вопрос">✕</button>')+'</span></div>'+more+'</div>';
@@ -4236,7 +4271,7 @@ function cleanDraft(k, d){
   if(k==='program'){ d.days.forEach(function(day){ (day.items||[]).forEach(function(it){ ['deck','test','sim','article','desc','survey'].forEach(function(x){ if(it[x]==='' ) delete it[x]; }); if(!it.slide) delete it.slide; if(!it.slideTo || !it.slide || it.slideTo<=it.slide) delete it.slideTo; if(!it.tone) delete it.tone; if(it.url==='' && !it.material) delete it.url; }); }); }
   if(k==='decks'){ Object.keys(d.decks).forEach(function(id){ (d.decks[id].slides||[]).forEach(function(s){ s.points = (s.points||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); }); }); }
   if(k==='tests'){ Object.keys(d.tests).forEach(function(id){ var t = d.tests[id]; t.pass = Number(t.pass==null||t.pass===''?80:t.pass); t.attempts = (t.attempts==null||t.attempts==='') ? 3 : Math.max(0, Math.round(Number(t.attempts))||0); /* 0 — без ограничений */ if(t.oral){ t.oral = true; delete t.qn; t.questions = (t.questions||[]).map(function(q){ var o = {q:String(q.q||'').trim(), answer:String(q.answer!=null ? q.answer : ((q.options||[])[q.correct]||'')).trim()}; if(q.src && String(q.src).trim()) o.src = String(q.src).trim(); return o; }).filter(function(q){ return q.q && q.answer; }); return; } delete t.oral; delete t.qn;
-      t.questions = (t.questions||[]).map(function(q){ var opts =(q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); var o = {q:String(q.q||'').trim(), options:opts, correct:Math.min(Math.max(0, Number(q.correct)||0), Math.max(0, opts.length-1))}; if(q.src && String(q.src).trim()) o.src = String(q.src).trim(); return o; }).filter(function(q){ return q.q && q.options.length >= 2; }); }); }
+      t.questions = (t.questions||[]).map(function(q){ var opts =(q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); var o = {q:String(q.q||'').trim(), options:opts, correct:Math.min(Math.max(0, Number(q.correct)||0), Math.max(0, opts.length-1))}; if(Number(q.qsec)>0) o.qsec = Math.min(600, Math.max(5, Math.round(Number(q.qsec)))); if(q.src && String(q.src).trim()) o.src = String(q.src).trim(); return o; }).filter(function(q){ return q.q && q.options.length >= 2; }); }); }
   if(k==='surveys'){ Object.keys(d.surveys).forEach(function(id){ var v = d.surveys[id]; v.title = String(v.title||'').trim() || 'Опрос'; v.desc = String(v.desc||'').trim(); v.anonymous = v.anonymous !== false; v.anonOpt = !v.anonymous && !!v.anonOpt; v.always = !!v.always;
     v.questions = (v.questions||[]).map(function(q){ var o = {id:q.id||uid('q'), type:SV_TYPES[q.type]?q.type:'rating', q:String(q.q||'').trim(), required:!!q.required}; if(o.type==='choice'||o.type==='multi') o.options = (q.options||[]).map(function(x){ return String(x).trim(); }).filter(Boolean); return o; })
       .filter(function(q){ return q.q && ((q.type!=='choice' && q.type!=='multi') || q.options.length>=2); }); }); }
@@ -4345,11 +4380,12 @@ function openPlayer(simId, itemId){
   S.player = {simId:simId, itemId:itemId};
   var it = itemId ? itemById(itemId) : null;
   playerEl.innerHTML = '<div class="player" role="dialog" aria-modal="true" aria-label="Тренажёр: '+esc(sim.title)+'"><div class="player-bar"><b>'+esc(sim.title)+'</b>'+
-    (it && S.role==='intern' ? (isDone(it) ? '' : '<span class="chip" style="background:var(--amber);color:#16171B">+1 балл за цель</span>')+'<span class="small" style="opacity:.8">Результаты примеров видит тренер</span><span id="pl-done-slot">'+(isDone(it)?'<span class="chip ok">Выполнено</span>':simGoal(it)?simLeftChip(simGoalLeft(null, it)):'<button class="btn amber" type="button" data-act="pl-done">Отметить выполненным</button>')+'</span>' : '')+
+    (it && S.role==='intern' ? (isDone(it) ? '' : '<span class="chip" style="background:var(--amber);color:#16171B">+1 балл за цель</span>')+'<span class="small" style="opacity:.8">Результаты примеров видит тренер</span><span id="pl-done-slot">'+(isDone(it)?'<span class="chip ok">Выполнено</span>':simGoal(it)?simLeftChip(simGoalLeft(null, it), it):'<button class="btn amber" type="button" data-act="pl-done">Отметить выполненным</button>')+'</span>' : '')+
     '<button class="btn" type="button" data-act="pl-close">Закрыть тренажёр</button></div><iframe class="player-frame" title="'+esc(sim.title)+'"></iframe></div>';
   var plFr = playerEl.querySelector('iframe');
   /* Тренажёру с разделением на Софт/БП сообщаем подгруппу темы, чтобы он сразу открыл нужное направление */
-  if(it && it.track) plFr.onload = function(){ try{ plFr.contentWindow.postMessage({lkInit:1, dir:it.track}, '*'); }catch(e){} };
+  /* …и какие части цели уже засчитаны раньше, чтобы тренажёр отметил их галочками */
+  if(it && (it.track || simGoal(it))) plFr.onload = function(){ var need = S.role==='intern' ? simGoal(it)||[] : [], left = need.length ? simGoalLeft(null, it) : []; try{ plFr.contentWindow.postMessage({lkInit:1, dir:it.track, got:need.filter(function(t){ return left.indexOf(t)<0; })}, '*'); }catch(e){} };
   plFr.srcdoc = sim.html;
   document.body.style.overflow = 'hidden';
 }
@@ -4358,17 +4394,23 @@ var SIM_LOG_MAX = 200, SIM_GOAL = 5;
 /* Цель «Посчитай займ»: хотя бы один пример по каждому тарифу решён верно и без подсказки. Тариф берём из категории примера «В срок · Голд». */
 var SIM_GOALS = {'calc-zaim': ['Голд', 'Платиновый', 'Премиальный'],
   /* «Лояльные условия»: у Софт и у БП свой набор заданий; направление берём из подгруппы темы (it.track). Задание — из категории примера «Софт · Скидка». */
-  'loyal': function(it){ return it.track==='bp' ? ['Скидка', 'Перекредитация'] : ['Что предложить', 'Скидка', 'Перекредитация', 'ФК', 'РР']; }};
-var SIM_UNITS = {'calc-zaim': {each:'каждый тариф', all:'Все тарифы', lbl:'Тарифы'}, 'loyal': {each:'каждое задание', all:'Все задания', lbl:'Задания'}};
+  'loyal': function(it){ return it.track==='bp' ? ['Скидка', 'Перекредитация'] : ['Что предложить', 'Скидка', 'Перекредитация', 'ФК', 'РР']; },
+  /* «Звонок Софт» присылает итог каждого звонка («Звонок · 3-й день»), карточки и вопросы — итог раунда («Раунд · раунд из 12 карточек») */
+  'zvonok-soft': ['3-й день', '6-й день', '12-й день', '17-й день', 'Обещание нарушено'],
+  'simmxd9eh3xvxvv': ['раунд из 12 карточек'], 'simmxd9s1iveuo1': ['раунд из 10 вопросов']};
+var SIM_UNITS = {'calc-zaim': {each:'каждый тариф', all:'Все тарифы', lbl:'Тарифы'}, 'loyal': {each:'каждое задание', all:'Все задания', lbl:'Задания'},
+  'zvonok-soft': {lbl:'Звонки', left:'Осталось звонков', goal:'провести каждый из 5 звонков не больше чем с двумя ошибками', done:'Все пять звонков проведены'},
+  'simmxd9eh3xvxvv': {lbl:'Цель', goal:'пройти раунд из 12 карточек не больше чем с одной ошибкой', done:'Раунд пройден'},
+  'simmxd9s1iveuo1': {lbl:'Цель', goal:'пройти раунд из 10 вопросов не больше чем с одной ошибкой', done:'Раунд пройден'}};
 function simGoal(it){ var g = it && SIM_GOALS[it.sim]; return typeof g==='function' ? g(it) : g; }
 function simUnit(it){ return SIM_UNITS[it.sim] || SIM_UNITS['calc-zaim']; }
+function simDoneTxt(it){ return simUnit(it).done ? '' : ' · '+simUnit(it).all.toLowerCase()+' верно'; }
 function simTariffOf(cat){ var s = String(cat||''), k = s.lastIndexOf(' · '); return k<0 ? s : s.slice(k+3); }
 function simGoalLeft(iid, it, extra){ var need = simGoal(it) || []; var lg = (((P(iid).sims||{})[it.id])||{}).log || {}; var got = {};
   Object.keys(lg).map(function(k){ return lg[k]; }).concat(extra ? [extra] : []).forEach(function(e){ if(e && e.ok && !e.sh && !e.sk) got[simTariffOf(e.cat)] = 1; });
   return need.filter(function(t){ return !got[t]; }); }
-function simGoalTxt(it){ return simGoal(it) ? 'по одному верному примеру на '+simUnit(it).each : SIM_GOAL+' подряд'; }
 /* Пометка о балле: за достигнутую цель тренажёра стажёр получает +1 балл (ptsSims). Показываем в карточке тренажёра и в шапке плеера. */
-function simGoalLine(it){ return simGoal(it) ? 'решить верно и без подсказки хотя бы один пример на '+simUnit(it).each : 'решить верно '+SIM_GOAL+' примеров подряд'; }
+function simGoalLine(it){ return simUnit(it).goal || (simGoal(it) ? 'решить верно и без подсказки хотя бы один пример на '+simUnit(it).each : 'решить верно '+SIM_GOAL+' примеров подряд'); }
 function simBonus(it, done){ return done ? '<div class="sim-bonus ok">Цель выполнена — +1 балл начислен</div>'
   : '<div class="sim-bonus"><b>+1 балл</b> за выполнение цели: '+esc(simGoalLine(it))+'</div>'; }
 function simCut(s, n){ s = s==null ? '' : String(s); return s.length > n ? s.slice(0, n) : s; }
@@ -4378,15 +4420,15 @@ function simRecord(itemId, d){
   var full = Object.keys(cur).length < SIM_LOG_MAX;
   var e = {at:Date.now(), ok:!!d.ok, cat:simCut(d.cat, 60)};
   if(d.sk) e.sk = true; if(d.sh) e.sh = true;
-  if(full && !e.ok){ e.q = simCut(d.q, 240); e.w = (Array.isArray(d.w) ? d.w : []).slice(0, 8).map(function(x){ return {l:simCut(x && x.l, 60), a:simCut(x && x.a, 20), r:simCut(x && x.r, 20)}; }); }
+  if(full && !e.ok){ e.q = simCut(d.q, 240); e.w = (Array.isArray(d.w) ? d.w : []).slice(0, 8).map(function(x){ return {l:simCut(x && x.l, 60), a:simCut(x && x.a, 200), r:simCut(x && x.r, 200)}; }); }
   var p = {sims:{}}; p.sims[itemId] = {log:{}}; p.sims[itemId].log[e.at.toString(36)+Math.random().toString(36).slice(2,5)] = e;
   var goal = simGoal(it), slot = document.getElementById('pl-done-slot');
   var left = goal ? simGoalLeft(null, it, e) : null;
   if(!isDone(it) && (goal ? !left.length : (e.ok && Number(d.streak) >= SIM_GOAL))){
     p.items = {}; p.items[itemId] = {status:'done', at:e.at, auto:goal ? 'sim-tar' : 'sim'};
     if(slot) slot.innerHTML = '<span class="chip ok">Выполнено</span>';
-    toast(goal ? simUnit(it).all+' решены верно — тема выполнена, +1 балл' : 'Цель тренажёра достигнута — тема отмечена выполненной');
-  } else if(goal && left.length && slot) slot.innerHTML = simLeftChip(left);
+    toast(goal ? (simUnit(it).done || simUnit(it).all+' решены верно')+' — тема выполнена, +1 балл' : 'Цель тренажёра достигнута — тема отмечена выполненной');
+  } else if(goal && left.length && slot) slot.innerHTML = simLeftChip(left, it);
   saveProgress(p);
 }
 window.addEventListener('message', function(ev){
@@ -4402,7 +4444,7 @@ function simSum(iid, itemId){
   l.forEach(function(e){ if(e.ok){ s.ok++; s.run++; if(s.run>s.best) s.best = s.run; } else { s.run = 0; if(!e.sk) s.wrong.push(e); }
     var c = s.cats[e.cat||'—'] = s.cats[e.cat||'—'] || {n:0, ok:0}; c.n++; if(e.ok) c.ok++; });
   return s; }
-function simLeftChip(left){ return '<span class="chip warn">Осталось решить верно: '+esc(left.join(', '))+'</span>'; }
+function simLeftChip(left, it){ var u = it && simUnit(it); return '<span class="chip warn">'+(u && u.left ? u.left+': '+left.length : 'Осталось: '+esc(left.join(', ')))+'</span>'; }
 function simItems(iid){ return allItems(iid).filter(function(i){ return i.type==='sim' && i.sim; }); }
 function closePlayer(){ S.player = null; playerEl.innerHTML = ''; document.body.style.overflow = ''; if(document.fullscreenElement && document.exitFullscreen){ try{ document.exitFullscreen(); }catch(e){} } }
 
@@ -4449,9 +4491,11 @@ var A = {
   'card-note-save': function(el){ var iid = el.dataset.id; var v = String(f('card-note', prof(iid).tnote||'')); saveProfile(iid, {tnote:v, tnoteAt:Date.now()}).then(function(){ toast('Заметка сохранена'); }); },
   'rev-start': function(){ var st = revStats(); if(!st.due.length) return; S.ui.navOpen = false; S.view='tests'; S.ui.test=null; S.ui.rev = {list:st.due.slice(0,10), idx:0, pick:null, checked:false, res:{}}; render(); window.scrollTo(0,0); },
   'rev-pick': function(el){ if(!S.ui.rev || S.ui.rev.checked) return; S.ui.rev.pick = Number(el.dataset.i); render(); },
-  'rev-check': function(){ var r = S.ui.rev; if(!r || r.pick==null) return; var x = r.list[r.idx]; var ok = r.pick===x.q.correct; r.checked = true; r.res[x.k] = ok;
-    var e = x.e, ne; if(ok){ var st = (e.st||0)+1; ne = st>=2 ? {st:st, fixed:true, fixedAt:Date.now()} : {st:st, due:Date.now()}; } else ne = {st:0, due:Date.now()};
-    var patch = {rev:{}}; patch.rev[x.k] = ne; saveProgress(patch); render(); },
+  'rev-check': function(){ var r = S.ui.rev; if(!r || r.pick==null) return; var x = r.list[r.idx]; var ok = r.pick===x.q.correct; r.checked = true; r.res[x.k] = ok; revMark(x, ok); render(); },
+  'rg-go': function(){ var g = gatePending(), L = revGate(g); if(!L.length){ render(); return; } S.ui.rg = {it:g.it.id, go:true, ord:L.map(function(x){ return x.k; }), k:L[0].k, pick:null, chk:false}; render(); window.scrollTo(0,0); },
+  'rg-pick': function(el){ var r = S.ui.rg; if(!r || r.chk) return; r.pick = Number(el.dataset.i); render(); },
+  'rg-check': function(){ var r = S.ui.rg; if(!r || r.chk || r.pick==null) return; var x = revAll().filter(function(y){ return y.k===r.k; })[0]; if(!x){ render(); return; } r.ok = r.pick===x.q.correct; r.chk = true; revMark(x, r.ok, r.it); render(); },
+  'rg-next': function(){ var r = S.ui.rg; if(!r || !r.chk) return; r.ord = r.ord.filter(function(k){ return k!==r.k; }); if(!r.ok) r.ord.push(r.k); r.k = r.ord[0]||null; r.pick = null; r.chk = false; if(!r.ord.length) S.ui.rg = null; render(); window.scrollTo(0,0); },
   'rev-next': function(){ var r = S.ui.rev; if(!r) return; r.idx++; r.pick=null; r.checked=false; render(); window.scrollTo(0,0); },
   'rev-close': function(){ S.ui.rev = null; render(); },
   theme: function(el){ try{ localStorage.setItem('start-lk-theme', el.dataset.t); }catch(e){} themeApply(); render(); },
@@ -4533,7 +4577,7 @@ var A = {
     var fin = {}; fin[it.test] = {marks:mk, at:Date.now()};
     saveProfile(iid, {fin:fin, finQ:c.ans||null, finOk:c.ans?c.ok:null}).then(function(){ render(); }); },
   'gate-skip': function(el){ var iid = el.dataset.id, itId = el.dataset.it; var m = S.interns[iid]; if(!m) return; var gs = {}; gs[itId] = el.dataset.on==='1'; /* false, а не delete: update сливает объекты */
-    S.db.doc('interns/'+iid).update({gateSkip:gs}).then(function(){ toast(el.dataset.on==='1' ? 'Тест пропущен: кабинет у стажёра открыт' : 'Тест снова обязателен'); }, writeErr); },
+    S.db.doc('interns/'+iid).update({gateSkip:gs}).then(function(){ toast(itId.indexOf('rev~')===0 ? 'Повтор пропущен: у стажёра открылся утренний тест' : el.dataset.on==='1' ? 'Тест пропущен: кабинет у стажёра открыт' : 'Тест снова обязателен'); }, writeErr); },
   'test-start': function(){ var t = S.ui.test; if(!t) return; testBegin(t.tid, t.itemId); render(); },
   answer: function(el){ var t = S.ui.test; if(!t || !t.started || t.result) return; t.answers[t.idx] = Number(el.dataset.i);
     var tt = test(t.tid); if(tt){ var p = {runs:{}}; p.runs[t.tid] = {ans: tt.questions.map(function(q,i){ return t.answers[i]==null ? null : t.answers[i]; })}; saveProgress(p); }
