@@ -1344,7 +1344,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2026-12-31b3';
+var BUILD = '2027-01-01a1';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2640,6 +2640,8 @@ function tAccess(){ var h = tAccessMain(), q = requestsBlock(), i = h.indexOf('<
 function moveBtn(i){ var cur = gTrack(i.groupId), to = cur==='bp' ? 'soft' : 'bp'; var dst = gSub(i.groupId, to);
   if(!dst || dst===i.groupId) return '';
   return '<button class="btn sm" type="button" data-act="i-move" data-id="'+esc(i.id)+'" data-g="'+esc(dst)+'" title="Перевести в группу «'+esc((S.groups[dst]||{}).name||'')+'»">В '+esc(trackName(to))+'</button> '; }
+/* делить поток предлагаем, только пока в плане есть темы «Только БП»: с 01.2027 стажировки идут только на Софт */
+function hasSplit(){ return rawDays().some(function(d){ return (d.items||[]).some(function(it){ return it.track==='bp'; }); }); }
 function splitStats(gid){ var out = {}; TRACKS.forEach(function(t){ out[t[0]] = 0; });
   gStream(gid).forEach(function(k){ var t = gTrack(k); out[t] = (out[t]||0) + internsOf(k).filter(function(i){ return !i.suspended && !isRefused(i.id); }).length; }); return out; }
 function streamCard(gid){
@@ -2652,6 +2654,7 @@ function streamCard(gid){
     return '<section class="card" aria-labelledby="h-split"><div class="row between"><h2 id="h-split">Поток «'+esc(rg.name)+'» разделён</h2><span class="small muted num">'+TRACKS.map(function(t){ return esc(t[1])+' — '+(st[t[0]]||0); }).join(' · ')+'</span></div>'+rowsH+
       '<span class="small muted">Перевести стажёра в другой проект можно в любой день — кнопкой «В БП» / «В Софт» в списке стажёров. Прогресс и посещаемость сохраняются. Перекличку, показ и отчёты каждая группа ведёт отдельно.</span></section>';
   }
+  if(!hasSplit()) return '';
   if(S.ui.split!==gid) return '<section class="card" style="padding-block:14px"><div class="row between"><span class="small muted">На 3-й день стажёров, которые идут на БП, можно перевести в отдельную подгруппу со своим тренером. Темы плана с пометкой «Только БП» увидят только они.</span><button class="btn sm" type="button" data-act="split-open">Разделить группу</button></div></section>';
   var list = internsOf(gid).filter(function(i){ return !i.suspended; }); var pick = S.ui.splitSel || {}; var nSel = list.filter(function(i){ return pick[i.id]; }).length;
   return '<section class="card" aria-labelledby="h-split"><h2 id="h-split">Разделить группу: кто идёт на БП</h2>'+
@@ -2713,7 +2716,7 @@ function tAccessMain(){
     (g.archived && S.ui.gDel===gid ? '<div class="card tight" role="alertdialog" aria-labelledby="h-gdel" style="margin-top:12px;border-color:var(--danger)"><b id="h-gdel">Удалить группу «'+esc(g.name)+'» навсегда?</b><span class="small">'+(!g.parent && gKids(gid).length ? 'Подгруппы потока ('+gKids(gid).map(function(k){ return '«'+esc(S.groups[k].name)+'»'; }).join(', ')+') удалятся тоже. ' : '')+(function(){ var n = !g.parent ? streamCount(gid) : list.length; return n?'Вместе с ней удалятся '+n+' '+plural(n,'стажёр','стажёра','стажёров'):''; })()+(list.length||(!g.parent && streamCount(gid))?': логины, прогресс, результаты тестов, а также журнал перекличек группы.':'В группе нет стажёров. Удалится сама группа и её журнал перекличек.')+' Отменить это нельзя.</span><div class="row"><button class="btn danger" type="button" data-act="g-del-yes" data-g="'+esc(gid)+'"'+(S.ui.gDelBusy?' disabled':'')+'>'+(S.ui.gDelBusy?'Удаляю…':'Удалить навсегда')+'</button><button class="btn" type="button" data-act="g-del-no"'+(S.ui.gDelBusy?' disabled':'')+'>Отмена</button></div></div>' : '')+'</section>';
   return head('Стажёры и доступы','', groupPicker(true))+newGroup+nowC+restC+attnCard(gid)+
     '<section class="card" aria-labelledby="h-il"><div class="row between"><h2 id="h-il">Стажёры'+(function(n){ return n || !list.length ? ' · '+n : ''; })(list.filter(function(i){ return !rankOut(i); }).length)+'</h2>'+(list.length ? '<button class="btn" type="button" data-act="ni-open" aria-expanded="'+!!niO+'">'+(niO ? 'Скрыть форму' : '+ Новый стажёр')+'</button>' : '')+'</div>'+(niO ? form : '')+created+table+rOutBtn(gid)+'</section>'+
-    fdc('g-set', 'Настройка группы', (g.trainer ? 'тренер '+esc(g.trainer) : '<span style="color:var(--warn-ink)">тренер не выбран</span>')+' · '+(g.archived ? 'группа в архиве' : (g.parent || gKids(gRoot(gid)).length ? 'поток разделён' : 'деление на подгруппы')+', архив'), trCard+streamCard(gid), g.archived);
+    fdc('g-set', 'Настройка группы', (g.trainer ? 'тренер '+esc(g.trainer) : '<span style="color:var(--warn-ink)">тренер не выбран</span>')+' · '+(g.archived ? 'группа в архиве' : (g.parent || gKids(gRoot(gid)).length ? 'поток разделён, ' : hasSplit() ? 'деление на подгруппы, ' : '')+'архив'), trCard+streamCard(gid), g.archived);
 }
 
 /* ---------- trainer: roll call ---------- */
