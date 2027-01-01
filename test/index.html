@@ -1039,6 +1039,10 @@ html[data-theme=dark] .pdark{border-color:var(--line)}html[data-theme=dark] .pod
 @media (min-width:821px) and (max-width:1560px){.ho-q{grid-template-columns:minmax(0,1fr) 128px;gap:5px 12px;padding:8px 0}.ho-qb{grid-template-columns:minmax(0,1fr) 50px}.ho-q small{text-align:right}.ho-tb.tt thead th,.ho-tb.tt tbody td{padding-left:5px;padding-right:5px}.ho-tb.tt td:first-child{min-width:150px;padding-left:0}.ho-tb.f .ho-w{min-width:104px}
 .db table.db-e td{padding-left:4px;padding-right:4px}.db-b,.db-b em{width:78px}.db-fl .db-2>.db-w .db-t td:last-child b{white-space:normal}.db-up .db-t td:first-child{white-space:nowrap}.db-up .db-bar.db-wd{min-width:24px}.nrt .input.nr-in{width:58px;padding:6px 4px}.nrt .input.nr-note{width:120px}}
 @media (min-width:1380px) and (max-width:1560px){.db{min-width:0;padding-left:18px;padding-right:18px}}
+.hm-x>.rev{margin-bottom:0}.res-w th,.res-w td{padding-inline:3px}
+@media (min-width:821px){.tv-a{justify-content:flex-end}}
+@media (min-width:821px) and (max-width:1560px){.db-fl .db-2 .db-2 .db-t td:first-child b{white-space:normal}.db-fl .db-2 .db-2{gap:16px}.db-fl table.sh-cl td:last-child span{white-space:normal}.db-fl .db-t.db-g td,.db-fl .db-t.db-g th{padding-left:5px;padding-right:5px}.db-fl .db-t td:first-child,.db-fl .db-t th:first-child{padding-left:0}.db-fl:not(.db-sh) .db-2>.db-w .db-t.db-g td:last-child:not(.db-r2){min-width:112px}}
+@media (max-width:820px){.rollrow{flex-wrap:wrap;gap:6px 12px}.rollrow>.row:last-child{flex:1 1 auto;justify-content:flex-end}.dh-p{align-items:flex-start!important;flex:1 1 auto}.dh-p .meter{width:100%!important}}
 </style>
 
 <style>body{margin:0}img{max-width:100%}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
@@ -1359,7 +1363,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2027-01-02a1';
+var BUILD = '2027-01-02a2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -2253,7 +2257,7 @@ function vPlan(){
       return '<details class="card day'+(st==='cur'?' focus':'')+(st==='locked'?' dashed':'')+'" data-day="'+esc(d.id)+'"'+(isOpenUi?' open':'')+'>'+
         '<summary><div class="dayhead"><div class="daynum '+st+'" aria-hidden="true">'+(st==='done'?'✓':(i+1))+'</div>'+
         '<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:3px;min-width:0"><span class="lbl">День '+(i+1)+(i===curIdx && st!=='locked'?' · сейчас':'')+'</span><h2>'+esc(d.title)+'</h2><span class="small muted">'+esc(d.subtitle||'')+'</span></div>'+
-        '<div class="stack" style="align-items:flex-end;gap:6px;min-width:170px"><span class="small muted num">'+(st==='locked'?items.length+' тем · откроет тренер':done+' из '+items.length+' пройдено · открыто '+openN)+'</span><div class="meter" style="width:170px"><i style="width:'+Math.round(done/Math.max(1,items.length)*100)+'%"></i></div></div>'+
+        '<div class="stack dh-p" style="align-items:flex-end;gap:6px;min-width:170px"><span class="small muted num">'+(st==='locked'?items.length+' тем · откроет тренер':done+' из '+items.length+' пройдено · открыто '+openN)+'</span><div class="meter" style="width:170px"><i style="width:'+Math.round(done/Math.max(1,items.length)*100)+'%"></i></div></div>'+
         '<span class="chev" aria-hidden="true">›</span></div></summary>'+
         '<div class="list" style="margin-top:6px">'+items.map(itemRow).join('')+'</div>'+
       '</details>';
@@ -5414,7 +5418,7 @@ function tmViewersCard(){ var vs = tmViewers(); var cm = S.ui.tmCredMap || {}; v
     var act = S.ui.confirm==='tvpw:'+v.id ? '<button class="btn sm danger" type="button" data-act="tm-v-pw" data-id="'+esc(v.id)+'">Да, сменить пароль</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>'
       : S.ui.confirm==='tvdel:'+v.id ? '<button class="btn sm danger" type="button" data-act="tm-v-del" data-id="'+esc(v.id)+'">Да, закрыть доступ</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>'
       : eyeOne('v:'+v.id, true, v.name)+'<button class="btn sm" type="button" data-act="confirm" data-c="tvpw:'+esc(v.id)+'">Новый пароль</button><button class="btn sm" type="button" data-act="confirm" data-c="tvdel:'+esc(v.id)+'">Закрыть доступ</button>';
-    return '<tr><td><b>'+esc(v.name)+'</b></td><td><div class="stack" style="gap:4px"><code>'+esc(v.login)+'</code>'+pwc+'</div></td><td><div class="row" style="gap:6px;flex-wrap:wrap">'+act+'</div></td></tr>'; };
+    return '<tr><td><b>'+esc(v.name)+'</b></td><td><div class="stack" style="gap:4px"><code>'+esc(v.login)+'</code>'+pwc+'</div></td><td><div class="row tv-a" style="gap:6px;flex-wrap:wrap">'+act+'</div></td></tr>'; };
   return '<section class="card"><h2>Наблюдатели · только просмотр</h2>'+
     ''+mpT('viw', 'Видят стажировку и «Сопровождение», но ничего не могут изменить.', 'Для руководителей, которые хотят смотреть, что есть на сайте. Наблюдатель входит на сайт по своему логину, как все, и видит стажировку (группы, стажёров, итоги, материалы) и «Сопровождение», но ничего не может отметить или изменить: кнопки скрыты, а база не примет изменения с его входа. «Отчёты и доступы», настройки и «Сбор 2С» ему не видны. Список общий для ВЗ и КЦ.')+''+
     (vs.length ? '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>ФИО</th><th>Вход</th><th></th></tr></thead><tbody>'+vs.map(row).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Пока никого.</p>')+
@@ -5436,8 +5440,8 @@ function tmSetTests(){ var ts = tmTests(); var ids = Object.keys(ts).sort(functi
       tmFld('Вопрос / ситуация', tmTa(kk+'q', q.q, '', 2), 400)+tmFld('Эталон ответа', tmTa(kk+'a', q.a, '', 3), 400)+'</div>'; }).join('');
   return list+map+'<section class="card"><div class="row between" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0">'+esc(t.title||'Тест')+'</h2><span class="small muted">'+(u.length?'Используется: '+esc(u.join(', ')):'Пока нигде не используется')+'</span></div>'+
     tmFld('Название', tmInp(k+'title', t.title), 300)+'<div class="stack" style="gap:10px">'+qrows+'</div>'+
-    '<div class="row" style="flex-wrap:wrap"><button class="btn sm" type="button" data-act="tm-q-add">+ Вопрос</button><button class="btn primary" type="button" data-act="tm-t-save">Сохранить тест</button>'+
-    (S.ui.confirm==='tt:'+cur ? '<button class="btn sm danger" type="button" data-act="tm-t-del">Удалить тест</button><button class="btn sm" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn sm" type="button" data-act="confirm" data-c="tt:'+esc(cur)+'">Удалить тест</button>')+'</div>'+
+    '<div class="row" style="flex-wrap:wrap"><button class="btn" type="button" data-act="tm-q-add">+ Вопрос</button><button class="btn primary" type="button" data-act="tm-t-save">Сохранить тест</button>'+
+    (S.ui.confirm==='tt:'+cur ? '<button class="btn danger" type="button" data-act="tm-t-del">Удалить тест</button><button class="btn" type="button" data-act="confirm-no">Нет</button>' : '<button class="btn" type="button" data-act="confirm" data-c="tt:'+esc(cur)+'">Удалить тест</button>')+'</div>'+
     '<p class="hint" style="margin:0">Уже проставленные баллы привязаны к вопросам: если удалить вопрос, его балл у людей пропадёт из подсчёта.</p></section>'; }
 function tmSetRot(){ var dirs = tmDirs(); var ts = tmTests(); var topts = Object.keys(ts).map(function(id){ return [id, ts[id].title||id]; });
   var cur = S.ui.tmRDir && tmDir(S.ui.tmRDir) ? S.ui.tmRDir : (dirs[0]||{}).id; var dd = tmDir(cur); var pg = tmProg(cur) || {rules:[], days:[]};
@@ -5447,7 +5451,7 @@ function tmSetRot(){ var dirs = tmDirs(); var ts = tmTests(); var topts = Object
   return '<div class="subnav">'+dirs.map(function(d){ return '<button type="button" class="'+(d.id===cur?'on':'')+'" data-act="tm-rd-pick" data-id="'+esc(d.id)+'">'+esc(d.name)+'</button>'; }).join('')+'</div>'+
     (dd ? '<section class="card"><h2>'+esc(dd.name)+'</h2><div class="row" style="flex-wrap:wrap;gap:10px">'+tmFld('Название', tmInp(k+'name', dd.name), 200)+tmFld('Срез (тест)', tmSel(k+'test', topts, dd.test||'', '— не выбран —'), 260)+'</div>'+
       tmFld('Правила программы (по одному в строке)', tmTa(k+'rules', (pg.rules||[]).join('\n'), '', 6), 400)+'<div class="stack" style="gap:10px">'+days+'</div>'+
-      '<div class="row"><button class="btn sm" type="button" data-act="tm-rd-add">+ День</button><button class="btn primary" type="button" data-act="tm-rd-save">Сохранить направление</button></div></section>' : ''); }
+      '<div class="row"><button class="btn" type="button" data-act="tm-rd-add">+ День</button><button class="btn primary" type="button" data-act="tm-rd-save">Сохранить направление</button></div></section>' : ''); }
 
 /* ---------- Сотрудники ---------- */
 /* «Требует внимания»: сверка списка с графиком (970/1007) и выгрузкой 145 (решение 14.12) */
@@ -7345,7 +7349,7 @@ function dbCrit(d, per){ var isD = tmIsD(per), D = tmPerA(per), L = [], al = 0, 
   var tiles = '<div class="db-k">'+dbKp('Критов в звонках', n, pv==null ? '' : dbWas(per, 1)+': '+pv)+dbKp('Ждут проверки', no, Math.round(no/n*100)+'% от всех')+dbKp('Подтвердил тренер', ok ? '<span class="dn" style="display:inline;font:inherit">'+ok+'</span>' : 0, ok ? 'у '+o1+' '+em(o1) : 'пока ни одного')+dbKp('Сотрудников с критами', L.length+' из '+al, 'у кого были звонки')+dbKp('Три крита и больше', m3.length, m3.length ? 'у них '+m3.reduce(function(s, x){ return s+x.c.length; }, 0)+' из '+n : 'сотрудников')+'</div>';
   var row = function(g){ var A = g.L.filter(function(x){ return x.no; }).sort(function(a, b){ return b.no-a.no; }), B = g.L.filter(function(x){ return x.ok; }); return '<tr><td><b>'+(g.r ? esc(tmPName(g.r)) : 'Без ответственного')+'</b>'+(g.r ? '' : ' <span class="db-m">и резерв</span>')+'</td><td data-l="Ждут проверки"><div class="db-hr"><span><b>'+(g.no||'<span class="db-m">—</span>')+'</b></span>'+(g.no ? dbBr(g.no, mx) : '')+'</div></td><td class="db-n" data-l="У кого">'+(A.length ? dbTop(A.map(function(x){ return nm(x)+(x.no>1 ? ' '+x.no : ''); }), M.length>8 ? 4 : 8) : '<span class="db-m">—</span>')+'</td><td class="db-n" data-l="Подтверждены">'+(g.ok ? '<b class="dn">'+g.ok+'</b> <span class="db-m">'+dbTop(B.sort(function(a, b){ return b.ok-a.ok; }).map(function(x){ return nm(x)+(x.ok>1 ? ' '+x.ok : ''); }), M.length>8 ? 1 : 4)+'</span>' : '<span class="db-m">—</span>')+'</td></tr>'; };
   var tb = function(t, I){ var m = I.reduce(function(a, x){ return Math.max(a, x[1]); }, 0); return I.length ? '<div><h3>'+t+'</h3><table class="db-t db-g"><tbody>'+I.map(function(x){ return '<tr><td class="db-n">'+x[0]+'</td><td class="db-wb">'+dbBr(x[1], m)+'</td><td class="db-r2"><b>'+x[1]+'</b></td></tr>'; }).join('')+'</tbody></table></div>' : ''; };
-  var td = tmToday(), tm = isD ? [] : (w1 ? tmWeekDays(per).filter(function(q, i){ return T[q] || (i<5 && q<=td); }) : tmPerWeeks(per).filter(function(w){ return T[w]; })).map(function(q){ return [w1 ? TM_DAYS[tmWd(q)]+' '+tmDM(q) : tmPerCut(q, per), T[q]||0]; }).concat(T[''] ? [['раньше', T['']]] : []);
+  var td = tmToday(), tm = isD ? [] : (w1 ? tmWeekDays(per).filter(function(q, i){ return T[q] || (i<5 && q<=td); }) : tmPerWeeks(per).filter(function(w){ return T[w]; })).map(function(q){ return [w1 ? TM_DAYS[tmWd(q)]+'&nbsp;'+tmDM(q) : tmPerCut(q, per), T[q]||0]; }).concat(T[''] ? [['раньше', T['']]] : []);
   var had = {}; tmPerWeeks(per).forEach(function(w){ var W = tmWeekRows(d, w); Object.keys(W).forEach(function(id){ if(W[id].resp && !opRes(id, d, w)) had[W[id].resp] = 1; }); }); var cl = Object.keys(had).filter(function(k){ return !G[k]; }).map(rs);
   var sHd = dbHead('Криты в звонках · '+tmDeptName(d), '', per, dbNow(per, (opWks(isD ? tmMon(D) : per)[isD ? tmMon(D) : per]||{}).at)), sFt = '<div class="db-f"><span>«Ждут проверки» — крит нашёл ИИ; пока тренер не подтвердил, это не нарушение</span>'+(cl.length ? '<span>Нет критов в группах: '+cl.join(', ')+'</span>' : '')+'</div>';
   if(dbS()){ var sG = M.filter(function(g){ return g.no; }), sOk = L.filter(function(x){ return x.ok; }).sort(function(a, b){ return b.ok-a.ok; }), sRow = function(g){ var A = g.L.filter(function(x){ return x.no; }).sort(function(a, b){ return b.no-a.no; }); return '<tr><td><b>'+(g.r ? esc(tmPName(g.r)) : 'Без ответственного и резерв')+'</b></td><td class="sh-b"><div class="db-hr"><span>'+g.no+'</span>'+dbBr(g.no, mx)+'</div></td><td class="db-n">'+dbTop(A.map(function(x){ return nm(x)+(x.no>1 ? ' '+x.no : ''); }), 6)+'</td></tr>'; };
