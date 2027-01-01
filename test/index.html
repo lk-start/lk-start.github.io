@@ -1042,7 +1042,9 @@ html[data-theme=dark] .pdark{border-color:var(--line)}html[data-theme=dark] .pod
 .hm-x>.rev{margin-bottom:0}.res-w th,.res-w td{padding-inline:3px}
 @media (min-width:821px){.tv-a{justify-content:flex-end}}
 @media (min-width:821px) and (max-width:1560px){.db-fl .db-2 .db-2 .db-t td:first-child b{white-space:normal}.db-fl .db-2 .db-2{gap:16px}.db-fl table.sh-cl td:last-child span{white-space:normal}.db-fl .db-t.db-g td,.db-fl .db-t.db-g th{padding-left:5px;padding-right:5px}.db-fl .db-t td:first-child,.db-fl .db-t th:first-child{padding-left:0}.db-fl:not(.db-sh) .db-2>.db-w .db-t.db-g td:last-child:not(.db-r2){min-width:112px}}
-@media (max-width:820px){.rollrow{flex-wrap:wrap;gap:6px 12px}.rollrow>.row:last-child{flex:1 1 auto;justify-content:flex-end}.dh-p{align-items:flex-start!important;flex:1 1 auto}.dh-p .meter{width:100%!important}}
+@media (min-width:821px) and (max-width:1560px){.db.db-sh table.sh-cl td:last-child{min-width:122px}.db.db-sh table.sh-cl td.sh-b{width:20%}}
+@media (min-width:821px) and (max-width:1240px){.db.db-one>.db-2{flex-direction:column;gap:18px}.db.db-fl .db-nr td,.db.db-fl .db-nr th{padding-left:4px;padding-right:4px}.db-fl .db-nr .db-bar.db-wd{min-width:28px}.db-fl .db-nr .db-hr{gap:6px}.db-fl .db-nr .db-hr>span:first-child{min-width:70px}}
+@media (max-width:820px){.acc-t td{font-size:var(--t2)}.acc-t th{text-transform:none;letter-spacing:0}.acc-t td:last-child,.acc-t th:last-child{padding-right:0}.rollrow{flex-wrap:wrap;gap:6px 12px;padding:8px 0}.rollrow>.row:last-child{flex:1 1 auto;justify-content:flex-end}.dh-p{align-items:flex-start!important;flex:1 1 auto}.dh-p .meter{width:100%!important}}
 </style>
 
 <style>body{margin:0}img{max-width:100%}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
@@ -1363,7 +1365,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2027-01-02a2';
+var BUILD = '2027-01-02a3';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5422,7 +5424,7 @@ function tmViewersCard(){ var vs = tmViewers(); var cm = S.ui.tmCredMap || {}; v
   return '<section class="card"><h2>Наблюдатели · только просмотр</h2>'+
     ''+mpT('viw', 'Видят стажировку и «Сопровождение», но ничего не могут изменить.', 'Для руководителей, которые хотят смотреть, что есть на сайте. Наблюдатель входит на сайт по своему логину, как все, и видит стажировку (группы, стажёров, итоги, материалы) и «Сопровождение», но ничего не может отметить или изменить: кнопки скрыты, а база не примет изменения с его входа. «Отчёты и доступы», настройки и «Сбор 2С» ему не видны. Список общий для ВЗ и КЦ.')+''+
     (vs.length ? '<div class="table-wrap tt-w"><table class="tt tt-m"><thead><tr><th>ФИО</th><th>Вход</th><th></th></tr></thead><tbody>'+vs.map(row).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Пока никого.</p>')+
-    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('ФИО', tmInp('tv-name', '', 'Фамилия Имя'), 240)+tmFld('Логин', tmInp('tv-login', '', 'если пусто — из ФИО'), 160)+'<button class="btn sm amber" type="button" data-act="tm-v-create">Создать вход наблюдателя</button></div></section>'; }
+    '<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">'+tmFld('ФИО', tmInp('tv-name', '', 'Фамилия Имя'), 240)+tmFld('Логин', tmInp('tv-login', '', 'если пусто — из ФИО'), 160)+'<button class="btn amber" type="button" data-act="tm-v-create">Создать вход наблюдателя</button></div></section>'; }
 function tmSetTests(){ var ts = tmTests(); var ids = Object.keys(ts).sort(function(a,b){ return String(ts[a].title).localeCompare(String(ts[b].title),'ru'); });
   var cur = S.ui.tmTEd && ts[S.ui.tmTEd] ? S.ui.tmTEd : ids[0]; var t = cur ? ts[cur] : null;
   var used = function(id){ var u = []; tmDirs().forEach(function(d){ if(d.test===id) u.push('ротация «'+d.name+'»'); }); var at = tmTestsDoc().adapt || {}; Object.keys(at).forEach(function(k){ if(at[k]===id) u.push('практика '+k.replace('vz-','ВЗ ').replace('kc-','КЦ ')); }); return u; };
