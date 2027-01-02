@@ -1367,7 +1367,7 @@ window.addEventListener('online', function(){ flushProgress(); });
 
 /* ---------- версия сайта: вкладка со старой версией сама перезагружается ----------
    При каждой выкладке BUILD и файл version.txt меняются вместе. */
-var BUILD = '2027-01-02b1';
+var BUILD = '2027-01-02b2';
 function checkBuild(){
   if(!window.fetch || S.stale) return;
   fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -3969,7 +3969,7 @@ function stSurveys(){
 function stSims(){
   var ids = Object.keys(S.sims).filter(function(id){ return simDir(id)===activeDir(); }).sort(function(a,b){ return (S.sims[a].title||'').localeCompare(S.sims[b].title||'','ru'); });
   var used = {}; allItems('*').forEach(function(i){ if(i.sim) (used[i.sim]=used[i.sim]||[]).push('День '+(i.dayIdx+1)+': '+i.title); });
-  return '<section class="card"><h2>Тренажёры в кабинете</h2><p class="hint">Загрузите тренажёр одним HTML-файлом до 240 КБ, и он откроется у стажёра прямо в кабинете. Чтобы тренажёр появился в плане, выберите его в теме: «План стажировки → ⋯ → Тренажёр». Отметку «выполнено» стажёр ставит сам после прохождения.</p><button class="btn primary" type="button" data-act="sim-add" style="align-self:flex-start">+ Добавить тренажёр</button></section>'+
+  return '<section class="card"><h2>Тренажёры в кабинете</h2><p class="hint">Загрузите тренажёр одним HTML-файлом до 240 КБ, и он откроется у стажёра прямо в кабинете. Чтобы тренажёр появился в плане, выберите его в теме: «План стажировки → ⋯ → Тренажёр». Если у тренажёра есть цель, тема засчитается сама, когда стажёр её выполнит. Если цели нет, стажёр сам отмечает выполнение.</p><button class="btn primary" type="button" data-act="sim-add" style="align-self:flex-start">+ Добавить тренажёр</button></section>'+
     ids.map(function(id){
       var s = S.sims[id]; var conf = S.ui.confirm==='sim:'+id;
       return '<section class="card"><div class="simrow"><div class="meta">'+
